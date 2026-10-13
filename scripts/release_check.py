@@ -11,6 +11,11 @@ if not path.is_file():
     raise SystemExit('Release blocked: release/evidence.json is required; no live evidence is implied by local checks')
 evidence = json.loads(path.read_text())
 failures = []
+if evidence.get('schema_version') != 1:
+    failures.append('Unsupported evidence schema')
+clean = subprocess.run(['git', 'status', '--porcelain'], cwd=ROOT, capture_output=True, text=True)
+if clean.returncode != 0 or clean.stdout.strip():
+    failures.append('Candidate working tree must be clean; keep generated evidence ignored')
 for gate in sorted(required):
     proof = evidence.get('gates', {}).get(gate, {})
     if proof.get('status') != 'passed' or not proof.get('artifact'):

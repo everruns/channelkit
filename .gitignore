@@ -5,3 +5,5 @@
 .doppler/
 /coverage/
 /site/dist/
+
+/release/evidence.json

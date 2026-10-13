@@ -22,3 +22,9 @@ See [testing](testing.md), [verification status](status.md), and
 On October 13, 2026 the official crates.io API returned 404 for `channelkit`,
 `channelkit-slack`, and `channelkit-whatsapp`. This is availability evidence, not a
 reservation. Recheck names/ownership before the first publish.
+
+After the final candidate commit, copy `release/evidence.example.json` to the ignored
+`release/evidence.json`, fill its exact revision and sanitized artifact pointers, and
+run `just release-check`. Evidence remains outside the candidate tree to avoid a
+self-referential commit hash. The guard also requires a clean source working tree;
+changing source invalidates earlier evidence. Missing evidence is a failing gate.

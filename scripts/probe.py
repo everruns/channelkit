@@ -41,17 +41,22 @@ def drain():
 thread = threading.Thread(target=drain, daemon=True)
 thread.start()
 started = time.monotonic()
-while process.poll() is None:
-    if time.monotonic() - started > 30:
-        kill('wall limit exceeded')
-        break
-    # Linux DATA/AS bound allocations; the RSS watchdog enforces resident use on macOS.
-    rss = subprocess.run(['ps', '-o', 'rss=', '-p', str(process.pid)], capture_output=True, text=True, timeout=2)
-    if rss.returncode == 0 and rss.stdout.strip() and int(rss.stdout.strip()) > 256 * 1024:
-        kill('RSS limit exceeded')
-        break
-    time.sleep(.05)
-status = process.wait()
+try:
+    while process.poll() is None:
+        if time.monotonic() - started > 30:
+            kill('wall limit exceeded')
+            break
+        # Linux DATA/AS bound allocations; the RSS watchdog enforces resident use on macOS.
+        rss = subprocess.run(['ps', '-o', 'rss=', '-p', str(process.pid)], capture_output=True, text=True, timeout=2)
+        if rss.returncode == 0 and rss.stdout.strip() and int(rss.stdout.strip()) > 256 * 1024:
+            kill('RSS limit exceeded')
+            break
+        time.sleep(.05)
+    status = process.wait()
+finally:
+    if process.poll() is None:
+        kill('probe controller interrupted')
+        process.wait(timeout=5)
 thread.join(timeout=2)
 if thread.is_alive():
     kill('output drain failed')
