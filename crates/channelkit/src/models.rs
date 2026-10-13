@@ -72,6 +72,15 @@ pub struct MessageRef {
     pub conversation: ConversationKey,
     pub id: String,
 }
+impl MessageRef {
+    /// Compare provider message identity when a reaction/action omits its root thread.
+    pub fn same_message(&self, other: &Self) -> bool {
+        self.id == other.id
+            && self.conversation.provider == other.conversation.provider
+            && self.conversation.installation == other.conversation.installation
+            && self.conversation.channel == other.conversation.channel
+    }
+}
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct User {
     pub id: String,
@@ -115,6 +124,90 @@ pub struct ActionEvent {
     pub id: String,
     pub value: String,
     pub message_id: Option<String>,
+}
+/// Feedback is satisfaction data, never an authorization or approval grant.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub enum FeedbackValue {
+    Positive,
+    Negative,
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub enum FeedbackSource {
+    Reaction(ReactionEvent),
+    Action(ActionEvent),
+}
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FeedbackEvent {
+    pub target: MessageRef,
+    /// None represents a clear with an unknown previous value.
+    pub value: Option<FeedbackValue>,
+    pub source: FeedbackSource,
+}
+impl FeedbackEvent {
+    pub fn actor(&self) -> &User {
+        match &self.source {
+            FeedbackSource::Reaction(event) => &event.actor,
+            FeedbackSource::Action(event) => &event.actor,
+        }
+    }
+}
+impl ReactionEvent {
+    /// Opt-in projection onto a host-correlated reply. Retains removal/set semantics.
+    pub fn feedback_for(&self, reply: &MessageRef) -> Option<FeedbackEvent> {
+        if !self.target.same_message(reply) {
+            return None;
+        }
+        let value = match &self.change {
+            ReactionChange::Added(emoji)
+            | ReactionChange::Removed(emoji)
+            | ReactionChange::Set(Some(emoji)) => Some(match emoji.as_str() {
+                "👍" | "thumbsup" | "+1" => FeedbackValue::Positive,
+                "👎" | "thumbsdown" | "-1" => FeedbackValue::Negative,
+                _ => return None,
+            }),
+            ReactionChange::Set(None) => None,
+        };
+        Some(FeedbackEvent {
+            target: reply.clone(),
+            value,
+            source: FeedbackSource::Reaction(self.clone()),
+        })
+    }
+}
+impl ActionEvent {
+    /// Project only explicitly configured action IDs or selection values on a known reply.
+    pub fn feedback_for(
+        &self,
+        reply: &MessageRef,
+        positive: &str,
+        negative: &str,
+    ) -> Option<FeedbackEvent> {
+        if positive.is_empty() || negative.is_empty() || positive == negative {
+            return None;
+        }
+        let target = MessageRef {
+            conversation: self.conversation.clone(),
+            id: self.message_id.clone()?,
+        };
+        if !target.same_message(reply) {
+            return None;
+        }
+        let is_positive = self.id == positive || self.value == positive;
+        let is_negative = self.id == negative || self.value == negative;
+        if is_positive == is_negative {
+            return None;
+        }
+        let value = if is_positive {
+            FeedbackValue::Positive
+        } else {
+            FeedbackValue::Negative
+        };
+        Some(FeedbackEvent {
+            target: reply.clone(),
+            value: Some(value),
+            source: FeedbackSource::Action(self.clone()),
+        })
+    }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CommandEvent {
@@ -168,6 +261,8 @@ pub enum EventKind {
     Deleted(MessageRef),
     Control {
         conversation: ConversationKey,
+        /// Missing actors are informational only; hosts must not authorize a command from them.
+        actor: Option<User>,
         action: Control,
     },
 }

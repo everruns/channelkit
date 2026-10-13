@@ -9,7 +9,7 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
-Local production line coverage passed the 95% gate at 96.33% during implementation.
+Local production line coverage passed the 95% gate at 96.55% during implementation.
 The registry-only consumer used real crate archives without path patches; a disposable
 Everruns consumer compiled and executed actor/message/routing mappings for both providers.
 These are local evidence, not public registry or deployed-adopter proof.

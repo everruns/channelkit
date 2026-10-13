@@ -23,7 +23,10 @@ Debug output. Inject a transport to use an existing egress boundary or test serv
 Create a Slack app, install it into the intended workspace, and invite its bot to
 the designated channel. `Slack::manifest(webhook_url)` generates baseline scopes and
 event subscriptions. Enable interactivity separately with the consuming application's
-interaction route. Commands need their own Slack command configuration. The application
+interaction route. Commands need their own Slack command configuration. For native agent controls,
+subscribe explicitly to `agent_session_stopped`, `agent_session_title_changed`, and
+`app_context_changed` in your agent-enabled installation; the baseline manifest
+only subscribes ordinary bot events. The application
 must expose HTTPS and map its raw request body and headers to `WebhookRequest`.
 
 Verification checks the HMAC over original bytes and a five-minute clock window.
@@ -51,9 +54,10 @@ A repeated add reporting `already_reacted` is successful. Raw custom emoji names
 preserved. Common thumbs-up/down and heart values are mapped for outbound reactions.
 
 Native streaming is available for a DM thread with the required scopes. Other targets
-buffer and send a Markdown reply. Status/title operations are explicit Slack extensions
+use throttled post/edit Markdown output, returning all confirmed split-message references. Status/title operations are explicit Slack extensions
 and conditional on the installation/agent surface. The application owns status policy,
-progress narration, and stop authorization. This snapshot does not include Socket Mode,
+progress narration, and stop authorization. Stop controls retain the native actor,
+and missing stop actors are rejected. This snapshot does not include Socket Mode,
 OAuth provisioning, stream rotation, or a general rich-progress DSL; see the capability
 inventory before relying on them.
 
@@ -69,3 +73,5 @@ inventory before relying on them.
 References: [Slack request verification](https://docs.slack.dev/authentication/verifying-requests-from-slack/),
 [posting](https://docs.slack.dev/reference/methods/chat.postMessage/), and
 [history limits](https://docs.slack.dev/reference/methods/conversations.replies/).
+
+Actor payload reference: [native stop event](https://docs.slack.dev/reference/events/agent_session_stopped/).

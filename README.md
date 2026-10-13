@@ -57,7 +57,7 @@ Rust. See the [getting started guide](crates/channelkit/docs/getting-started.md)
 | Rich replies | Text, Markdown, Block Kit cards | Text, reply buttons, lists, approved templates |
 | Reactions/likes | Add and explicit emoji removal | Set and clear |
 | History | Native pagination and observed history | Observed history; no native history API |
-| Streaming | Native DM-thread stream; buffered elsewhere | Bounded buffered contextual reply |
+| Streaming | Native DM-thread stream; post/edit elsewhere | Bounded buffered contextual reply |
 | Media | External uploads, guarded downloads | Multipart uploads, guarded downloads, media sends |
 | Edit/delete | Native | Unsupported |
 

@@ -31,6 +31,8 @@ pub enum Error {
     Observed(#[source] std::sync::Arc<Error>),
     #[error("operation was cancelled")]
     Cancelled,
+    #[error("stream deadline exceeded")]
+    DeadlineExceeded,
     #[error("WhatsApp reply window has closed or its last inbound time is unknown")]
     ReplyWindowClosed,
     #[error("malformed provider response")]

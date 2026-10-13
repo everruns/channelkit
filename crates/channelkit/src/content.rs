@@ -130,3 +130,89 @@ macro_rules! channels {
     (@fields $builder:expr; state: $value:expr $(, $field:ident: $rest:expr)*) => { $crate::channels!(@fields $builder.state($value); $($field: $rest),*) };
     (@fields $builder:expr; $field:ident: $value:expr $(, $next:ident: $rest:expr)*) => { $crate::channels!(@fields $builder.$field($value); $($next: $rest),*) };
 }
+
+/// Split long Markdown at line/Unicode boundaries, closing and reopening fenced code.
+/// Inline formatting remains provider-owned. Fence headers are limited to 128 bytes.
+pub fn split_markdown(text: &str, max_chars: usize) -> Result<Vec<String>> {
+    if text.len() > MAX_OUTPUT_BYTES || max_chars < 512 {
+        return Err(Error::InvalidInput("markdown split bounds"));
+    }
+    if text.chars().count() <= max_chars {
+        return Ok(vec![text.to_owned()]);
+    }
+    let mut fences = Vec::new();
+    let mut active: Option<(String, String)> = None;
+    let mut position = 0;
+    for line in text.split_inclusive('\n') {
+        let header = line.trim_end_matches(['\r', '\n']);
+        let trimmed = header.trim_start_matches(' ');
+        if header.len() - trimmed.len() <= 3 {
+            let first = trimmed.chars().next().unwrap_or(' ');
+            let count = trimmed.chars().take_while(|c| *c == first).count();
+            let closes = active.as_ref().is_some_and(|(marker, _)| {
+                marker.starts_with(first)
+                    && count >= marker.len()
+                    && trimmed[count..].trim().is_empty()
+            });
+            if matches!(first, '`' | '~') && count >= 3 && (active.is_none() || closes) {
+                if header.len() > 128 || count > 16 {
+                    return Err(Error::InvalidInput("markdown fence bounds"));
+                }
+                let marker = first.to_string().repeat(count);
+                active = if closes {
+                    None
+                } else {
+                    Some((marker, header.to_owned()))
+                };
+                fences.push((position, position + line.len(), active.clone()));
+            }
+        }
+        position += line.len();
+    }
+    let mut output = Vec::new();
+    let mut offset = 0;
+    let mut event = 0;
+    active = None;
+    while offset < text.len() {
+        let prefix = active
+            .as_ref()
+            .map_or(String::new(), |(_, header)| format!("{header}\n"));
+        // Reserve the maximum supported closing marker plus a preceding newline.
+        let available = max_chars - prefix.chars().count() - 17;
+        let mut end = text[offset..]
+            .char_indices()
+            .nth(available)
+            .map_or(text.len(), |(i, _)| offset + i);
+        if end < text.len() {
+            if let Some(newline) = text[offset..end].rfind('\n') {
+                end = offset + newline + 1;
+            }
+            if let Some((start, finish, _)) =
+                fences.get(fences.partition_point(|(_, finish, _)| *finish <= end))
+                && *start < end
+                && end < *finish
+            {
+                end = *start;
+            }
+        }
+        if end <= offset {
+            return Err(Error::InvalidInput("markdown framing"));
+        }
+        while event < fences.len() && fences[event].1 <= end {
+            active = fences[event].2.clone();
+            event += 1;
+        }
+        let mut part = prefix;
+        part.push_str(&text[offset..end]);
+        if let Some((marker, _)) = &active {
+            if !part.ends_with('\n') {
+                part.push('\n');
+            }
+            part.push_str(marker);
+        }
+        debug_assert!(part.chars().count() <= max_chars);
+        output.push(part);
+        offset = end;
+    }
+    Ok(output)
+}

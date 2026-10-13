@@ -12,7 +12,7 @@ title: Messaging trust boundaries
 | TM-MEDIA-001 | Credential-bearing arbitrary fetch | Lazy handles, approved origins, no redirects, bounded streaming HTTP. |
 | TM-OUTPUT-001 | Unbounded retained data/work | State/history/output/dispatch bounds and capacity failure cases. |
 | TM-SEND-001 | Duplicate ambiguous sends | Typed unknown/partial results; no implicit side-effect retries. |
-| TM-ACTION-001 | Reaction or button treated as permission | Separate event routes; application-owned actor/pending-action authorization. |
+| TM-ACTION-001 | Reaction or button treated as permission | Separate event routes; control actor retention; feedback requires a host-correlated reply; application-owned pending-action authorization. |
 | TM-SECRET-001 | Token disclosure | No credential Debug implementation; sanitized API failures; secrets absent in git. |
 
 See [library ownership](../foundations/library.md) and [testing](../operations/testing.md).

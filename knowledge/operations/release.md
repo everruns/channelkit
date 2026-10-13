@@ -18,3 +18,7 @@ already-published version uploads blindly.
 
 See [testing](testing.md), [verification status](status.md), and
 [knowledge contract](../knowledge-contract.md).
+
+On October 13, 2026 the official crates.io API returned 404 for `channelkit`,
+`channelkit-slack`, and `channelkit-whatsapp`. This is availability evidence, not a
+reservation. Recheck names/ownership before the first publish.

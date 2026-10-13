@@ -83,8 +83,13 @@ Native history reports pagination and completeness. Observed in-process history
 is bounded, omits outgoing split/stream output and can omit older content, and always reports `native = false` and
 `complete = false`. It must not be described as a remote conversation archive.
 
+Streams have shared byte/chunk/deadline limits, including empty chunks and stalled
+sources. Control events retain optional actors; authorize stop requests using the
+actor and host-owned session binding.
+
 Cancellation tokens are cooperative. Pass the token to stream operations; native
-streams are stopped on errors/cancellation and buffered streams send no partial text.
+streams are stopped on errors/cancellation and buffered WhatsApp streams send no partial text. Slack post/edit fallback can retain
+visible partial output and returns its confirmed references on failure.
 An operation whose acceptance is unknown returns `DeliveryUnknown`. Split sends can
 return `PartialDelivery` with confirmed references; never blindly resend them.
 
@@ -94,3 +99,17 @@ return `PartialDelivery` with confirmed references; never blindly resend them.
 adapter implementations using a deterministic transport. Provider integration tests
 run signed ingress through real loopback HTTP. Live commands and their prerequisites
 are documented separately. See repository `docs/live-testing.md` and `docs/security.md`.
+
+## Explicit feedback
+
+Inside `.on_reaction` or `.on_action`, project feedback onto a host-correlated sent
+reply using `event.feedback_for(&reply_reference)` (actions additionally take the
+configured positive/negative wire IDs). `FeedbackEvent` retains the actor and original
+reaction/action. Removed reactions and clears remain distinguishable; they are not
+new positive/negative votes. No projection grants approval. Message identity checks
+provider, installation, channel and message ID, even when Slack omits a root thread.
+
+Long Slack Markdown preserves fenced code blocks when splitting across messages,
+including language hints and Unicode text. Inline Markdown still uses the provider's
+renderer. Fences over 16 delimiters or 128 header bytes return a typed input error
+rather than producing an invalid framed message.

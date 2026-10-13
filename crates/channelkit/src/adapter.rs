@@ -48,6 +48,7 @@ pub trait Adapter: Send + Sync {
         stream: TextStream,
         cancel: CancellationToken,
     ) -> Result<Receipt> {
+        self.check_scope(&source.reference.conversation)?;
         self.reply(source, buffer_stream(stream, cancel).await?)
             .await
     }
@@ -60,17 +61,54 @@ pub trait Adapter: Send + Sync {
         }
     }
 }
-async fn buffer_stream(mut stream: TextStream, cancel: CancellationToken) -> Result<Content> {
+async fn buffer_stream(stream: TextStream, cancel: CancellationToken) -> Result<Content> {
     use futures_util::StreamExt;
+    let mut stream = bounded_stream(stream, cancel);
     let mut output = String::new();
-    loop {
-        tokio::select! {
-            biased; _ = cancel.cancelled() => return Err(Error::Cancelled),
-            next = stream.next() => match next {
-                Some(chunk) => { let chunk = chunk?; if output.len().saturating_add(chunk.len()) > MAX_OUTPUT_BYTES { return Err(Error::Capacity("stream buffer")); } output.push_str(&chunk); },
-                None => break,
-            }
-        }
+    while let Some(chunk) = stream.next().await {
+        output.push_str(&chunk?);
     }
     Ok(Content::Text(output))
+}
+
+pub const MAX_STREAM_CHUNKS: usize = 4096;
+pub const MAX_STREAM_DURATION: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// Wrap a source with shared byte/chunk/deadline/cancellation limits.
+/// Providers still account for confirmed side effects and stop native streams on errors.
+pub fn bounded_stream(source: TextStream, cancel: CancellationToken) -> TextStream {
+    use futures_util::StreamExt;
+    let state = (
+        source,
+        cancel,
+        tokio::time::Instant::now() + MAX_STREAM_DURATION,
+        0usize,
+        0usize,
+    );
+    Box::pin(futures_util::stream::try_unfold(
+        state,
+        |(mut source, cancel, deadline, chunks, bytes)| async move {
+            if tokio::time::Instant::now() >= deadline {
+                return Err(Error::DeadlineExceeded);
+            }
+            let next = tokio::select! {
+                biased;
+                _ = cancel.cancelled() => return Err(Error::Cancelled),
+                value = tokio::time::timeout_at(deadline, source.next()) => value.map_err(|_| Error::DeadlineExceeded)?,
+            };
+            let Some(chunk) = next else {
+                return Ok(None);
+            };
+            let chunk = chunk?;
+            let chunks = chunks + 1;
+            let bytes = bytes.saturating_add(chunk.len());
+            if chunks > MAX_STREAM_CHUNKS {
+                return Err(Error::Capacity("stream chunks"));
+            }
+            if bytes > MAX_OUTPUT_BYTES {
+                return Err(Error::Capacity("stream output"));
+            }
+            Ok(Some((chunk, (source, cancel, deadline, chunks, bytes))))
+        },
+    ))
 }

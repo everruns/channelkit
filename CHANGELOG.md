@@ -6,6 +6,8 @@
   bounded state/history/dispatch, and configuration/card macros.
 - Add signed Slack and WhatsApp Cloud API ingress with typed provider operations.
 - Add loopback HTTP end-to-end contracts and designated live-test commands.
+- Add scoped feedback projection, actor-preserving controls, fenced Markdown splitting,
+  native/post-edit streaming with chunk/deadline limits and partial-output receipts.
 - Add canonical public guides, agent skill, library/provider-policy checks, and CI.
 
 No public release has been published. Full live-provider and adopter gates must pass

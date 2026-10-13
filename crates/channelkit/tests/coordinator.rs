@@ -561,6 +561,7 @@ async fn non_message_routes_and_operation_scope() {
         }),
         EventKind::Control {
             conversation: key("one"),
+            actor: None,
             action: Control::Stop,
         },
     ]
@@ -772,4 +773,174 @@ async fn host_state_hook_failure_and_unhandled_lifecycle_are_explicit() {
     state.set(&key("one"), serde_json::json!(1)).await.unwrap();
     state.subscribe(&key("one"), false).await.unwrap();
     assert!(!state.subscribed(&key("one")).await.unwrap());
+}
+
+#[tokio::test(start_paused = true)]
+async fn streams_bound_empty_sources_and_stalled_sources_without_sending() {
+    use futures_util::StreamExt;
+    let fake = Fake::new("one");
+    let empty = Box::pin(futures_util::stream::repeat_with(|| Ok(String::new())));
+    assert!(matches!(
+        fake.stream(&key("one"), empty, CancellationToken::new())
+            .await,
+        Err(Error::Capacity("stream chunks"))
+    ));
+    assert!(matches!(
+        fake.stream(
+            &key("one"),
+            Box::pin(futures_util::stream::pending()),
+            CancellationToken::new()
+        )
+        .await,
+        Err(Error::DeadlineExceeded)
+    ));
+    assert!(fake.posts.lock().unwrap().is_empty());
+    let mut source = bounded_stream(
+        Box::pin(futures_util::stream::iter([Ok("hello".into())])),
+        CancellationToken::new(),
+    );
+    assert_eq!(source.next().await.unwrap().unwrap(), "hello");
+    assert!(source.next().await.is_none());
+}
+
+#[test]
+fn feedback_requires_host_correlated_message_and_preserves_source_semantics() {
+    let reply = MessageRef {
+        conversation: key("one"),
+        id: "reply".into(),
+    };
+    let mut target = reply.clone();
+    target.conversation.thread = None;
+    let actor = User {
+        id: "U1".into(),
+        display_name: None,
+        is_bot: false,
+    };
+    for (emoji, value) in [
+        ("👍", FeedbackValue::Positive),
+        ("thumbsup", FeedbackValue::Positive),
+        ("👎", FeedbackValue::Negative),
+        ("-1", FeedbackValue::Negative),
+    ] {
+        let event = ReactionEvent {
+            target: target.clone(),
+            actor: actor.clone(),
+            change: ReactionChange::Removed(emoji.into()),
+        };
+        let feedback = event.feedback_for(&reply).unwrap();
+        assert_eq!(feedback.value, Some(value));
+        assert_eq!(feedback.actor(), &actor);
+        assert!(matches!(
+            feedback.source,
+            FeedbackSource::Reaction(ReactionEvent {
+                change: ReactionChange::Removed(_),
+                ..
+            })
+        ));
+    }
+    let mut event = ReactionEvent {
+        target: target.clone(),
+        actor: actor.clone(),
+        change: ReactionChange::Set(None),
+    };
+    assert_eq!(event.feedback_for(&reply).unwrap().value, None);
+    event.change = ReactionChange::Added("eyes".into());
+    assert!(event.feedback_for(&reply).is_none());
+    event.change = ReactionChange::Set(Some("+1".into()));
+    assert!(event.feedback_for(&reply).is_some());
+    event.target.conversation.installation = "foreign".into();
+    assert!(event.feedback_for(&reply).is_none());
+    let mut action = ActionEvent {
+        conversation: target.conversation,
+        actor: actor.clone(),
+        id: "feedback".into(),
+        value: "good".into(),
+        message_id: Some("reply".into()),
+    };
+    let feedback = action.feedback_for(&reply, "good", "bad").unwrap();
+    assert_eq!(feedback.actor(), &actor);
+    assert!(matches!(feedback.source, FeedbackSource::Action(_)));
+    action.value = "bad".into();
+    assert_eq!(
+        action.feedback_for(&reply, "good", "bad").unwrap().value,
+        Some(FeedbackValue::Negative)
+    );
+    action.value = "unknown".into();
+    assert!(action.feedback_for(&reply, "good", "bad").is_none());
+    action.id = "good".into();
+    assert!(action.feedback_for(&reply, "good", "bad").is_some());
+    action.message_id = Some("other".into());
+    assert!(action.feedback_for(&reply, "good", "bad").is_none());
+    action.message_id = None;
+    assert!(action.feedback_for(&reply, "good", "bad").is_none());
+    assert!(action.feedback_for(&reply, "same", "same").is_none());
+    assert!(action.feedback_for(&reply, "", "bad").is_none());
+}
+
+#[test]
+fn long_markdown_preserves_fenced_blocks_and_unicode_without_oversized_parts() {
+    assert_eq!(split_markdown("hello", 512).unwrap(), ["hello"]);
+    assert!(split_markdown("x", 511).is_err());
+    assert!(split_markdown(&"x".repeat(MAX_OUTPUT_BYTES + 1), 512).is_err());
+    for marker in ["```", "~~~~", "    ```"] {
+        let source = format!(
+            "Intro\n{marker}rust\n{}\n{marker}\nAfter",
+            "🙂α\n".repeat(1000)
+        );
+        let parts = split_markdown(&source, 512).unwrap();
+        assert!(parts.len() > 1);
+        assert!(parts.iter().all(|part| part.chars().count() <= 512));
+        assert_eq!(
+            parts
+                .iter()
+                .map(|part| part.matches('🙂').count())
+                .sum::<usize>(),
+            1000
+        );
+        if marker != "    ```" {
+            assert!(parts.iter().all(|part| {
+                part.lines()
+                    .filter(|line| line.trim_start().starts_with(marker))
+                    .count()
+                    % 2
+                    == 0
+            }));
+        }
+    }
+    let source = format!("```rust\n{}\n```", "🙂".repeat(2000));
+    let parts = split_markdown(&source, 512).unwrap();
+    assert!(
+        parts
+            .iter()
+            .all(|part| part.starts_with("```rust\n") && part.ends_with("```"))
+    );
+    assert_eq!(
+        parts
+            .iter()
+            .map(|part| part.matches('🙂').count())
+            .sum::<usize>(),
+        2000
+    );
+    let plain = "α".repeat(2000);
+    assert_eq!(split_markdown(&plain, 512).unwrap().concat(), plain);
+    let long_header = format!("```{}\n{}", "a".repeat(130), "x".repeat(2000));
+    assert!(split_markdown(&long_header, 512).is_err());
+    let open = format!("```\n{}", "x\n".repeat(1000));
+    assert!(
+        split_markdown(&open, 512)
+            .unwrap()
+            .iter()
+            .all(|part| part.ends_with("```"))
+    );
+    let source = format!(
+        "{}\n```rust\ncode\n```\n{}",
+        "x".repeat(494),
+        "y".repeat(600)
+    );
+    assert!(
+        split_markdown(&source, 512)
+            .unwrap()
+            .iter()
+            .all(|part| part.chars().count() <= 512)
+    );
 }

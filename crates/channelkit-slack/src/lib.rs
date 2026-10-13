@@ -325,6 +325,14 @@ impl Slack {
                     .as_str()
                     .or_else(|| event["thread_ts"].as_str())
                     .map(str::to_owned);
+                let actor = if event["user"].is_null() {
+                    None
+                } else {
+                    Some(Self::user(&event["user"])?)
+                };
+                if event["type"] == "agent_session_stopped" && actor.is_none() {
+                    return Err(Error::InvalidInput("Slack stop actor"));
+                }
                 let action = match event["type"].as_str() {
                     Some("agent_session_stopped") => Control::Stop,
                     Some("agent_session_title_changed") => Control::Title(
@@ -347,6 +355,7 @@ impl Slack {
                     id: required(&value, "event_id")?.into(),
                     kind: EventKind::Control {
                         conversation: self.key(channel, thread)?,
+                        actor,
                         action,
                     },
                 });
@@ -395,6 +404,14 @@ impl Slack {
         })?;
         if response.status / 100 != 2 || value["ok"] != true {
             let code = safe_code(value["error"].as_str().unwrap_or("http_error"));
+            if side_effect
+                && matches!(
+                    code.as_str(),
+                    "fatal_error" | "internal_error" | "request_timeout"
+                )
+            {
+                return Err(Error::DeliveryUnknown);
+            }
             if code == "ratelimited" {
                 return Err(Error::RateLimited {
                     retry_after: std::time::Duration::from_secs(1),
@@ -443,6 +460,83 @@ impl Slack {
         Ok(
             json!({"display_information":{"name":"Channelkit"},"features":{"bot_user":{"display_name":"Channelkit","always_online":false}},"oauth_config":{"scopes":{"bot":["app_mentions:read","chat:write","channels:history","groups:history","im:history","mpim:history","reactions:read","reactions:write","files:read","files:write","users:read"]}},"settings":{"event_subscriptions":{"request_url":url,"bot_events":["app_mention","message.channels","message.groups","message.im","message.mpim","reaction_added","reaction_removed"]}}}),
         )
+    }
+    async fn stream_post_edit(
+        &self,
+        target: &ConversationKey,
+        stream: &mut TextStream,
+        cancel: &CancellationToken,
+        deadline: tokio::time::Instant,
+    ) -> Result<Receipt> {
+        let mut output = String::new();
+        let mut confirmed = Vec::<MessageRef>::new();
+        let mut last_write = tokio::time::Instant::now();
+        let mut dirty = false;
+        let result: Result<()> = async {
+            while let Some(chunk) = stream.next().await {
+                let chunk = chunk?;
+                if chunk.is_empty() {
+                    continue;
+                }
+                output.push_str(&chunk);
+                dirty = true;
+                if confirmed.is_empty()
+                    || last_write.elapsed() >= std::time::Duration::from_millis(500)
+                {
+                    self.sync_stream_parts(target, &output, &mut confirmed, cancel, deadline)
+                        .await?;
+                    last_write = tokio::time::Instant::now();
+                    dirty = false;
+                }
+            }
+            if output.is_empty() {
+                return Err(Error::InvalidInput("empty stream"));
+            }
+            if dirty {
+                self.sync_stream_parts(target, &output, &mut confirmed, cancel, deadline)
+                    .await?;
+            }
+            Ok(())
+        }
+        .await;
+        if let Err(error) = result {
+            return if confirmed.is_empty() {
+                Err(error)
+            } else {
+                Err(Error::PartialDelivery {
+                    confirmed,
+                    source: Box::new(error),
+                })
+            };
+        }
+        Ok(Receipt {
+            messages: confirmed,
+            status: DeliveryStatus::Accepted,
+        })
+    }
+    async fn sync_stream_parts(
+        &self,
+        target: &ConversationKey,
+        output: &str,
+        confirmed: &mut Vec<MessageRef>,
+        cancel: &CancellationToken,
+        deadline: tokio::time::Instant,
+    ) -> Result<()> {
+        for (index, part) in split_markdown(output, 12000)?.into_iter().enumerate() {
+            if cancel.is_cancelled() {
+                return Err(Error::Cancelled);
+            }
+            if tokio::time::Instant::now() >= deadline {
+                return Err(Error::DeadlineExceeded);
+            }
+            if let Some(reference) = confirmed.get(index) {
+                self.edit(reference, Content::Markdown(part)).await?;
+            } else {
+                let receipt = self.post(target, Content::Markdown(part)).await?;
+                confirmed.extend(receipt.messages);
+            }
+        }
+        Ok(())
     }
     /// Modern external upload. The upload URL is provider-origin validated before use.
     pub async fn upload(
@@ -614,14 +708,11 @@ impl Adapter for Slack {
         content.validate()?;
         let contents = match &content {
             Content::Card(_) => vec![content],
-            _ => split_text(
-                content.text(),
-                if matches!(content, Content::Markdown(_)) {
-                    12000
-                } else {
-                    4000
-                },
-            )?
+            _ => if matches!(content, Content::Markdown(_)) {
+                split_markdown(content.text(), 12000)?
+            } else {
+                split_text(content.text(), 4000)?
+            }
             .into_iter()
             .map(|part| {
                 if matches!(content, Content::Markdown(_)) {
@@ -773,62 +864,83 @@ impl Adapter for Slack {
     async fn stream(
         &self,
         target: &ConversationKey,
-        mut stream: TextStream,
+        stream: TextStream,
         cancel: CancellationToken,
     ) -> Result<Receipt> {
         self.check_scope(target)?;
+        let deadline = tokio::time::Instant::now() + MAX_STREAM_DURATION;
+        let mut stream = bounded_stream(stream, cancel.clone());
         if !target.channel.starts_with('D') || target.thread.is_none() {
-            let mut output = String::new();
-            while let Some(chunk) = tokio_next(&mut stream, &cancel).await? {
-                let chunk = chunk?;
-                if output.len() + chunk.len() > MAX_OUTPUT_BYTES {
-                    return Err(Error::Capacity("stream buffer"));
-                }
-                output.push_str(&chunk);
-            }
-            return self.post(target, Content::Markdown(output)).await;
+            return self
+                .stream_post_edit(target, &mut stream, &cancel, deadline)
+                .await;
         }
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        let started = self
+        let started = match self
             .api_call(
                 "chat.startStream",
                 json!({"channel":target.channel,"thread_ts":target.thread}),
                 true,
             )
-            .await?;
+            .await
+        {
+            Err(Error::Rejected { code }) if code == "channel_type_not_supported" => {
+                return self
+                    .stream_post_edit(target, &mut stream, &cancel, deadline)
+                    .await;
+            }
+            result => result?,
+        };
         let ts = started["ts"]
             .as_str()
             .ok_or(Error::DeliveryUnknown)?
             .to_owned();
-        let mut bytes = 0;
         let mut outcome = Ok(());
         loop {
-            match tokio_next(&mut stream, &cancel).await {
-                Ok(Some(Ok(chunk))) => {
-                    bytes += chunk.len();
-                    if bytes > MAX_OUTPUT_BYTES {
-                        outcome = Err(Error::Capacity("stream output"));
-                        break;
+            match stream.next().await {
+                Some(Ok(chunk)) => {
+                    if chunk.is_empty() {
+                        continue;
                     }
-                    if let Err(error) = self
-                        .api_call(
-                            "chat.appendStream",
-                            json!({"channel":target.channel,"ts":ts,"markdown_text":chunk}),
-                            true,
-                        )
-                        .await
-                    {
-                        outcome = Err(error);
+                    let parts = match split_text(&chunk, 12000) {
+                        Ok(parts) => parts,
+                        Err(error) => {
+                            outcome = Err(error);
+                            break;
+                        }
+                    };
+                    for part in parts {
+                        if cancel.is_cancelled() {
+                            outcome = Err(Error::Cancelled);
+                            break;
+                        }
+                        if tokio::time::Instant::now() >= deadline {
+                            outcome = Err(Error::DeadlineExceeded);
+                            break;
+                        }
+                        if let Err(error) = self
+                            .api_call(
+                                "chat.appendStream",
+                                json!({"channel":target.channel,"ts":ts,"markdown_text":part}),
+                                true,
+                            )
+                            .await
+                        {
+                            outcome = Err(error);
+                            break;
+                        }
+                    }
+                    if outcome.is_err() {
                         break;
                     }
                 }
-                Ok(Some(Err(error))) | Err(error) => {
+                Some(Err(error)) => {
                     outcome = Err(error);
                     break;
                 }
-                Ok(None) => break,
+                None => break,
             }
         }
         let stopped = self
@@ -863,15 +975,6 @@ impl Adapter for Slack {
     ) -> Result<Receipt> {
         self.stream(&source.reference.conversation, stream, cancel)
             .await
-    }
-}
-async fn tokio_next(
-    stream: &mut TextStream,
-    cancel: &CancellationToken,
-) -> Result<Option<Result<String>>> {
-    match futures_util::future::select(Box::pin(cancel.cancelled()), stream.next()).await {
-        futures_util::future::Either::Left(_) => Err(Error::Cancelled),
-        futures_util::future::Either::Right((item, _)) => Ok(item),
     }
 }
 impl Slack {

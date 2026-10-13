@@ -187,6 +187,7 @@ impl WhatsApp {
                             if let Some(next) = next {
                                 EventKind::Control {
                                     conversation: key,
+                                    actor: Some(actor),
                                     action: Control::IdentityChanged {
                                         old: sender.into(),
                                         new: next.into(),

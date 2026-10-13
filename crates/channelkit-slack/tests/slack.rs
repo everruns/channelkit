@@ -175,7 +175,7 @@ fn signed_forms_commands_actions_and_controls() {
         "agent_session_title_changed",
         "app_context_changed",
     ] {
-        assert!(matches!(slack.receive(&event(json!({"type":kind,"assistant_thread":{"channel_id":"D1","thread_ts":"1","context":{"channel_id":"C2"}},"title":"Hello"}))).unwrap().events[0].kind,EventKind::Control{..}));
+        assert!(matches!(slack.receive(&event(json!({"type":kind,"user":"U1","assistant_thread":{"channel_id":"D1","thread_ts":"1","context":{"channel_id":"C2"}},"title":"Hello"}))).unwrap().events[0].kind,EventKind::Control{..}));
     }
     assert!(slack.manifest("http://evil.invalid/hook").is_err());
     assert!(slack.manifest("https://example.com/hook").is_ok());
@@ -675,5 +675,177 @@ async fn malformed_success_is_ambiguous_and_malformed_history_is_rejected() {
     let slack = adapter();
     for value in [json!("bad"), json!(false), json!([])] {
         assert!(slack.receive(&event(json!({"type":"message","subtype":"message_changed","channel":"C1","message":value}))).is_err());
+    }
+}
+
+#[tokio::test]
+async fn control_actors_and_stream_chunk_limits_are_preserved() {
+    let request =
+        event(json!({"type":"agent_session_stopped","channel":"D1","thread_ts":"1","user":"U1"}));
+    let ingress = adapter().receive(&request).unwrap();
+    assert!(
+        matches!(&ingress.events[0].kind, EventKind::Control { actor: Some(user), action: Control::Stop, .. } if user.id == "U1")
+    );
+    assert!(
+        adapter()
+            .receive(&event(
+                json!({"type":"agent_session_stopped","channel":"D1","thread_ts":"1"})
+            ))
+            .is_err()
+    );
+    let server = Server::start(vec![
+        (200, json!({"ok":true,"ts":"stream"})),
+        (200, json!({"ok":true})),
+        (200, json!({"ok":true})),
+        (200, json!({"ok":true})),
+    ])
+    .await;
+    let target = ConversationKey::new(Provider::Slack, "install", "D1", Some("1".into())).unwrap();
+    let source = Box::pin(futures_util::stream::iter([
+        Ok(String::new()),
+        Ok("🙂".repeat(12001)),
+    ]));
+    adapter()
+        .api_origin(&server.origin)
+        .unwrap()
+        .stream(&target, source, CancellationToken::new())
+        .await
+        .unwrap();
+    let requests = server.requests.lock().unwrap();
+    assert_eq!(requests.len(), 4);
+    let first: Value = serde_json::from_slice(&requests[1].body).unwrap();
+    let second: Value = serde_json::from_slice(&requests[2].body).unwrap();
+    assert_eq!(
+        first["markdown_text"].as_str().unwrap().chars().count(),
+        12000
+    );
+    assert_eq!(second["markdown_text"].as_str().unwrap(), "🙂");
+}
+
+#[tokio::test]
+async fn post_edit_streaming_throttles_updates_and_reports_visible_partial_output() {
+    let server = Server::start(vec![
+        (200, json!({"ok":true,"ts":"first"})),
+        (200, json!({"ok":true})),
+    ])
+    .await;
+    let slack = adapter().api_origin(&server.origin).unwrap();
+    let source = Box::pin(futures_util::stream::iter([
+        Ok("hello".into()),
+        Ok(" ".into()),
+        Ok("world".into()),
+    ]));
+    let receipt = slack
+        .stream(&key(), source, CancellationToken::new())
+        .await
+        .unwrap();
+    assert_eq!(receipt.messages[0].id, "first");
+    let requests = server.requests.lock().unwrap().clone();
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0].path, "/chat.postMessage");
+    assert_eq!(requests[1].path, "/chat.update");
+    let update: Value = serde_json::from_slice(&requests[1].body).unwrap();
+    assert_eq!(update["blocks"][0]["text"], "hello world");
+    let server = Server::start(vec![(200, json!({"ok":true,"ts":"first"}))]).await;
+    let slack = adapter().api_origin(&server.origin).unwrap();
+    let source = Box::pin(futures_util::stream::iter([
+        Ok("hello".into()),
+        Err(Error::Cancelled),
+    ]));
+    match slack.stream(&key(), source, CancellationToken::new()).await {
+        Err(Error::PartialDelivery { confirmed, source }) => {
+            assert_eq!(confirmed[0].id, "first");
+            assert!(matches!(*source, Error::Cancelled));
+        }
+        _ => panic!("visible reply cannot lose its receipt"),
+    }
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+    let server = Server::start(vec![(200, json!({"ok":false,"error":"internal_error"}))]).await;
+    let slack = adapter().api_origin(&server.origin).unwrap();
+    let source = Box::pin(futures_util::stream::iter([Ok("hello".into())]));
+    assert!(matches!(
+        slack.stream(&key(), source, CancellationToken::new()).await,
+        Err(Error::DeliveryUnknown)
+    ));
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+    let source = Box::pin(futures_util::stream::iter([Ok(String::new())]));
+    assert!(matches!(
+        slack.stream(&key(), source, CancellationToken::new()).await,
+        Err(Error::InvalidInput("empty stream"))
+    ));
+}
+#[tokio::test]
+async fn definitive_native_rejection_can_fallback_but_unknown_acceptance_cannot() {
+    let target = ConversationKey::new(Provider::Slack, "install", "D1", Some("1".into())).unwrap();
+    let server = Server::start(vec![
+        (
+            200,
+            json!({"ok":false,"error":"channel_type_not_supported"}),
+        ),
+        (200, json!({"ok":true,"ts":"fallback"})),
+    ])
+    .await;
+    let receipt = adapter()
+        .api_origin(&server.origin)
+        .unwrap()
+        .stream(
+            &target,
+            Box::pin(futures_util::stream::iter([Ok("hello".into())])),
+            CancellationToken::new(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(receipt.messages[0].id, "fallback");
+    assert_eq!(server.requests.lock().unwrap()[1].path, "/chat.postMessage");
+    let server = Server::start(vec![(503, json!({}))]).await;
+    assert!(matches!(
+        adapter()
+            .api_origin(&server.origin)
+            .unwrap()
+            .stream(
+                &target,
+                Box::pin(futures_util::stream::iter([Ok("hello".into())])),
+                CancellationToken::new()
+            )
+            .await,
+        Err(Error::DeliveryUnknown)
+    ));
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn stalled_native_and_post_edit_sources_return_deadline_and_confirmed_receipts() {
+    use futures_util::StreamExt;
+    let native = adapter().transport(queue(vec![
+        Ok((200, json!({"ok":true,"ts":"stream"}))),
+        Ok((200, json!({"ok":true}))),
+    ]));
+    let target = ConversationKey::new(Provider::Slack, "install", "D1", Some("1".into())).unwrap();
+    match native
+        .stream(
+            &target,
+            Box::pin(futures_util::stream::pending()),
+            CancellationToken::new(),
+        )
+        .await
+    {
+        Err(Error::PartialDelivery { confirmed, source }) => {
+            assert_eq!(confirmed[0].id, "stream");
+            assert!(matches!(*source, Error::DeadlineExceeded));
+        }
+        _ => panic!("native deadline must stop and preserve the started stream"),
+    }
+    let slack = adapter().transport(queue(vec![Ok((200, json!({"ok":true,"ts":"first"})))]));
+    let source =
+        futures_util::stream::iter([Ok("hello".into())]).chain(futures_util::stream::pending());
+    match slack
+        .stream(&key(), Box::pin(source), CancellationToken::new())
+        .await
+    {
+        Err(Error::PartialDelivery { confirmed, source }) => {
+            assert_eq!(confirmed[0].id, "first");
+            assert!(matches!(*source, Error::DeadlineExceeded));
+        }
+        _ => panic!("post/edit deadline must preserve visible output"),
     }
 }

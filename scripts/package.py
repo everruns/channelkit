@@ -99,7 +99,7 @@ try:
         env = dict(os.environ, CARGO_HOME=str(home), CARGO_TARGET_DIR=str(ROOT / 'target/registry-consumer'))
         for name in CRATES:
             # Package core first, then resolve adapter siblings against its staged index.
-            subprocess.run(['cargo', 'package', '--locked', '--allow-dirty', '--no-verify', '-p', name], cwd=ROOT, env=env, check=True)
+            subprocess.run(['cargo', 'package', '--locked', '--allow-dirty', '-p', name], cwd=ROOT, env=env, check=True)
             path = ROOT / f'target/registry-consumer/package/{name}-{VERSION}.crate'
             local_archives[name] = path
             local_index[name] = entry(name, path)
