@@ -1,0 +1,23 @@
+[package]
+name = "channelkit-whatsapp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "WhatsApp Business Cloud API adapter for Channelkit"
+exclude = ["tests/**"]
+
+[dependencies]
+channelkit = { workspace = true, features = ["http"] }
+async-trait.workspace = true
+serde_json.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+hex.workspace = true
+url.workspace = true
+futures-util.workspace = true
+[dev-dependencies]
+tokio.workspace = true
+
+channelkit-test-support = { path = "../channelkit-test-support" }

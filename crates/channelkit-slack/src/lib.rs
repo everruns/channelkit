@@ -1,0 +1,886 @@
+//! Slack adapter: signed Events API/interactivity in, typed messaging operations out.
+use channelkit::{
+    http::{Request, ReqwestTransport, SharedTransport, validate_api_origin},
+    *,
+};
+use futures_util::StreamExt;
+use hmac::{Hmac, Mac};
+use serde_json::{Value, json};
+use sha2::Sha256;
+use std::{
+    sync::Arc,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+pub trait Clock: Send + Sync {
+    fn now(&self) -> u64;
+}
+pub struct SystemClock;
+impl Clock for SystemClock {
+    fn now(&self) -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs()
+    }
+}
+
+/// No Debug implementation: app secrets and bot tokens stay outside diagnostics.
+#[derive(Clone)]
+pub struct Slack {
+    installation: String,
+    team: String,
+    token: String,
+    secret: String,
+    api: String,
+    transport: SharedTransport,
+    clock: Arc<dyn Clock>,
+    bot: Option<String>,
+}
+impl Slack {
+    pub fn new(
+        installation: impl Into<String>,
+        team: impl Into<String>,
+        token: impl Into<String>,
+        signing_secret: impl Into<String>,
+    ) -> Result<Self> {
+        let adapter = Self {
+            installation: installation.into(),
+            team: team.into(),
+            token: token.into(),
+            secret: signing_secret.into(),
+            api: "https://slack.com/api".into(),
+            transport: Arc::new(ReqwestTransport::new()?),
+            clock: Arc::new(SystemClock),
+            bot: None,
+        };
+        if adapter.installation.len() > 256 || adapter.team.len() > 256 {
+            return Err(Error::InvalidInput("Slack installation or team identifier"));
+        }
+        if [
+            &adapter.installation,
+            &adapter.team,
+            &adapter.token,
+            &adapter.secret,
+        ]
+        .iter()
+        .any(|v| v.is_empty() || v.len() > 4096)
+        {
+            return Err(Error::InvalidInput("Slack credentials and installation"));
+        }
+        Ok(adapter)
+    }
+    pub fn from_env(installation: &str) -> Result<Self> {
+        let read = |key| std::env::var(key).map_err(|_| Error::InvalidInput(key));
+        Self::new(
+            installation,
+            read("SLACK_TEAM_ID")?,
+            read("SLACK_BOT_TOKEN")?,
+            read("SLACK_SIGNING_SECRET")?,
+        )
+    }
+    pub fn transport(mut self, transport: SharedTransport) -> Self {
+        self.transport = transport;
+        self
+    }
+    pub fn api_origin(mut self, origin: &str) -> Result<Self> {
+        validate_api_origin(origin)?;
+        self.api = origin.trim_end_matches('/').into();
+        Ok(self)
+    }
+    pub fn clock(mut self, clock: Arc<dyn Clock>) -> Self {
+        self.clock = clock;
+        self
+    }
+    pub fn bot_user(mut self, id: impl Into<String>) -> Self {
+        self.bot = Some(id.into());
+        self
+    }
+    fn verify(&self, request: &WebhookRequest) -> Result<()> {
+        request.validate()?;
+        if request.method != "POST" {
+            return Err(Error::InvalidInput("Slack webhook method"));
+        }
+        let timestamp = request
+            .header_value("x-slack-request-timestamp")
+            .ok_or(Error::Authentication)?;
+        let sent = timestamp
+            .parse::<u64>()
+            .map_err(|_| Error::Authentication)?;
+        if self.clock.now().abs_diff(sent) > 300 {
+            return Err(Error::Authentication);
+        }
+        let signature = request
+            .header_value("x-slack-signature")
+            .and_then(|v| v.strip_prefix("v0="))
+            .filter(|v| v.len() == 64)
+            .ok_or(Error::Authentication)?;
+        let signature = hex::decode(signature).map_err(|_| Error::Authentication)?;
+        let mut mac = Hmac::<Sha256>::new_from_slice(self.secret.as_bytes())
+            .map_err(|_| Error::Authentication)?;
+        mac.update(format!("v0:{timestamp}:").as_bytes());
+        mac.update(&request.body);
+        mac.verify_slice(&signature)
+            .map_err(|_| Error::Authentication)
+    }
+    fn key(&self, channel: &str, thread: Option<String>) -> Result<ConversationKey> {
+        ConversationKey::new(Provider::Slack, &self.installation, channel, thread)
+    }
+    fn user(value: &Value) -> Result<User> {
+        let id = value
+            .as_str()
+            .or_else(|| value["id"].as_str())
+            .filter(|v| !v.is_empty())
+            .ok_or(Error::InvalidInput("Slack actor"))?;
+        Ok(User {
+            id: id.into(),
+            display_name: None,
+            is_bot: false,
+        })
+    }
+    fn message(&self, event: &Value) -> Result<Option<Message>> {
+        self.parse_message(event, true)
+    }
+    fn parse_message(&self, event: &Value, filter_bots: bool) -> Result<Option<Message>> {
+        if (filter_bots && event.get("bot_id").is_some())
+            || event["subtype"]
+                .as_str()
+                .is_some_and(|v| v != "file_share" && v != "thread_broadcast")
+        {
+            return Ok(None);
+        }
+        let channel = required(event, "channel")?;
+        let ts = required(event, "ts")?;
+        let thread = event["thread_ts"].as_str().unwrap_or(ts).to_owned();
+        let text = event["text"].as_str().unwrap_or_default().to_owned();
+        let attachments = event["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|file| {
+                file["id"].as_str().map(|id| Attachment {
+                    id: id.into(),
+                    name: file["name"].as_str().map(str::to_owned),
+                    media_type: file["mimetype"].as_str().map(str::to_owned),
+                    size: file["size"].as_u64(),
+                })
+            })
+            .collect::<Vec<_>>();
+        if text.is_empty() && attachments.is_empty() {
+            return Ok(None);
+        }
+        let mut author = Self::user(&event["user"])?;
+        author.is_bot = event["bot_id"].is_string();
+        if filter_bots && self.bot.as_deref() == Some(&author.id) {
+            return Ok(None);
+        }
+        Ok(Some(Message {
+            reference: MessageRef {
+                conversation: self.key(channel, Some(thread))?,
+                id: ts.into(),
+            },
+            author,
+            text,
+            attachments,
+            direct: event["channel_type"] == "im" || channel.starts_with('D'),
+            mentioned: event["type"] == "app_mention",
+            reply_to: event["thread_ts"].as_str().map(str::to_owned),
+            timestamp: ts.split('.').next().and_then(|t| t.parse().ok()),
+        }))
+    }
+    fn decode(&self, value: Value) -> Result<Ingress> {
+        let mut events = Vec::new();
+        if value["type"] == "url_verification" {
+            return Ok(Ingress {
+                response: WebhookResponse::json(
+                    json!({"challenge": required(&value,"challenge")?}),
+                ),
+                events,
+            });
+        }
+        let team = value["team_id"]
+            .as_str()
+            .or_else(|| value["team"]["id"].as_str());
+        if team != Some(&self.team) {
+            return Err(Error::Scope);
+        }
+        if value["type"] == "block_actions" {
+            let channel = required(&value["channel"], "id")?;
+            let thread = value["message"]["thread_ts"]
+                .as_str()
+                .or_else(|| value["message"]["ts"].as_str())
+                .map(str::to_owned);
+            for action in value["actions"].as_array().into_iter().flatten() {
+                let id = required(action, "action_id")?;
+                let selection = action["value"]
+                    .as_str()
+                    .or_else(|| action["selected_option"]["value"].as_str())
+                    .unwrap_or_default();
+                let action_event = ActionEvent {
+                    conversation: self.key(channel, thread.clone())?,
+                    actor: Self::user(&value["user"])?,
+                    id: id.into(),
+                    value: selection.into(),
+                    message_id: value["message"]["ts"].as_str().map(str::to_owned),
+                };
+                let time = required(action, "action_ts")?;
+                events.push(Event {
+                    id: format!("action:{id}:{time}"),
+                    kind: EventKind::Action(action_event),
+                });
+            }
+            return Ok(Ingress {
+                response: WebhookResponse::json(json!({})),
+                events,
+            });
+        }
+        if value.get("command").is_some() {
+            let command = required(&value, "command")?;
+            let actor = Self::user(&value["user_id"])?;
+            events.push(Event {
+                id: format!("command:{}", required(&value, "trigger_id")?),
+                kind: EventKind::Command(CommandEvent {
+                    conversation: self.key(required(&value, "channel_id")?, None)?,
+                    actor,
+                    command: command.into(),
+                    text: value["text"].as_str().unwrap_or_default().into(),
+                }),
+            });
+            return Ok(Ingress {
+                response: WebhookResponse::json(json!({})),
+                events,
+            });
+        }
+        if value["type"] != "event_callback" {
+            return Ok(Ingress {
+                response: WebhookResponse::json(json!({"ok":true})),
+                events,
+            });
+        }
+        let event = &value["event"];
+        match event["type"].as_str().unwrap_or_default() {
+            "message" | "app_mention" => {
+                if event["subtype"] == "message_changed" {
+                    let mut changed = event["message"].clone();
+                    changed
+                        .as_object_mut()
+                        .ok_or(Error::InvalidInput("Slack edited message"))?
+                        .insert("channel".into(), event["channel"].clone());
+                    if let Some(message) = self.message(&changed)? {
+                        events.push(Event {
+                            id: required(&value, "event_id")?.into(),
+                            kind: EventKind::Updated(message),
+                        });
+                    }
+                } else if event["subtype"] == "message_deleted" {
+                    let key = self.key(
+                        required(event, "channel")?,
+                        event["previous_message"]["thread_ts"]
+                            .as_str()
+                            .map(str::to_owned),
+                    )?;
+                    events.push(Event {
+                        id: required(&value, "event_id")?.into(),
+                        kind: EventKind::Deleted(MessageRef {
+                            conversation: key,
+                            id: required(event, "deleted_ts")?.into(),
+                        }),
+                    });
+                } else if let Some(message) = self.message(event)? {
+                    events.push(Event {
+                        id: format!("message:{}", message.reference.id),
+                        kind: EventKind::Message(message),
+                    });
+                }
+            }
+            "reaction_added" | "reaction_removed" => {
+                let target = &event["item"];
+                if target["type"] == "message" {
+                    let emoji = required(event, "reaction")?.to_owned();
+                    let change = if event["type"] == "reaction_added" {
+                        ReactionChange::Added(emoji)
+                    } else {
+                        ReactionChange::Removed(emoji)
+                    };
+                    events.push(Event {
+                        id: required(&value, "event_id")?.into(),
+                        kind: EventKind::Reaction(ReactionEvent {
+                            target: MessageRef {
+                                conversation: self.key(required(target, "channel")?, None)?,
+                                id: required(target, "ts")?.into(),
+                            },
+                            actor: Self::user(&event["user"])?,
+                            change,
+                        }),
+                    });
+                }
+            }
+            "agent_session_stopped" | "agent_session_title_changed" | "app_context_changed" => {
+                let context = &event["assistant_thread"];
+                let channel = context["channel_id"]
+                    .as_str()
+                    .or_else(|| event["channel"].as_str())
+                    .ok_or(Error::InvalidInput("Slack control channel"))?;
+                let thread = context["thread_ts"]
+                    .as_str()
+                    .or_else(|| event["thread_ts"].as_str())
+                    .map(str::to_owned);
+                let action = match event["type"].as_str() {
+                    Some("agent_session_stopped") => Control::Stop,
+                    Some("agent_session_title_changed") => Control::Title(
+                        event["title"]
+                            .as_str()
+                            .or_else(|| context["title"].as_str())
+                            .unwrap_or_default()
+                            .into(),
+                    ),
+                    _ => Control::View(
+                        context["context"]
+                            .as_object()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(|(k, v)| v.as_str().map(|v| (k.clone(), v.into())))
+                            .collect(),
+                    ),
+                };
+                events.push(Event {
+                    id: required(&value, "event_id")?.into(),
+                    kind: EventKind::Control {
+                        conversation: self.key(channel, thread)?,
+                        action,
+                    },
+                });
+            }
+            _ => {}
+        }
+        Ok(Ingress {
+            response: WebhookResponse::json(json!({"ok":true})),
+            events,
+        })
+    }
+    pub async fn api_call(&self, method: &str, payload: Value, side_effect: bool) -> Result<Value> {
+        if method.is_empty()
+            || !method
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.')
+        {
+            return Err(Error::InvalidInput("Slack API method"));
+        }
+        let result = self
+            .transport
+            .execute(Request::json(
+                format!("{}/{method}", self.api),
+                &self.token,
+                &payload,
+            ))
+            .await;
+        let response = match result {
+            Err(Error::Transport | Error::Capacity(_) | Error::InvalidResponse) if side_effect => {
+                return Err(Error::DeliveryUnknown);
+            }
+            other => other?,
+        };
+        if let Some(error) = response.rate_limit() {
+            return Err(error);
+        }
+        if response.status >= 500 && side_effect {
+            return Err(Error::DeliveryUnknown);
+        }
+        let value = response.json().map_err(|error| {
+            if side_effect {
+                Error::DeliveryUnknown
+            } else {
+                error
+            }
+        })?;
+        if response.status / 100 != 2 || value["ok"] != true {
+            let code = safe_code(value["error"].as_str().unwrap_or("http_error"));
+            if code == "ratelimited" {
+                return Err(Error::RateLimited {
+                    retry_after: std::time::Duration::from_secs(1),
+                });
+            }
+            return Err(Error::Rejected { code });
+        }
+        Ok(value)
+    }
+    pub async fn lookup_user(&self, id: &str) -> Result<User> {
+        let response = self
+            .api_call("users.info", json!({"user":id}), false)
+            .await?;
+        Ok(User {
+            id: required(&response["user"], "id")?.into(),
+            display_name: response["user"]["profile"]["display_name"]
+                .as_str()
+                .filter(|v| !v.is_empty())
+                .or_else(|| response["user"]["real_name"].as_str())
+                .map(str::to_owned),
+            is_bot: response["user"]["is_bot"].as_bool().unwrap_or(false),
+        })
+    }
+    pub async fn set_status(&self, target: &ConversationKey, status: &str) -> Result<()> {
+        self.check_scope(target)?;
+        self.api_call(
+            "assistant.threads.setStatus",
+            json!({"channel_id":target.channel,"thread_ts":target.thread,"status":status}),
+            false,
+        )
+        .await?;
+        Ok(())
+    }
+    pub async fn set_title(&self, target: &ConversationKey, title: &str) -> Result<()> {
+        self.check_scope(target)?;
+        self.api_call(
+            "assistant.threads.setTitle",
+            json!({"channel_id":target.channel,"thread_ts":target.thread,"title":title}),
+            false,
+        )
+        .await?;
+        Ok(())
+    }
+    pub fn manifest(&self, url: &str) -> Result<Value> {
+        validate_api_origin(url)?;
+        Ok(
+            json!({"display_information":{"name":"Channelkit"},"features":{"bot_user":{"display_name":"Channelkit","always_online":false}},"oauth_config":{"scopes":{"bot":["app_mentions:read","chat:write","channels:history","groups:history","im:history","mpim:history","reactions:read","reactions:write","files:read","files:write","users:read"]}},"settings":{"event_subscriptions":{"request_url":url,"bot_events":["app_mention","message.channels","message.groups","message.im","message.mpim","reaction_added","reaction_removed"]}}}),
+        )
+    }
+    /// Modern external upload. The upload URL is provider-origin validated before use.
+    pub async fn upload(
+        &self,
+        target: &ConversationKey,
+        filename: &str,
+        bytes: &[u8],
+    ) -> Result<String> {
+        self.check_scope(target)?;
+        if bytes.is_empty()
+            || bytes.len() > 20 * 1024 * 1024
+            || filename.is_empty()
+            || filename.len() > 255
+        {
+            return Err(Error::InvalidInput("upload bounds"));
+        }
+        let result = self
+            .api_call(
+                "files.getUploadURLExternal",
+                json!({"filename":filename,"length":bytes.len()}),
+                false,
+            )
+            .await?;
+        let id = required(&result, "file_id")?.to_owned();
+        let url = required(&result, "upload_url")?;
+        validate_slack_media_url(url)?;
+        let response = self
+            .transport
+            .execute(Request {
+                method: "POST".into(),
+                url: url.into(),
+                headers: std::collections::BTreeMap::new(),
+                body: bytes.to_vec(),
+                max_response_bytes: 64 * 1024,
+            })
+            .await?;
+        if response.status / 100 != 2 {
+            return Err(Error::Rejected {
+                code: "file_upload_failed".into(),
+            });
+        }
+        self.api_call("files.completeUploadExternal",json!({"files":[{"id":id,"title":filename}],"channel_id":target.channel,"thread_ts":target.thread}),true).await?;
+        Ok(id)
+    }
+    pub async fn download(&self, attachment: &Attachment, max_bytes: usize) -> Result<Vec<u8>> {
+        if max_bytes == 0 || max_bytes > 20 * 1024 * 1024 {
+            return Err(Error::InvalidInput("download limit"));
+        }
+        let result = self
+            .api_call("files.info", json!({"file":attachment.id}), false)
+            .await?;
+        let url = required(&result["file"], "url_private")?;
+        validate_slack_media_url(url)?;
+        let response = self
+            .transport
+            .execute(Request {
+                method: "GET".into(),
+                url: url.into(),
+                headers: std::collections::BTreeMap::from([(
+                    "authorization".into(),
+                    format!("Bearer {}", self.token),
+                )]),
+                body: vec![],
+                max_response_bytes: max_bytes,
+            })
+            .await?;
+        if response.status / 100 != 2 {
+            return Err(Error::Rejected {
+                code: "media_unavailable".into(),
+            });
+        }
+        Ok(response.body)
+    }
+}
+fn validate_slack_media_url(value: &str) -> Result<()> {
+    let url = url::Url::parse(value).map_err(|_| Error::InvalidResponse)?;
+    if url.scheme() != "https"
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.fragment().is_some()
+        || url.port_or_known_default() != Some(443)
+        || !matches!(
+            url.host_str(),
+            Some("files.slack.com" | "files-pri.slack.com")
+        )
+    {
+        return Err(Error::InvalidResponse);
+    }
+    Ok(())
+}
+fn safe_code(code: &str) -> String {
+    if code.len() <= 100 && code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
+        code.into()
+    } else {
+        "provider_error".into()
+    }
+}
+fn required<'a>(value: &'a Value, field: &str) -> Result<&'a str> {
+    value[field]
+        .as_str()
+        .filter(|v| !v.is_empty())
+        .ok_or(Error::InvalidInput("Slack event field"))
+}
+fn render(content: &Content) -> Result<Value> {
+    content.validate()?;
+    match content {
+        Content::Text(text) => Ok(json!({"text":text,"mrkdwn":false})),
+        Content::Markdown(text) => Ok(
+            json!({"text":text.chars().take(4000).collect::<String>(),"blocks":[{"type":"markdown","text":text}]}),
+        ),
+        Content::Card(card) => {
+            if card.title.chars().count() > 150 || card.body.chars().count() > 3000 {
+                return Err(Error::InvalidInput("Slack card bounds"));
+            }
+            let mut blocks = vec![
+                json!({"type":"header","text":{"type":"plain_text","text":card.title}}),
+                json!({"type":"section","text":{"type":"plain_text","text":card.body}}),
+            ];
+            if !card.actions.is_empty() {
+                blocks.push(json!({"type":"actions","elements":card.actions.iter().map(|b| json!({"type":"button","action_id":b.id,"value":b.id,"text":{"type":"plain_text","text":b.label}})).collect::<Vec<_>>()}));
+            }
+            Ok(json!({"text":format!("{}\n{}",card.title,card.body),"blocks":blocks}))
+        }
+    }
+}
+#[channelkit::async_trait]
+impl Adapter for Slack {
+    fn provider(&self) -> Provider {
+        Provider::Slack
+    }
+    fn installation(&self) -> &str {
+        &self.installation
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities {
+            reactions: Support::Native,
+            edit: Support::Native,
+            delete: Support::Native,
+            history: Support::Native,
+            streaming: Support::Conditional,
+            typing: Support::Conditional,
+            media: Support::Native,
+        }
+    }
+    fn receive(&self, request: &WebhookRequest) -> Result<Ingress> {
+        self.verify(request)?;
+        let value = if request
+            .header_value("content-type")
+            .is_some_and(|v| v.starts_with("application/x-www-form-urlencoded"))
+        {
+            let fields = url::form_urlencoded::parse(&request.body)
+                .into_owned()
+                .collect::<std::collections::BTreeMap<_, _>>();
+            if let Some(payload) = fields.get("payload") {
+                serde_json::from_str(payload)
+                    .map_err(|_| Error::InvalidInput("Slack interaction JSON"))?
+            } else {
+                serde_json::to_value(fields)
+                    .map_err(|_| Error::InvalidInput("Slack command form"))?
+            }
+        } else {
+            serde_json::from_slice(&request.body)
+                .map_err(|_| Error::InvalidInput("Slack webhook JSON"))?
+        };
+        self.decode(value)
+    }
+    async fn post(&self, target: &ConversationKey, content: Content) -> Result<Receipt> {
+        self.check_scope(target)?;
+        content.validate()?;
+        let contents = match &content {
+            Content::Card(_) => vec![content],
+            _ => split_text(
+                content.text(),
+                if matches!(content, Content::Markdown(_)) {
+                    12000
+                } else {
+                    4000
+                },
+            )?
+            .into_iter()
+            .map(|part| {
+                if matches!(content, Content::Markdown(_)) {
+                    Content::Markdown(part)
+                } else {
+                    Content::Text(part)
+                }
+            })
+            .collect(),
+        };
+        let mut messages = Vec::new();
+        for content in contents {
+            let mut payload = render(&content)?;
+            payload["channel"] = json!(target.channel);
+            if let Some(thread) = &target.thread {
+                payload["thread_ts"] = json!(thread);
+            }
+            payload["unfurl_links"] = json!(false);
+            payload["unfurl_media"] = json!(false);
+            let response = match self.api_call("chat.postMessage", payload, true).await {
+                Ok(value) => value,
+                Err(error) if !messages.is_empty() => {
+                    return Err(Error::PartialDelivery {
+                        confirmed: messages,
+                        source: Box::new(error),
+                    });
+                }
+                Err(error) => return Err(error),
+            };
+            let id = match response["ts"].as_str().filter(|v| !v.is_empty()) {
+                Some(id) => id.to_owned(),
+                None if !messages.is_empty() => {
+                    return Err(Error::PartialDelivery {
+                        confirmed: messages,
+                        source: Box::new(Error::DeliveryUnknown),
+                    });
+                }
+                None => return Err(Error::DeliveryUnknown),
+            };
+            messages.push(MessageRef {
+                conversation: target.clone(),
+                id,
+            });
+        }
+        Ok(Receipt {
+            messages,
+            status: DeliveryStatus::Accepted,
+        })
+    }
+    async fn react(&self, target: &MessageRef, emoji: Option<&str>) -> Result<()> {
+        self.check_scope(&target.conversation)?;
+        let emoji = emoji.ok_or(Error::Unsupported(
+            "Slack removal requires emoji; use remove_reaction",
+        ))?;
+        let name = match emoji {
+            "👍" | "+1" => "thumbsup",
+            "👎" | "-1" => "thumbsdown",
+            "❤️" => "heart",
+            other => other.trim_matches(':'),
+        };
+        if name.is_empty() || name.len() > 100 {
+            return Err(Error::InvalidInput("reaction emoji"));
+        }
+        match self
+            .api_call(
+                "reactions.add",
+                json!({"channel":target.conversation.channel,"timestamp":target.id,"name":name}),
+                false,
+            )
+            .await
+        {
+            Err(Error::Rejected { code }) if code == "already_reacted" => Ok(()),
+            result => result.map(|_| ()),
+        }
+    }
+    async fn edit(&self, target: &MessageRef, content: Content) -> Result<()> {
+        self.check_scope(&target.conversation)?;
+        let mut payload = render(&content)?;
+        payload["channel"] = json!(target.conversation.channel);
+        payload["ts"] = json!(target.id);
+        self.api_call("chat.update", payload, false).await?;
+        Ok(())
+    }
+    async fn delete(&self, target: &MessageRef) -> Result<()> {
+        self.check_scope(&target.conversation)?;
+        self.api_call(
+            "chat.delete",
+            json!({"channel":target.conversation.channel,"ts":target.id}),
+            false,
+        )
+        .await?;
+        Ok(())
+    }
+    async fn typing(&self, target: &MessageRef) -> Result<()> {
+        self.check_scope(&target.conversation)?;
+        if target.conversation.thread.is_none() {
+            return Err(Error::Unsupported(
+                "Slack assistant typing requires a thread",
+            ));
+        }
+        self.set_status(&target.conversation, "Thinking…").await
+    }
+    async fn history(
+        &self,
+        target: &ConversationKey,
+        cursor: Option<&str>,
+        limit: usize,
+    ) -> Result<HistoryPage> {
+        self.check_scope(target)?;
+        if limit == 0 || limit > 100 {
+            return Err(Error::InvalidInput("history limit"));
+        }
+        let method = if target.thread.is_some() {
+            "conversations.replies"
+        } else {
+            "conversations.history"
+        };
+        let response = self
+            .api_call(
+                method,
+                json!({"channel":target.channel,"ts":target.thread,"cursor":cursor,"limit":limit}),
+                false,
+            )
+            .await?;
+        let mut messages = Vec::new();
+        for value in response["messages"].as_array().into_iter().flatten() {
+            let mut value = value.clone();
+            let object = value.as_object_mut().ok_or(Error::InvalidResponse)?;
+            object.insert("channel".into(), json!(target.channel));
+            object.insert("subtype".into(), Value::Null);
+            if value["user"].is_null() {
+                value["user"] = value["bot_id"].clone();
+            }
+            if let Some(message) = self.parse_message(&value, false)? {
+                messages.push(message);
+            }
+        }
+        let next_cursor = response["response_metadata"]["next_cursor"]
+            .as_str()
+            .filter(|v| !v.is_empty())
+            .map(str::to_owned);
+        Ok(HistoryPage {
+            messages,
+            complete: next_cursor.is_none(),
+            next_cursor,
+            native: true,
+        })
+    }
+    async fn stream(
+        &self,
+        target: &ConversationKey,
+        mut stream: TextStream,
+        cancel: CancellationToken,
+    ) -> Result<Receipt> {
+        self.check_scope(target)?;
+        if !target.channel.starts_with('D') || target.thread.is_none() {
+            let mut output = String::new();
+            while let Some(chunk) = tokio_next(&mut stream, &cancel).await? {
+                let chunk = chunk?;
+                if output.len() + chunk.len() > MAX_OUTPUT_BYTES {
+                    return Err(Error::Capacity("stream buffer"));
+                }
+                output.push_str(&chunk);
+            }
+            return self.post(target, Content::Markdown(output)).await;
+        }
+        if cancel.is_cancelled() {
+            return Err(Error::Cancelled);
+        }
+        let started = self
+            .api_call(
+                "chat.startStream",
+                json!({"channel":target.channel,"thread_ts":target.thread}),
+                true,
+            )
+            .await?;
+        let ts = started["ts"]
+            .as_str()
+            .ok_or(Error::DeliveryUnknown)?
+            .to_owned();
+        let mut bytes = 0;
+        let mut outcome = Ok(());
+        loop {
+            match tokio_next(&mut stream, &cancel).await {
+                Ok(Some(Ok(chunk))) => {
+                    bytes += chunk.len();
+                    if bytes > MAX_OUTPUT_BYTES {
+                        outcome = Err(Error::Capacity("stream output"));
+                        break;
+                    }
+                    if let Err(error) = self
+                        .api_call(
+                            "chat.appendStream",
+                            json!({"channel":target.channel,"ts":ts,"markdown_text":chunk}),
+                            true,
+                        )
+                        .await
+                    {
+                        outcome = Err(error);
+                        break;
+                    }
+                }
+                Ok(Some(Err(error))) | Err(error) => {
+                    outcome = Err(error);
+                    break;
+                }
+                Ok(None) => break,
+            }
+        }
+        let stopped = self
+            .api_call(
+                "chat.stopStream",
+                json!({"channel":target.channel,"ts":ts}),
+                false,
+            )
+            .await;
+        if let Err(error) = outcome.and(stopped.map(|_| ())) {
+            return Err(Error::PartialDelivery {
+                confirmed: vec![MessageRef {
+                    conversation: target.clone(),
+                    id: ts,
+                }],
+                source: Box::new(error),
+            });
+        }
+        Ok(Receipt {
+            messages: vec![MessageRef {
+                conversation: target.clone(),
+                id: ts,
+            }],
+            status: DeliveryStatus::Accepted,
+        })
+    }
+    async fn stream_reply(
+        &self,
+        source: &Message,
+        stream: TextStream,
+        cancel: CancellationToken,
+    ) -> Result<Receipt> {
+        self.stream(&source.reference.conversation, stream, cancel)
+            .await
+    }
+}
+async fn tokio_next(
+    stream: &mut TextStream,
+    cancel: &CancellationToken,
+) -> Result<Option<Result<String>>> {
+    match futures_util::future::select(Box::pin(cancel.cancelled()), stream.next()).await {
+        futures_util::future::Either::Left(_) => Err(Error::Cancelled),
+        futures_util::future::Either::Right((item, _)) => Ok(item),
+    }
+}
+impl Slack {
+    pub async fn remove_reaction(&self, target: &MessageRef, emoji: &str) -> Result<()> {
+        self.check_scope(&target.conversation)?;
+        self.api_call("reactions.remove",json!({"channel":target.conversation.channel,"timestamp":target.id,"name":emoji.trim_matches(':')}),false).await?;
+        Ok(())
+    }
+}
+
+#[doc = include_str!("../docs/slack.md")]
+pub mod guide {}

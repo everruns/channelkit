@@ -1,0 +1,218 @@
+use channelkit::{
+    http::{Request, Response, Transport},
+    *,
+};
+use channelkit_slack::Slack;
+use channelkit_whatsapp::WhatsApp;
+use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
+};
+
+struct Transcript {
+    calls: Arc<Mutex<Vec<Value>>>,
+}
+#[async_trait]
+impl Transport for Transcript {
+    async fn execute(&self, request: Request) -> Result<Response> {
+        let payload: Value = serde_json::from_slice(&request.body)
+            .map_err(|_| Error::InvalidInput("example JSON"))?;
+        let mut calls = self.calls.lock().unwrap();
+        calls.push(payload);
+        let value = if request.url.contains("slack.com") {
+            json!({"ok":true,"ts":format!("{}.000",calls.len())})
+        } else {
+            json!({"messages":[{"id":format!("reply{}",calls.len())}]})
+        };
+        Ok(Response {
+            status: 200,
+            headers: BTreeMap::new(),
+            body: value.to_string().into_bytes(),
+        })
+    }
+}
+fn message(provider: Provider, installation: &str, channel: &str) -> Event {
+    Event {
+        id: "input1".into(),
+        kind: EventKind::Message(Message {
+            reference: MessageRef {
+                conversation: ConversationKey::new(
+                    provider,
+                    installation,
+                    channel,
+                    if provider == Provider::Slack {
+                        Some("1.000".into())
+                    } else {
+                        None
+                    },
+                )
+                .unwrap(),
+                id: "1.000".into(),
+            },
+            author: User {
+                id: "test-user".into(),
+                display_name: Some("Alice".into()),
+                is_bot: false,
+            },
+            text: "hello".into(),
+            attachments: vec![],
+            direct: provider == Provider::Whatsapp,
+            mentioned: provider == Provider::Slack,
+            reply_to: None,
+            timestamp: Some(
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_secs(),
+            ),
+        }),
+    }
+}
+async fn offline() -> Result<()> {
+    let calls = Arc::new(Mutex::new(vec![]));
+    let transport: Arc<dyn Transport> = Arc::new(Transcript {
+        calls: calls.clone(),
+    });
+    let slack = Slack::new("slack-example", "T-example", "synthetic", "synthetic")?
+        .transport(transport.clone());
+    let whatsapp = WhatsApp::new(
+        "whatsapp-example",
+        "P-example",
+        "synthetic",
+        "synthetic",
+        "synthetic",
+    )?
+    .transport(transport);
+    let channels = channels! {adapters:[slack,whatsapp],on_message:|ctx:MessageContext|async move{ctx.thread().subscribe().await?;ctx.thread().post(format!("echo: {}",ctx.message().text)).await?;Ok(())},}?;
+    for (provider, installation, channel) in [
+        (Provider::Slack, "slack-example", "C-example"),
+        (Provider::Whatsapp, "whatsapp-example", "15550000001"),
+    ] {
+        channels
+            .dispatch(message(provider, installation, channel))
+            .await?;
+        println!(
+            "{}: echo dispatched and provider receipt confirmed",
+            provider.as_str()
+        );
+    }
+    assert_eq!(calls.lock().unwrap().len(), 2);
+    Ok(())
+}
+async fn live_slack(reactions: bool) -> Result<()> {
+    let slack = Slack::from_env("live-slack")?;
+    let channel = std::env::var("SLACK_TEST_CHANNEL")
+        .map_err(|_| Error::InvalidInput("SLACK_TEST_CHANNEL"))?;
+    let auth = slack.api_call("auth.test", json!({}), false).await?;
+    let expected =
+        std::env::var("SLACK_TEAM_ID").map_err(|_| Error::InvalidInput("SLACK_TEAM_ID"))?;
+    if auth["team_id"] != expected {
+        return Err(Error::Scope);
+    }
+    let target = ConversationKey::new(Provider::Slack, "live-slack", channel, None)?;
+    let receipt=slack.post(&target,Content::Markdown("**Channelkit live integration**\nRust adapter → Slack API → readback → reaction → cleanup.".into())).await?;
+    let reference = &receipt.messages[0];
+    let check=async{
+        if reactions { slack.react(reference,Some("eyes")).await?; slack.remove_reaction(reference,"eyes").await?; }
+        slack.edit(reference,Content::Markdown("**Channelkit live integration passed**".into())).await?;
+        let result=slack.api_call("conversations.history",json!({"channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1}),false).await?;
+        let matches=result["messages"].as_array().into_iter().flatten().filter(|m|m["ts"]==reference.id).collect::<Vec<_>>();
+        if matches.is_empty(){println!("Live Slack readback: no matching test message; result count {}",result["messages"].as_array().map_or(0,Vec::len));return Err(Error::InvalidResponse);}
+        if !formatted_readback(matches[0]) { return Err(Error::InvalidResponse); }
+        if reactions {
+            let bytes = b"Synthetic Channelkit integration fixture\n";
+            let file_id = slack.upload(&target, "channelkit-live.txt", bytes).await?;
+            let media_result = slack.download(&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) }, 1024).await;
+            let file_cleanup = slack.api_call("files.delete", json!({"file": file_id}), false).await;
+            if media_result? != bytes { return Err(Error::InvalidResponse); }
+            file_cleanup?;
+        }
+        Ok(())
+    }.await;
+    let cleanup = slack.delete(reference).await;
+    check?;
+    cleanup?;
+    println!(
+        "Live Slack: auth, markdown post, readback, edit, and cleanup PASS; reactions and media tested: {reactions}"
+    );
+    Ok(())
+}
+async fn live_whatsapp() -> Result<()> {
+    let whatsapp = WhatsApp::from_env("live-whatsapp")?;
+    let recipient = std::env::var("WHATSAPP_TEST_RECIPIENT")
+        .map_err(|_| Error::InvalidInput("WHATSAPP_TEST_RECIPIENT"))?;
+    let template = std::env::var("WHATSAPP_TEST_TEMPLATE")
+        .map_err(|_| Error::InvalidInput("WHATSAPP_TEST_TEMPLATE"))?;
+    let language = std::env::var("WHATSAPP_TEMPLATE_LANGUAGE")
+        .map_err(|_| Error::InvalidInput("WHATSAPP_TEMPLATE_LANGUAGE"))?;
+    let target = ConversationKey::new(Provider::Whatsapp, "live-whatsapp", recipient, None)?;
+    let receipt = whatsapp
+        .send_template(&target, &template, &language, json!([]))
+        .await?;
+    assert_eq!(receipt.status, DeliveryStatus::Accepted);
+    println!(
+        "Live WhatsApp: approved template accepted; delivery/read and inbound webhook evidence must be collected by the host"
+    );
+    Ok(())
+}
+#[tokio::main]
+async fn main() -> Result<()> {
+    match std::env::args().nth(1).as_deref() {
+        None | Some("--offline") => offline().await,
+        Some("--live-slack") => live_slack(true).await,
+        Some("--live-slack-messaging") => live_slack(false).await,
+        Some("--live-whatsapp") => live_whatsapp().await,
+        _ => Err(Error::InvalidInput(
+            "expected --offline, --live-slack, or --live-whatsapp",
+        )),
+    }
+}
+
+fn formatted_readback(message: &Value) -> bool {
+    message["blocks"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|block| {
+            if block["type"] == "markdown" {
+                return block["text"] == "**Channelkit live integration passed**";
+            }
+            block["type"] == "rich_text"
+                && block["elements"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|section| {
+                        section["type"] == "rich_text_section"
+                            && section["elements"]
+                                .as_array()
+                                .into_iter()
+                                .flatten()
+                                .any(|element| {
+                                    element["type"] == "text"
+                                        && element["text"] == "Channelkit live integration passed"
+                                        && element["style"]["bold"] == true
+                                })
+                    })
+        })
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn readback_checks_semantics_after_slack_translation() {
+        assert!(formatted_readback(
+            &json!({"blocks":[{"type":"markdown","text":"**Channelkit live integration passed**"}]})
+        ));
+        assert!(formatted_readback(
+            &json!({"blocks":[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Channelkit live integration passed","style":{"bold":true}}]}]}]})
+        ));
+        assert!(!formatted_readback(
+            &json!({"blocks":[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"Channelkit live integration passed"}]}]}]})
+        ));
+        assert!(!formatted_readback(
+            &json!({"blocks":[{"type":"markdown","text":"wrong"}]})
+        ));
+    }
+}

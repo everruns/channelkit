@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = ["crates/*", "examples/echo", "examples/wire-probe"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/everruns/channelkit"
+authors = ["Mykhailo Chalyi <mike@chaliy.name>"]
+
+[workspace.dependencies]
+channelkit = { version = "0.1.0", path = "crates/channelkit" }
+channelkit-slack = { version = "0.1.0", path = "crates/channelkit-slack" }
+channelkit-whatsapp = { version = "0.1.0", path = "crates/channelkit-whatsapp" }
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["sync", "rt", "macros", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+futures-util = "0.3"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "stream", "multipart"] }
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+url = "2"
+
+[profile.test]
+debug = "line-tables-only"
