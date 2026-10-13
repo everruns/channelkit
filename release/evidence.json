@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "candidate_revision": null,
+  "gates": {
+    "slack_provider_origin_e2e": {"status": "blocked", "reason": "Reactions/media scopes and actual inbound/action evidence missing"},
+    "whatsapp_provider_origin_e2e": {"status": "blocked", "reason": "Designated credentials/recipient and inbound/delivered/read evidence missing"},
+    "everruns_candidate_integration": {"status": "pending", "reason": "Contract mapping passed locally; complete candidate driver integration remains"},
+    "target_feature_completion": {"status": "pending", "reason": "Socket Mode, OAuth helpers, stream rotation, typed-action derive and progress remain"},
+    "fuzz_and_mutation": {"status": "pending", "reason": "Bounded deterministic corpus exists; extended fuzz and targeted mutation evidence remains"},
+    "public_docs": {"status": "pending", "reason": "Documentation artifact builds; public hosting and artifact verification remain"},
+    "main_ci": {"status": "pending", "reason": "Must link a green workflow for the exact main candidate"}
+  }
+}

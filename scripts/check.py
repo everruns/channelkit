@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Validate the repository's canonical knowledge, links, and library boundaries."""
+from pathlib import Path
+import re
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+errors = []
+
+def require(condition, message):
+    if not condition:
+        errors.append(message)
+
+for path in sorted(ROOT.glob('knowledge/**/*.md')):
+    text = path.read_text()
+    match = re.match(r'---\n(.*?)\n---\n', text, re.S)
+    require(match is not None, f'{path.relative_to(ROOT)}: missing frontmatter')
+    if match:
+        fields = dict(re.findall(r'^(\w+):\s*(.+)$', match[1], re.M))
+        require(bool(fields.get('type')) and bool(fields.get('title')), f'{path.name}: type/title required')
+    require('](' in text, f'{path.name}: concept needs a cross-link')
+    if path.name == 'index.md':
+        for child in path.parent.iterdir():
+            if child == path or child.name.startswith('.'):
+                continue
+            expected = f'{child.name}/index.md' if child.is_dir() else child.name
+            require(f']({expected})' in text, f'{path.relative_to(ROOT)}: missing index entry {expected}')
+
+paths = list(ROOT.glob('*.md'))
+for directory in ('docs', 'knowledge', 'skills', 'crates'):
+    paths.extend(ROOT.glob(f'{directory}/**/*.md'))
+for path in paths:
+    text = re.sub(r'```.*?```', '', path.read_text(), flags=re.S)
+    for destination in re.findall(r'(?<!!)\[[^\]]+\]\(([^)]+)\)', text):
+        target = destination.split('#', 1)[0]
+        if not target or re.match(r'\w+://', target):
+            continue
+        require((path.parent / target).exists(), f'{path.relative_to(ROOT)}: broken link {target}')
+
+lock = tomllib.loads((ROOT / 'Cargo.lock').read_text())
+for package in lock['package']:
+    name = package['name'].lower()
+    require(not re.search(r'(telegram|teloxide|grammers|vk-api|vk-bot|vkontakte|odnoklassniki|tamtam|icq-bot|max-bot-api)', name), f'excluded provider dependency: {name}')
+    require(name not in {'sqlx', 'diesel', 'rusqlite', 'sea-orm', 'tokio-postgres', 'mongodb'}, f'database dependency: {name}')
+providers = re.search(r'pub enum Provider\s*\{([^}]+)', (ROOT / 'crates/channelkit/src/models.rs').read_text())
+require(providers is not None and set(re.findall(r'^\s*(\w+),', providers[1], re.M)) == {'Slack', 'Whatsapp'}, 'official Provider set must be Slack and Whatsapp')
+for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp'):
+    manifest = tomllib.loads((ROOT / f'crates/{crate}/Cargo.toml').read_text())
+    require('description' in manifest['package'], f'{crate}: missing description')
+    require((ROOT / f'crates/{crate}/docs').is_dir(), f'{crate}: missing packaged guide')
+require('Sources of inspiration' in (ROOT / 'README.md').read_text(), 'README attribution missing')
+require('No pull requests' in (ROOT / 'AGENTS.md').read_text(), 'direct-main policy missing')
+for workflow in ROOT.glob('.github/workflows/*.yml'):
+    for action in re.findall(r'uses:\s*([^\s]+)', workflow.read_text()):
+        require(bool(re.fullmatch(r'[^@]+@[a-f0-9]{40}', action)), f'unpinned action {action}')
+if errors:
+    raise SystemExit('\n'.join(errors))
+print('Knowledge, documentation links, package boundaries, provider policy, and action pins PASS')

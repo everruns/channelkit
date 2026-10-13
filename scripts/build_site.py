@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Build docs and machine-readable discovery from canonical source, without network."""
+from pathlib import Path
+import hashlib
+import html
+import json
+import re
+import shutil
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'site/dist'
+if OUT.exists():
+    shutil.rmtree(OUT)
+OUT.mkdir(parents=True)
+# Public artifact layout mirrors source paths, keeping relative links resolvable.
+paths = list(ROOT.glob('*.md'))
+for directory in ('docs', 'knowledge', 'skills'):
+    paths.extend(ROOT.glob(f'{directory}/**/*.md'))
+for directory in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp'):
+    paths.extend(ROOT.glob(f'crates/{directory}/**/*.md'))
+manifest = []
+for path in sorted(paths):
+    relative = path.relative_to(ROOT)
+    data = path.read_bytes()
+    target = OUT / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    manifest.append({'path': str(relative), 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()})
+
+(OUT / 'manifest.json').write_text(json.dumps({'schema_version': 1, 'producer': 'scripts/build_site.py', 'files': manifest}, indent=2) + '\n')
+skill_files = [file for file in manifest if file['path'].startswith('skills/channelkit/')]
+(OUT / '.well-known').mkdir()
+(OUT / '.well-known/skills.json').write_text(json.dumps({'schema_version': 1, 'skills': [{'name': 'channelkit', 'description': 'Integrate Rust Slack and WhatsApp messaging with application-owned agents', 'main_resource': 'skills/channelkit/SKILL.md', 'files': skill_files}]}, indent=2) + '\n')
+shutil.make_archive(str(OUT / 'channelkit-skill'), 'zip', ROOT / 'skills', 'channelkit')
+(OUT / 'llms.txt').write_text('# Channelkit\n\nUnpublished Rust library development snapshot. No service or database.\n\n' + '\n'.join(f'- [{file["path"]}]({file["path"]})' for file in manifest if file['path'].startswith(('docs/', 'crates/', 'skills/'))) + '\n')
+
+# The landing page links canonical Markdown and Rustdoc; docs remain readable raw text.
+links = [('Getting started', 'api/channelkit/guide/index.html'), ('Slack guide', 'api/channelkit_slack/guide/index.html'), ('WhatsApp guide', 'api/channelkit_whatsapp/guide/index.html'), ('Embedding and Everruns', 'docs/embedding.md'), ('Security', 'docs/security.md'), ('Live verification', 'docs/live-testing.md'), ('Current limitations', 'knowledge/operations/status.md'), ('Integration skill', 'skills/channelkit/SKILL.md'), ('API reference', 'api/channelkit/index.html')]
+items = ''.join(f'<li><a href="{html.escape(path)}">{html.escape(title)}</a></li>' for title, path in links)
+(OUT / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channelkit documentation</title><style>body{font:18px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#17212b}a{color:#174ea6}li{margin:.5rem 0}code{background:#eef1f4;padding:.1rem .3rem}</style><main><h1>Channelkit</h1><p>Async Rust messaging for application-owned agents. Slack and WhatsApp. A library with no service or database.</p><p>Development snapshot: unpublished. See verification status before relying on a capability.</p><h2>Documentation</h2><ul>' + items + '</ul><p>Canonical Markdown, <a href="llms.txt">agent index</a>, <a href="manifest.json">SHA-256 manifest</a>, <a href=".well-known/skills.json">skill discovery</a>, and <a href="channelkit-skill.zip">downloadable skill</a>.</p></main></html>\n')
+rustdoc = ROOT / 'target/doc'
+if (rustdoc / 'channelkit/index.html').exists():
+    shutil.copytree(rustdoc, OUT / 'api', ignore=shutil.ignore_patterns('.lock'))
+else:
+    raise SystemExit('Run cargo doc --workspace --no-deps first; API reference is required')
+for file in manifest:
+    data = (OUT / file['path']).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == file['sha256']
+    assert len(data) == file['bytes']
+print(f'Documentation and skill build PASS: {len(manifest)} canonical files; API reference included')

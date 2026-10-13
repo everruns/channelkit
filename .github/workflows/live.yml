@@ -1,0 +1,32 @@
+name: Live provider gate
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        type: choice
+        options: [slack, whatsapp]
+        required: true
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    environment: channelkit-live
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install 1.97.0 --profile minimal
+      - name: Require explicitly configured designated credentials
+        env:
+          LIVE_PROVIDER: ${{ inputs.provider }}
+          SLACK_TEAM_ID: ${{ secrets.SLACK_TEAM_ID }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_SIGNING_SECRET: ${{ secrets.SLACK_SIGNING_SECRET }}
+          SLACK_TEST_CHANNEL: ${{ secrets.SLACK_TEST_CHANNEL }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
+          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
+          WHATSAPP_TEST_RECIPIENT: ${{ secrets.WHATSAPP_TEST_RECIPIENT }}
+          WHATSAPP_TEST_TEMPLATE: ${{ secrets.WHATSAPP_TEST_TEMPLATE }}
+          WHATSAPP_TEMPLATE_LANGUAGE: ${{ secrets.WHATSAPP_TEMPLATE_LANGUAGE }}
+        run: cargo run --locked -p channelkit-echo -- "--live-$LIVE_PROVIDER"
