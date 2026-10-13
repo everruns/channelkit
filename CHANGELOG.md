@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+- Add in-process Channels coordination, typed data, subscriptions, routing, filters,
+  bounded state/history/dispatch, and configuration/card macros.
+- Add signed Slack and WhatsApp Cloud API ingress with typed provider operations.
+- Add loopback HTTP end-to-end contracts and designated live-test commands.
+- Add canonical public guides, agent skill, library/provider-policy checks, and CI.
+
+No public release has been published. Full live-provider and adopter gates must pass
+before tagging v0.1.0. Current limitations and evidence are tracked in knowledge.

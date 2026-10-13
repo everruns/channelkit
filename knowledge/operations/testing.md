@@ -1,0 +1,26 @@
+---
+type: Test Strategy
+title: Verification layers
+---
+# Verification layers
+
+`just check` runs format, strict lints, workspace tests/Rustdoc, docs and policy checks.
+The shared loopback HTTP harness verifies real wire requests/response classifications,
+not only fake method calls. Production line coverage must reach 95 percent; test-support
+and executable examples are excluded because they are not published library code.
+Core tests exercise routing, typed data, hooks, cancellation, scope, bounds, macros,
+errors, and observed history. Provider tests exercise signed bytes and HTTP behavior.
+
+Live tests never skip missing configuration or missing scopes. A limited messaging
+smoke and a complete provider suite are different evidence. Provider-origin inbound
+messages require an actual reachable consuming application. The full v0.1 release
+remains gated on both providers' live evidence and adopter verification.
+
+See [verification status](status.md), [threat model](../security/threat-model.md), and
+[release process](release.md).
+
+`just probe` runs a deterministic corpus of signed malformed inputs and Unicode/ID
+properties in a child process with CPU/RSS/stack/wall/output controls (Linux additionally DATA/AS). It drains
+output and preserves nonzero/killed exit status. This bounded corpus is not a claim
+of long-running coverage-guided fuzzing or mutation testing; those remain release
+requirements.
