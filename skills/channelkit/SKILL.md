@@ -4,16 +4,10 @@ description: Integrate Channelkit into a Rust application using Slack or WhatsAp
 ---
 # Channelkit integration
 
-Work in the consuming application's project. Inspect its `Cargo.toml`, `Cargo.lock`,
-existing Channelkit integration, and contributor instructions. Use its resolved crate
-versions and normal build/test workflow. This skill works independently of a Channelkit
-source checkout, maintainer tools, and maintainer secrets.
-
-Read the resolved crates' bundled guides/Rustdoc before choosing APIs. When adding a
-dependency, verify that the requested version or source revision exists; do not assume
-a crates.io release. Add only the provider crates the application needs. See
-[Rust and provider integration](references/rust.md) for documentation discovery,
-composition, and provider configuration.
+Use Channelkit's guides and APIs for the version used by the consuming application.
+See [Rust and provider integration](references/rust.md) for composition and provider
+configuration. The skill and its references are independent of a source checkout
+and maintainer tooling/accounts.
 
 Channelkit is a library with no service, DB, migrations, or durable worker. The host
 owns HTTP routes/acknowledgement, agents, permissions, persistence, and recovery.
@@ -29,8 +23,7 @@ acceptance must not be blindly retried. Credentials never enter model input or d
 Only Slack and WhatsApp are official providers. Telegram and other Russian messaging
 channels are excluded from official adapters, dependencies, examples, and recommendations.
 
-Implement the smallest integration in the host and compile it there. For tests and live
-verification, read [consumer verification](references/testing.md). Use the application's
+For integration boundaries and live proof, read [consumer verification](references/testing.md). Use the application's
 own secret configuration and designated live recipients/channels with user authorization;
 this skill does not authorize messaging others. Report whether evidence is local,
 simulated HTTP, API acceptance, remote readback, or provider-origin inbound traffic.

@@ -13,7 +13,8 @@ errors, and observed history. Provider tests exercise signed bytes and HTTP beha
 
 The distributed [integration skill](../../skills/channelkit/SKILL.md) targets consuming
 applications. Its references travel with the skill and use resolved crate guides, public
-transport hooks, and the host's Cargo/test/secret workflow. Repository maintenance
+transport hooks, and host-owned tests/secret configuration. Generic build/test instructions
+belong to the host project. Repository maintenance
 commands, private fixtures, and designated maintainer accounts are not consumer prerequisites.
 
 Live tests never skip missing configuration or missing scopes. A limited messaging

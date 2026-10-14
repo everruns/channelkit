@@ -1,20 +1,6 @@
 # Consumer verification and secrets
 
-## Build and test the host integration
-
-Run the consuming project's established checks. For a conventional Cargo workspace,
-these are useful starting points; adapt packages, features, and targets to its policy:
-
-```console
-cargo fmt --all --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-```
-
-These commands test the consuming application's code, not the dependency's upstream
-test suite. Add tests around the host's handler, routing, authorization, and HTTP
-acceptance behavior. Use its existing coverage tooling/thresholds when applicable.
-The library's maintainer coverage target is not a prerequisite for every application.
+## Test Channelkit integration boundaries
 
 For deterministic provider tests, inject an implementation of
 `channelkit::http::Transport` with the adapter's `.transport(...)` method. Use synthetic

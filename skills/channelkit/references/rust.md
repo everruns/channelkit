@@ -1,27 +1,10 @@
 # Rust and provider integration
 
-## Resolve APIs in the consuming project
+## Versioned Channelkit guides
 
-Use the versions/source revisions selected by the application's `Cargo.toml` and
-`Cargo.lock`. Reuse existing dependencies; when adding them, verify availability and
-follow the application's dependency policy. Do not substitute a new release or source
-checkout just to match an example.
-
-Generate local documentation for the installed core and selected provider crates:
-
-```console
-cargo doc --no-deps -p channelkit -p channelkit-slack
-```
-
-Replace/add `channelkit-whatsapp` when that is an installed dependency. Rustdoc includes
-each crate's `guide` module. For Markdown source, `cargo metadata --format-version 1`
-lists resolved packages and their `manifest_path`; use the relevant package directory
-to find `docs/getting-started.md`, `docs/slack.md`, or `docs/whatsapp.md`. These files are
-bundled with the crates and do not require the upstream repository. If reading hosted
-Rustdoc, select the exact resolved version and verify that its documentation exists.
-
-Use actual `Channels`/`Adapter` methods and capabilities from those docs. Macro forms
-expand to ordinary builders; compile snippets against the consuming project's versions.
+Each crate's Rustdoc includes a `guide` module. The crate bundles also contain
+`docs/getting-started.md`, `docs/slack.md`, or `docs/whatsapp.md`; a source checkout is
+not required. Use the guide for the application's resolved Channelkit version.
 
 ## Compose with the application's runner
 
