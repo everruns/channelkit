@@ -9,17 +9,33 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
-Local production line coverage passed the 95% gate at 96.55% during implementation.
-The registry-only consumer used real crate archives without path patches; a disposable
-Everruns consumer compiled and executed actor/message/routing mappings for both providers.
-These are local evidence, not public registry or deployed-adopter proof.
+## Coverage and release evidence
 
-The designated Slack bot authenticates but currently lacks reactions:read/write and
-files:write. The full live gate stopped at reactions with missing_scope, before media.
-The limited messaging smoke passed authentication, formatted post/readback, edit,
-and cleanup. No WhatsApp live credentials were found in the inspected
-Doppler configs. Provider-origin inbound webhook, interaction, and delivered/read
-proof remains required. The library has not been published or deployed into Everruns.
+The implementation baseline was verified on October 13, 2026. Its
+[main CI run](https://github.com/everruns/channelkit/actions/runs/38355720010)
+passed on Linux/macOS with Rust 1.95/1.97. Credential and permission observations below
+describe the designated test setup at that time; they require rechecking before a
+new live run.
+
+| Requirement | Evidence covered | Remaining work |
+| --- | --- | --- |
+| Core library and both providers | Coordinator, handlers, subscriptions, rich replies, reactions, media, and bounded streams implemented; provider differences documented | Complete the wider target features listed below |
+| Local quality and integration | 55 tests/doctests; 96.55% production line coverage against a 95% gate; signed fixtures through real loopback HTTP; bounded parser/Unicode corpus | Extended fuzzing and mutation-testing evidence |
+| Packaging | Real crate archives, package verification, and an isolated registry-only consumer without path patches passed | Public registry publication and verification of exact published versions |
+| Slack test setup | Doppler authentication and designated bot/channel configuration; live authentication, formatted post/readback, edit, and cleanup passed | `reactions:read`, `reactions:write`, and `files:write`; full reactions/media smoke; live streaming and controls |
+| WhatsApp test setup | Adapter and signed integration fixtures covered locally | Live credentials, designated opted-in recipient, and approved template; live acceptance/delivery/read, reactions, and media |
+| Provider-origin E2E | Synthetic signed webhook paths tested for both providers | Actual provider-origin inbound messages and interactions; WhatsApp delivered/read events |
+| Everruns adoption | Disposable source consumer compiled and executed actor/message/routing mappings for both providers | Complete driver migration and candidate integration in Everruns |
+| Documentation and agents | Guides, examples, Rustdoc, canonical knowledge, integration skill, discovery/digests, and local site build | Public hosting, published docs/skills digest checks, and docs.rs |
+| CI and release | Baseline main CI passed; exact-revision release evidence guard implemented | A final clean candidate with every release gate passed; tag and publish afterward |
+
+The full Slack live gate stopped at reactions with `missing_scope`, before media.
+No WhatsApp live credentials were found in the inspected Doppler configs. Local
+fixtures are not provider-origin proof; source consumers are not deployed-adopter
+proof. The library has not been published or deployed into Everruns. The repository
+is currently internal, so repository-hosted guides are not yet public documentation.
+
+## Open target features
 
 Socket Mode, OAuth install/refresh helpers, stream rotation, typed-actions derive,
 general progress rendering, and a complete Everruns migration are not implemented yet.

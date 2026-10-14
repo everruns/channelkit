@@ -1,13 +1,48 @@
 # Channelkit
 
-An async Rust library for coordinating messaging channels and connecting them to application-owned agents.
+[![CI workflow](https://img.shields.io/badge/CI-GitHub_Actions-2088ff?logo=githubactions&logoColor=white)](https://github.com/everruns/channelkit/actions/workflows/ci.yml)
+[![Coverage gate: at least 95%](https://img.shields.io/badge/coverage_gate-%E2%89%A595%25-2088ff)](.github/workflows/ci.yml)
+[![Rust 1.95+](https://img.shields.io/badge/Rust-1.95%2B-dc6b35?logo=rust)](Cargo.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-3c9c51)](LICENSE)
+[![Development preview: unreleased](https://img.shields.io/badge/preview-unreleased-dba11c)](knowledge/operations/status.md)
 
-Channelkit runs inside your application. It includes no hosted service, database, database driver, migrations, or durable job system. Your application owns its server, persistence, queues, and recovery policy.
+**Async Rust messaging for application-owned agents. Slack and WhatsApp.**
 
-The Rust workspace is implemented and usable as a development snapshot. It has not
-been published to crates.io. The [implementation plan](PLAN.md) describes the full
-release target; the [verification status](knowledge/operations/status.md) separates
-implemented behavior, measured evidence, and remaining release gates.
+[Getting started](crates/channelkit/docs/getting-started.md) ·
+[Slack](crates/channelkit-slack/docs/slack.md) ·
+[WhatsApp](crates/channelkit-whatsapp/docs/whatsapp.md) ·
+[Agent skill](skills/channelkit/SKILL.md) ·
+[Release status](knowledge/operations/status.md)
+
+Subscribe to threads, handle mentions and direct messages, send rich replies, stream
+agent output, and turn reactions and buttons into typed feedback. Bring your own
+agent runner and application data.
+
+Channelkit runs inside your application. It includes no hosted service, database,
+database driver, migrations, or durable job system. Your application owns its server,
+persistence, queues, and recovery policy.
+
+**Development preview:** usable from source; not yet published to crates.io.
+Provider features are implemented and tested locally, but full live-provider proof
+is still pending. The [verification status](knowledge/operations/status.md) records
+the evidence and remaining gates; the [implementation plan](PLAN.md) describes the
+wider release target.
+
+## Quick start
+
+With Rust and rustup installed, try both adapters without credentials:
+
+```console
+git clone https://github.com/everruns/channelkit.git
+cd channelkit
+cargo run -p channelkit-echo -- --offline
+```
+
+Repository access is currently required. The checkout pins its development toolchain;
+the library crates target Rust 1.95 or newer. The demo creates synthetic normalized
+Slack and WhatsApp messages, dispatches handlers, and records replies through an
+in-memory transport. For application integration, dependencies, and webhook wiring,
+follow the [getting started guide](crates/channelkit/docs/getting-started.md).
 
 ## API
 
