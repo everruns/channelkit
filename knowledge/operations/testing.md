@@ -11,6 +11,11 @@ and executable examples are excluded because they are not published library code
 Core tests exercise routing, typed data, hooks, cancellation, scope, bounds, macros,
 errors, and observed history. Provider tests exercise signed bytes and HTTP behavior.
 
+The distributed [integration skill](../../skills/channelkit/SKILL.md) targets consuming
+applications. Its references travel with the skill and use resolved crate guides, public
+transport hooks, and the host's Cargo/test/secret workflow. Repository maintenance
+commands, private fixtures, and designated maintainer accounts are not consumer prerequisites.
+
 Live tests never skip missing configuration or missing scopes. A limited messaging
 smoke and a complete provider suite are different evidence. Provider-origin inbound
 messages require an actual reachable consuming application. The full v0.1 release
