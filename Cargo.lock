@@ -137,6 +137,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "channelkit-hitl"
+version = "0.1.0"
+dependencies = [
+ "channelkit",
+ "channelkit-slack",
+ "channelkit-whatsapp",
+ "hex",
+ "hmac",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "channelkit-slack"
 version = "0.1.0"
 dependencies = [

@@ -130,12 +130,13 @@ The [implementation plan](PLAN.md) records which ideas to adopt, which provider 
 
 - [Getting started](crates/channelkit/docs/getting-started.md), [Slack](crates/channelkit-slack/docs/slack.md), [WhatsApp](crates/channelkit-whatsapp/docs/whatsapp.md)
 - [Embedding and Everruns](docs/embedding.md), [security](docs/security.md), [live tests and Doppler](docs/live-testing.md)
+- [Durable HITL example](docs/hitl.md): Slack and WhatsApp approval/resumption across separate processes, using public APIs
 - [Agent integration skill](skills/channelkit/SKILL.md), [canonical knowledge](knowledge/index.md), [current evidence and gaps](knowledge/operations/status.md)
 
 ```console
 just check        # format, clippy, tests, knowledge/docs/policy checks
 just coverage     # production line coverage must be >= 95%
-just example      # deterministic two-provider echo, no credentials
+just example      # two-provider echo + separate-process HITL, no credentials
 just package      # crate archives + isolated registry-only consumer
 just site         # Rustdoc, canonical Markdown, skill discovery and digests
 just adopter      # disposable consumer against a local Everruns checkout

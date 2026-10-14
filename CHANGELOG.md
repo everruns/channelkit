@@ -9,6 +9,8 @@
 - Add scoped feedback projection, actor-preserving controls, fenced Markdown splitting,
   native/post-edit streaming with chunk/deadline limits and partial-output receipts.
 - Add canonical public guides, agent skill, library/provider-policy checks, and CI.
+- Add a standalone persistent HITL actor example using public Slack/WhatsApp APIs,
+  with separate-process continuation and interrupted-send recovery tests.
 
 No public release has been published. Full live-provider and adopter gates must pass
 before tagging v0.1.0. Current limitations and evidence are tracked in knowledge.

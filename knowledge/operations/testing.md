@@ -11,6 +11,11 @@ and executable examples are excluded because they are not published library code
 Core tests exercise routing, typed data, hooks, cancellation, scope, bounds, macros,
 errors, and observed history. Provider tests exercise signed bytes and HTTP behavior.
 
+The [HITL example](../../docs/hitl.md) adds separate-process recovery tests for both
+providers, including process death after simulated acceptance, ownership release,
+and refusal to repeat an interrupted send. It does not claim live-provider or
+Everruns actor integration proof.
+
 The distributed [integration skill](../../skills/channelkit/SKILL.md) targets consuming
 applications. Its references travel with the skill and use resolved crate guides, public
 transport hooks, and host-owned tests/secret configuration. Generic build/test instructions

@@ -14,6 +14,7 @@ test:
 
 example:
     cargo run -p channelkit-echo -- --offline
+    cargo run -p channelkit-hitl -- demo
 
 coverage:
     cargo llvm-cov --workspace --ignore-filename-regex '(channelkit-test-support|examples)/' --fail-under-lines 95 --summary-only

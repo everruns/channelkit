@@ -19,4 +19,9 @@ filter, then fallback. Reactions/actions/commands/lifecycle never become model p
 implicitly. Errors preserve source and ambiguous send outcomes. Cancellation is
 cooperative; native streams close when their own cancellation token fires.
 
+The [durable HITL example](../../docs/hitl.md) demonstrates host-owned actor state
+and approval/resumption using public adapters, serialized events/messages, and receipts.
+Its persistence and actor logic stay in an unpublished example; no workflow engine
+or DB dependency enters the core library.
+
 See [threat model](../security/threat-model.md) and [verification](../operations/testing.md).

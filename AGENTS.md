@@ -16,7 +16,7 @@ before any release. Existing files may belong to another active task; preserve t
 
 - `just check`: format, strict clippy, tests, documentation/policy checks
 - `just coverage`: production Rust line coverage, minimum 95 percent
-- `just example`: deterministic Slack and WhatsApp echo
+- `just example`: offline Slack/WhatsApp echo and separate-process HITL demo
 - `just live-slack`: designated Slack test config via Doppler; no silent skips
 - `just live-whatsapp`: explicit opted-in recipient and approved template
 - `just package`: packaging and published-consumer readiness

@@ -17,6 +17,10 @@ passed on Linux/macOS with Rust 1.95/1.97. Credential and permission observation
 describe the designated test setup at that time; they require rechecking before a
 new live run.
 
+The standalone HITL example adds 12 actor/process tests. With those cases, the latest
+local production line coverage passed at 96.77%; the 95% gate is unchanged. Its recovery
+evidence uses signed synthetic input and a simulated provider transport.
+
 | Requirement | Evidence covered | Remaining work |
 | --- | --- | --- |
 | Core library and both providers | Coordinator, handlers, subscriptions, rich replies, reactions, media, and bounded streams implemented; provider differences documented | Complete the wider target features listed below |
@@ -25,6 +29,7 @@ new live run.
 | Slack test setup | Doppler authentication and designated bot/channel configuration; live authentication, formatted post/readback, edit, and cleanup passed | `reactions:read`, `reactions:write`, and `files:write`; full reactions/media smoke; live streaming and controls |
 | WhatsApp test setup | Adapter and signed integration fixtures covered locally | Live credentials, designated opted-in recipient, and approved template; live acceptance/delivery/read, reactions, and media |
 | Provider-origin E2E | Synthetic signed webhook paths tested for both providers | Actual provider-origin inbound messages and interactions; WhatsApp delivered/read events |
+| Durable HITL example | Public adapter APIs with an example-owned persistent actor; 12 tests covering process restart/death, authorization, expiry, duplicate decisions, and interrupted sends | Live-provider/production-host integration remains separate |
 | Everruns adoption | Disposable source consumer compiled and executed actor/message/routing mappings for both providers | Complete driver migration and candidate integration in Everruns |
 | Documentation and agents | Guides, examples, Rustdoc, canonical knowledge, integration skill, discovery/digests, and local site build | Public hosting, published docs/skills digest checks, and docs.rs |
 | CI and release | Baseline main CI passed; exact-revision release evidence guard implemented | A final clean candidate with every release gate passed; tag and publish afterward |
