@@ -47,7 +47,7 @@ Provider guides document setup, identity, limitations, and executable examples.
 
 ## Quick start
 
-With Rust and rustup installed, try both adapters without credentials:
+With Rust and rustup installed, try the offline examples without credentials:
 
 ```console
 git clone https://github.com/everruns/channelkit.git
@@ -57,9 +57,9 @@ cargo run -p channelkit-providers -- --offline
 ```
 
 Repository access is currently required. The checkout pins its development toolchain;
-the library crates target Rust 1.95 or newer. The demo creates synthetic normalized
-Slack and WhatsApp messages, dispatches handlers, and records replies through an
-in-memory transport. For application integration, dependencies, and webhook wiring,
+the library crates target Rust 1.95 or newer. The echo demo dispatches synthetic Slack
+and WhatsApp input. The provider tour exercises simulated Discord, Teams, GitHub,
+Linear and X delivery, plus authenticated Web input through a handler to SSE output. For application integration, dependencies, and webhook wiring,
 follow the [getting started guide](crates/channelkit/docs/getting-started.md).
 
 ## API
