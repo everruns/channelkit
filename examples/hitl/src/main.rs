@@ -23,7 +23,7 @@ async fn main() -> Result<()> {
                 _ => return Err("choose slack or whatsapp".into()),
             };
             let adapter = fixtures::adapter(provider, &directory, crash_after_send())?;
-            let ingress = adapter.receive(&fixtures::message(provider))?;
+            let ingress = adapter.receive(&fixtures::message(provider)?)?;
             let event = ingress
                 .events
                 .into_iter()
@@ -32,7 +32,7 @@ async fn main() -> Result<()> {
             accept_message(
                 &store,
                 event,
-                fixtures::allowed_actor(provider),
+                fixtures::allowed_actor(provider)?,
                 fixtures::now() + 48 * 60 * 60,
             )?;
             println!(
@@ -67,7 +67,7 @@ async fn main() -> Result<()> {
                 &directory,
                 false,
             )?;
-            let ingress = adapter.receive(&fixtures::decision(&state, approve, actor))?;
+            let ingress = adapter.receive(&fixtures::decision(&state, approve, actor)?)?;
             let event = ingress
                 .events
                 .into_iter()

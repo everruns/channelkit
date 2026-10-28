@@ -6,6 +6,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 required = {'slack_provider_origin_e2e', 'whatsapp_provider_origin_e2e', 'everruns_candidate_integration', 'target_feature_completion', 'fuzz_and_mutation', 'public_docs', 'main_ci'}
+required.update({'teams_provider_origin_e2e', 'linear_provider_origin_e2e', 'web_host_e2e', 'x_provider_origin_e2e', 'discord_provider_origin_e2e', 'github_provider_origin_e2e'})
 path = ROOT / 'release/evidence.json'
 if not path.is_file():
     raise SystemExit('Release blocked: release/evidence.json is required; no live evidence is implied by local checks')

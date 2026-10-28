@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "examples/echo", "examples/wire-probe", "examples/hitl"]
+members = ["crates/*", "examples/echo", "examples/wire-probe", "examples/hitl", "examples/providers"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,12 @@ authors = ["Mykhailo Chalyi <mike@chaliy.name>"]
 channelkit = { version = "0.1.0", path = "crates/channelkit" }
 channelkit-slack = { version = "0.1.0", path = "crates/channelkit-slack" }
 channelkit-whatsapp = { version = "0.1.0", path = "crates/channelkit-whatsapp" }
+channelkit-discord = { version = "0.1.0", path = "crates/channelkit-discord" }
+channelkit-teams = { version = "0.1.0", path = "crates/channelkit-teams" }
+channelkit-github = { version = "0.1.0", path = "crates/channelkit-github" }
+channelkit-linear = { version = "0.1.0", path = "crates/channelkit-linear" }
+channelkit-x = { version = "0.1.0", path = "crates/channelkit-x" }
+channelkit-web = { version = "0.1.0", path = "crates/channelkit-web" }
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -26,6 +32,8 @@ hmac = "0.12"
 sha2 = "0.10"
 hex = "0.4"
 url = "2"
+aws-lc-rs = { version = "1.18", default-features = false, features = ["alloc", "non-fips"] }
+base64 = "0.23"
 
 [profile.test]
 debug = "line-tables-only"

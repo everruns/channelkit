@@ -116,13 +116,28 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "futures-util",
+ "hex",
+ "hmac",
  "reqwest",
  "serde",
  "serde_json",
+ "sha2",
  "thiserror",
  "tokio",
  "tokio-util",
  "url",
+]
+
+[[package]]
+name = "channelkit-discord"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "channelkit",
+ "channelkit-test-support",
+ "hex",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -133,6 +148,19 @@ dependencies = [
  "channelkit-slack",
  "channelkit-whatsapp",
  "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "channelkit-github"
+version = "0.1.0"
+dependencies = [
+ "channelkit",
+ "channelkit-test-support",
+ "hex",
+ "hmac",
+ "serde_json",
+ "sha2",
  "tokio",
 ]
 
@@ -153,6 +181,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "channelkit-linear"
+version = "0.1.0"
+dependencies = [
+ "channelkit",
+ "channelkit-test-support",
+ "hex",
+ "hmac",
+ "serde_json",
+ "sha2",
+ "tokio",
+]
+
+[[package]]
+name = "channelkit-providers"
+version = "0.0.0"
+dependencies = [
+ "aws-lc-rs",
+ "base64",
+ "channelkit",
+ "channelkit-discord",
+ "channelkit-github",
+ "channelkit-linear",
+ "channelkit-teams",
+ "channelkit-web",
+ "channelkit-x",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "channelkit-slack"
 version = "0.1.0"
 dependencies = [
@@ -169,10 +227,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "channelkit-teams"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "base64",
+ "channelkit",
+ "channelkit-test-support",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "channelkit-test-support"
 version = "0.1.0"
 dependencies = [
  "channelkit",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "channelkit-web"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "channelkit",
+ "channelkit-test-support",
+ "futures-util",
+ "serde",
  "serde_json",
  "tokio",
 ]
@@ -204,6 +287,19 @@ dependencies = [
  "hmac",
  "serde_json",
  "sha2",
+]
+
+[[package]]
+name = "channelkit-x"
+version = "0.1.0"
+dependencies = [
+ "base64",
+ "channelkit",
+ "channelkit-test-support",
+ "hmac",
+ "serde_json",
+ "sha2",
+ "tokio",
 ]
 
 [[package]]

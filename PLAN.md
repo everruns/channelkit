@@ -1,6 +1,8 @@
 # Channelkit Rust library implementation plan
 
-Channelkit will provide the Rust equivalent of AgentChat and Chat SDK: one channel coordination API for conversations, messages, subscriptions, reactions, interactive replies, media, and agent output across messaging platforms. The first public release must support both Slack and WhatsApp Business Cloud API. Everruns is the first adopter and integration proving ground.
+Channelkit will provide the Rust equivalent of AgentChat and Chat SDK: one channel coordination API for conversations, messages, subscriptions, reactions, interactive replies, media, and agent output across messaging platforms. The first public release must support Slack and WhatsApp Business Cloud API. The
+authorized development expansion also includes Discord, Teams, GitHub, Linear, X,
+and Web; each external provider needs its own live release evidence. Everruns is the first adopter and integration proving ground.
 
 The public semantics follow the two reference libraries. Bashkit supplies repository, knowledge, documentation, and release conventions. Everruns supplies useful Rust provider implementations and demanding adoption tests; its sessions, turns, storage schema, authorization, and execution engine do not become Channelkit concepts.
 
@@ -23,7 +25,9 @@ Initial development uses direct merges to main and clear Conventional Commit mes
 9. Publish excellent human and agent documentation from canonical sources, including a maintained integration skill.
 10. Enforce the library boundary in package/dependency checks: no database backends or drivers, migrations, service binaries, or durable-job infrastructure in published Channelkit packages. Executable examples are consuming applications, not a shipped Channelkit service.
 
-**Permanent project policy:** Telegram and other Russian messaging channels are excluded. This includes built-in adapters, optional features, transitive channel SDKs, examples, plugins, tests claiming support, documentation recommendations, and roadmap entries offering future support. Initial official provider IDs are exactly `slack` and `whatsapp`.
+**Permanent project policy:** Telegram and other Russian messaging channels are excluded. This includes built-in adapters, optional features, transitive channel SDKs, examples, plugins, tests claiming support, documentation recommendations, and roadmap entries offering future support. The approved official provider IDs are `slack`, `whatsapp`, `discord`, `teams`,
+`github`, `linear`, `x`, and `web`. The six-provider expansion was authorized on
+October 27, 2026; it preserves the permanent exclusion policy.
 
 Keep the approved-provider registry closed and explicit. Configuration rejects unknown providers; there is no arbitrary provider-name loader or plugin marketplace. Any future channel requires an explicit allowlist change and an ownership/origin review under this policy. Custom HTTP transports and same-provider adapters remain possible without adding a new provider identity.
 

@@ -25,11 +25,12 @@ pub fn now() -> u64 {
         .as_secs()
 }
 
-pub fn allowed_actor(provider: Provider) -> &'static str {
-    match provider {
+pub fn allowed_actor(provider: Provider) -> Result<&'static str> {
+    Ok(match provider {
         Provider::Slack => "U-approver",
         Provider::Whatsapp => "15550000001",
-    }
+        _ => return Err("HITL fixtures support Slack and WhatsApp".into()),
+    })
 }
 
 pub fn adapter(
@@ -57,6 +58,7 @@ pub fn adapter(
             )?
             .transport(transport),
         ),
+        _ => return Err(channelkit::Error::Unsupported("HITL fixture provider").into()),
     })
 }
 
@@ -73,12 +75,14 @@ impl Transport for SimulatedProvider {
         let card = match self.provider {
             Provider::Slack => payload["blocks"].is_array(),
             Provider::Whatsapp => payload["type"] == "interactive",
+            _ => return Err(channelkit::Error::Unsupported("HITL fixture provider")),
         };
         let id = match (self.provider, card) {
             (Provider::Slack, true) => "200.001",
             (Provider::Slack, false) => "200.002",
             (Provider::Whatsapp, true) => "wamid.card",
             (Provider::Whatsapp, false) => "wamid.reply",
+            _ => return Err(channelkit::Error::Unsupported("HITL fixture provider")),
         };
         // The simulated provider ledger persists independently from actor checkpoints.
         // Headers are deliberately never recorded.
@@ -98,6 +102,7 @@ impl Transport for SimulatedProvider {
         let body = match self.provider {
             Provider::Slack => json!({"ok":true,"ts":id}),
             Provider::Whatsapp => json!({"messages":[{"id":id}]}),
+            _ => return Err(channelkit::Error::Unsupported("HITL fixture provider")),
         };
         Ok(Response {
             status: 200,
@@ -107,7 +112,7 @@ impl Transport for SimulatedProvider {
     }
 }
 
-pub fn message(provider: Provider) -> WebhookRequest {
+pub fn message(provider: Provider) -> Result<WebhookRequest> {
     let timestamp = now();
     let body = match provider {
         Provider::Slack => json!({
@@ -119,11 +124,12 @@ pub fn message(provider: Provider) -> WebhookRequest {
             "id":"wamid.request","from":"15550000001","timestamp":timestamp.to_string(),
             "type":"text","text":{"body":"Prepare a short project update."}
         })),
+        _ => return Err(channelkit::Error::Unsupported("HITL fixture provider").into()),
     };
     sign(provider, body.to_string().into_bytes(), false)
 }
 
-pub fn decision(snapshot: &Snapshot, approve: bool, actor: &str) -> WebhookRequest {
+pub fn decision(snapshot: &Snapshot, approve: bool, actor: &str) -> Result<WebhookRequest> {
     let card = &snapshot
         .approval
         .as_ref()
@@ -141,6 +147,7 @@ pub fn decision(snapshot: &Snapshot, approve: bool, actor: &str) -> WebhookReque
             "context":{"id":card.id},"type":"interactive",
             "interactive":{"type":"button_reply","button_reply":{"id":snapshot.action_id(approve),"title":"Decision"}}
         })),
+        _ => return Err(channelkit::Error::Unsupported("HITL fixture provider").into()),
     };
     if card.conversation.provider == Provider::Slack {
         let body = url::form_urlencoded::Serializer::new(String::new())
@@ -158,7 +165,7 @@ fn whatsapp(message: Value) -> Value {
     }}]}]})
 }
 
-fn sign(provider: Provider, body: Vec<u8>, form: bool) -> WebhookRequest {
+fn sign(provider: Provider, body: Vec<u8>, form: bool) -> Result<WebhookRequest> {
     let mut mac = Hmac::<Sha256>::new_from_slice(SECRET.as_bytes()).expect("synthetic HMAC key");
     let timestamp = now().to_string();
     if provider == Provider::Slack {
@@ -174,10 +181,11 @@ fn sign(provider: Provider, body: Vec<u8>, form: bool) -> WebhookRequest {
             "application/json"
         },
     );
-    match provider {
+    Ok(match provider {
         Provider::Slack => request
             .header("x-slack-request-timestamp", timestamp)
             .header("x-slack-signature", format!("v0={digest}")),
         Provider::Whatsapp => request.header("x-hub-signature-256", format!("sha256={digest}")),
-    }
+        _ => return Err(channelkit::Error::Unsupported("HITL fixture provider").into()),
+    })
 }

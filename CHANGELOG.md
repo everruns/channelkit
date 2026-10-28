@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add Discord, Microsoft Teams, GitHub, Linear, X, and Web adapter crates with
+  authenticated input, scoped delivery, honest capabilities, and host-owned token refresh.
+- Add Discord deferred replies/Gateway normalization, Teams JWT validation and reactions,
+  Linear Agent Activities/HITL elicitation, and native Web streaming with SSE encoders.
+- Add six packaged integration guides, a provider tour, fail-closed live smoke commands,
+  provider contracts, and release evidence gates for the expanded approved provider set.
+
 - Add in-process Channels coordination, typed data, subscriptions, routing, filters,
   bounded state/history/dispatch, and configuration/card macros.
 - Add signed Slack and WhatsApp Cloud API ingress with typed provider operations.

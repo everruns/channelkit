@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-3c9c51)](LICENSE)
 [![Development preview: unreleased](https://img.shields.io/badge/preview-unreleased-dba11c)](knowledge/operations/status.md)
 
-**Async Rust messaging for application-owned agents. Slack and WhatsApp.**
+**Async Rust messaging for application-owned agents.**
 
 [Getting started](crates/channelkit/docs/getting-started.md) ·
 [Slack](crates/channelkit-slack/docs/slack.md) ·
@@ -28,6 +28,23 @@ is still pending. The [verification status](knowledge/operations/status.md) reco
 the evidence and remaining gates; the [implementation plan](PLAN.md) describes the
 wider release target.
 
+## Providers
+
+| Provider | Conversations and input | Output and feedback |
+| --- | --- | --- |
+| [Slack](crates/channelkit-slack/docs/slack.md) | Signed events, DMs, mentions, threads and controls | Rich cards, reactions, media, conditional native streaming |
+| [WhatsApp](crates/channelkit-whatsapp/docs/whatsapp.md) | Signed Business Cloud webhooks, replies and delivery events | Interactive replies, reactions, media and explicit templates |
+| [Discord](crates/channelkit-discord/docs/discord.md) | Signed commands/buttons; host-owned Gateway messages and reactions | Replies, cards, reactions, edit/delete, history and typing |
+| [Microsoft Teams](crates/channelkit-teams/docs/teams.md) | Verified Bot Connector activities, cards and reactions | Replies, Adaptive Cards, reactions, edit/delete and typing |
+| [GitHub](crates/channelkit-github/docs/github.md) | Signed issue/PR comments and review threads | Markdown comments, reactions, edit/delete and history |
+| [Linear](crates/channelkit-linear/docs/linear.md) | Signed comments and issue-bound Agent Sessions | Comment replies/reactions; thought, response, elicitation and error activities |
+| [X](crates/channelkit-x/docs/x.md) | Signed public mentions/replies, DMs and likes | Public replies, private messages, likes and public deletion |
+| [Web](crates/channelkit-web/docs/web.md) | Host-authenticated AI SDK/AG-UI user input and explicit actions | Native bounded streaming through a host-owned SSE sink |
+
+Capabilities are operation-specific. The new external adapters have authenticated
+fixtures and real loopback HTTP contracts; designated live-provider proof is pending.
+Provider guides document setup, identity, limitations, and executable examples.
+
 ## Quick start
 
 With Rust and rustup installed, try both adapters without credentials:
@@ -36,6 +53,7 @@ With Rust and rustup installed, try both adapters without credentials:
 git clone https://github.com/everruns/channelkit.git
 cd channelkit
 cargo run -p channelkit-echo -- --offline
+cargo run -p channelkit-providers -- --offline
 ```
 
 Repository access is currently required. The checkout pins its development toolchain;
@@ -84,7 +102,7 @@ dispatch can use adapters directly.
 The `channels!` and `card!` macros use the same builders and validation as ordinary
 Rust. See the [getting started guide](crates/channelkit/docs/getting-started.md).
 
-## Provider coverage
+## Slack and WhatsApp details
 
 | Operation | Slack | WhatsApp Business Cloud API |
 | --- | --- | --- |
@@ -136,7 +154,7 @@ The [implementation plan](PLAN.md) records which ideas to adopt, which provider 
 ```console
 just check        # format, clippy, tests, knowledge/docs/policy checks
 just coverage     # production line coverage must be >= 95%
-just example      # two-provider echo + separate-process HITL, no credentials
+just example      # echo, six-provider tour, separate-process HITL; no credentials
 just package      # crate archives + isolated registry-only consumer
 just site         # Rustdoc, canonical Markdown, skill discovery and digests
 just adopter      # disposable consumer against a local Everruns checkout
@@ -145,7 +163,7 @@ just adopter      # disposable consumer against a local Everruns checkout
 Integration tests run independently signed webhooks through the coordinator and real
 loopback HTTP. They cover provider errors, partial delivery, concurrency, cancellation,
 scoping, media destinations, and bounds. Doctests check public APIs and invalid macro
-usage. The full Slack/WhatsApp live release gates require designated credentials and
+usage. All external providers' live release gates require designated credentials and
 provider-origin evidence; missing prerequisites fail instead of silently skipping.
 
 Public hosting and a registry release are still pending. `just site` builds the

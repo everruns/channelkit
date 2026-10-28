@@ -15,6 +15,7 @@ test:
 example:
     cargo run -p channelkit-echo -- --offline
     cargo run -p channelkit-hitl -- demo
+    cargo run -p channelkit-providers -- --offline
 
 coverage:
     cargo llvm-cov --workspace --ignore-filename-regex '(channelkit-test-support|examples)/' --fail-under-lines 95 --summary-only
@@ -59,3 +60,7 @@ check-library-boundary:
 
 release-check: check coverage example probe package site
     python3 scripts/release_check.py
+
+# Explicitly opted-in designated provider; this smoke is API acceptance, not full E2E.
+live-provider provider:
+    doppler run -- cargo run -p channelkit-providers -- --live {{provider}}

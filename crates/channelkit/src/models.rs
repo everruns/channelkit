@@ -8,12 +8,24 @@ use std::collections::BTreeMap;
 pub enum Provider {
     Slack,
     Whatsapp,
+    Discord,
+    Teams,
+    Github,
+    Linear,
+    X,
+    Web,
 }
 impl Provider {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Slack => "slack",
             Self::Whatsapp => "whatsapp",
+            Self::Discord => "discord",
+            Self::Teams => "teams",
+            Self::Github => "github",
+            Self::Linear => "linear",
+            Self::X => "x",
+            Self::Web => "web",
         }
     }
 }
@@ -23,6 +35,12 @@ impl std::str::FromStr for Provider {
         match value {
             "slack" => Ok(Self::Slack),
             "whatsapp" => Ok(Self::Whatsapp),
+            "discord" => Ok(Self::Discord),
+            "teams" => Ok(Self::Teams),
+            "github" => Ok(Self::Github),
+            "linear" => Ok(Self::Linear),
+            "x" => Ok(Self::X),
+            "web" => Ok(Self::Web),
             _ => Err(Error::Unsupported("provider")),
         }
     }

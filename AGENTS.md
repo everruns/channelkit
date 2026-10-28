@@ -2,7 +2,8 @@
 
 Channelkit is a library, not a service. No DB, SQL driver, migrations, durable queue,
 or recovery worker. The host owns servers, authorization, persistence, and agents.
-Official providers are Slack and WhatsApp. Telegram and other Russian messaging
+Official providers are Slack, WhatsApp, Discord, Microsoft Teams, GitHub, Linear, X,
+and Web. Telegram and other Russian messaging
 channels are permanently excluded, including optional dependencies and examples.
 
 ## Workflow

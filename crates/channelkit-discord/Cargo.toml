@@ -1,0 +1,20 @@
+[package]
+name = "channelkit-discord"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Discord signed interaction and REST adapter for Channelkit"
+exclude = ["tests"]
+
+[dependencies]
+channelkit = { workspace = true, features = ["http"] }
+serde_json.workspace = true
+aws-lc-rs.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+channelkit-test-support = { path = "../channelkit-test-support" }

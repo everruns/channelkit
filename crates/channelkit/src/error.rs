@@ -33,7 +33,7 @@ pub enum Error {
     Cancelled,
     #[error("stream deadline exceeded")]
     DeadlineExceeded,
-    #[error("WhatsApp reply window has closed or its last inbound time is unknown")]
+    #[error("provider reply window has closed or its reply context is unavailable")]
     ReplyWindowClosed,
     #[error("malformed provider response")]
     InvalidResponse,

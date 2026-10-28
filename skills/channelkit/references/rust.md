@@ -3,7 +3,7 @@
 ## Versioned Channelkit guides
 
 Each crate's Rustdoc includes a `guide` module. The crate bundles also contain
-`docs/getting-started.md`, `docs/slack.md`, or `docs/whatsapp.md`; a source checkout is
+a canonical `docs/` guide for that provider; a source checkout is
 not required. Use the guide for the application's resolved Channelkit version.
 
 ## Compose with the application's runner
@@ -71,6 +71,26 @@ Contextual replies check the customer-service window. Approved templates are exp
 operations, never automatic fallback. Edit/delete and native history are unsupported;
 streamed output is buffered. API acceptance and later delivered/read events are separate.
 
-In both providers, preserve all confirmed receipt references on partial output. Do not
+Across providers, preserve all confirmed receipt references on partial output. Do not
 blindly retry `DeliveryUnknown` or `PartialDelivery`. Reactions/actions are feedback;
 they do not themselves approve pending work or authorize cancellation.
+
+
+## Additional adapters
+
+Use the matching `channelkit-discord`, `channelkit-teams`, `channelkit-github`,
+`channelkit-linear`, `channelkit-x`, or `channelkit-web` crate and its packaged guide.
+Constructors take explicit host-resolved configuration; only adapters documenting a
+`from_env` helper supply one. Do not invent environment variable conventions.
+
+Discord verifies Ed25519 HTTP interactions; ordinary messages arrive through the host's
+Gateway session. Use `reply` on the saved command Message to complete a deferred reply.
+Keep interaction credentials in a host-provided InteractionStore for restarts.
+Teams verifies Bot Connector RS256 tokens against fresh trusted Microsoft keys; bind
+the app, tenant and connector service URL. Refresh keys outside request parsing.
+GitHub keys distinguish issue comments from PR review threads and namespace their IDs.
+Linear distinguishes comment threads from append-only agent sessions. Elicitation emits
+an activity; the host persists the pending decision and resumes its own work.
+X distinguishes public replies from private peer conversations; it uses user-context
+OAuth tokens. Web authenticates ownership through the host and emits to a scoped Sink;
+it neither trusts body user IDs nor serves browser connections.

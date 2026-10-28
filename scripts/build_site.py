@@ -16,10 +16,11 @@ OUT.mkdir(parents=True)
 paths = list(ROOT.glob('*.md'))
 for directory in ('docs', 'knowledge', 'skills'):
     paths.extend(ROOT.glob(f'{directory}/**/*.md'))
-for directory in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp'):
+for directory in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web'):
     paths.extend(ROOT.glob(f'crates/{directory}/**/*.md'))
-for pattern in ('**/*.md', '**/*.rs', 'Cargo.toml'):
-    paths.extend(ROOT.glob(f'examples/hitl/{pattern}'))
+for example in ('hitl', 'providers'):
+    for pattern in ('**/*.md', '**/*.rs', 'Cargo.toml'):
+        paths.extend(ROOT.glob(f'examples/{example}/{pattern}'))
 manifest = []
 for path in sorted(paths):
     relative = path.relative_to(ROOT)
@@ -32,14 +33,15 @@ for path in sorted(paths):
 (OUT / 'manifest.json').write_text(json.dumps({'schema_version': 1, 'producer': 'scripts/build_site.py', 'files': manifest}, indent=2) + '\n')
 skill_files = [file for file in manifest if file['path'].startswith('skills/channelkit/')]
 (OUT / '.well-known').mkdir()
-(OUT / '.well-known/skills.json').write_text(json.dumps({'schema_version': 1, 'skills': [{'name': 'channelkit', 'description': 'Integrate Rust Slack and WhatsApp messaging with application-owned agents', 'main_resource': 'skills/channelkit/SKILL.md', 'files': skill_files}]}, indent=2) + '\n')
+(OUT / '.well-known/skills.json').write_text(json.dumps({'schema_version': 1, 'skills': [{'name': 'channelkit', 'description': 'Integrate Rust messaging adapters with application-owned agents', 'main_resource': 'skills/channelkit/SKILL.md', 'files': skill_files}]}, indent=2) + '\n')
 shutil.make_archive(str(OUT / 'channelkit-skill'), 'zip', ROOT / 'skills', 'channelkit')
-(OUT / 'llms.txt').write_text('# Channelkit\n\nUnpublished Rust library development snapshot. No service or database.\n\n' + '\n'.join(f'- [{file["path"]}]({file["path"]})' for file in manifest if file['path'].startswith(('docs/', 'crates/', 'skills/', 'examples/hitl/'))) + '\n')
+(OUT / 'llms.txt').write_text('# Channelkit\n\nUnpublished Rust library development snapshot. No service or database.\n\n' + '\n'.join(f'- [{file["path"]}]({file["path"]})' for file in manifest if file['path'].startswith(('docs/', 'crates/', 'skills/', 'examples/hitl/', 'examples/providers/'))) + '\n')
 
 # The landing page links canonical Markdown and Rustdoc; docs remain readable raw text.
-links = [('Getting started', 'api/channelkit/guide/index.html'), ('Slack guide', 'api/channelkit_slack/guide/index.html'), ('WhatsApp guide', 'api/channelkit_whatsapp/guide/index.html'), ('Durable HITL example', 'docs/hitl.md'), ('Embedding and Everruns', 'docs/embedding.md'), ('Security', 'docs/security.md'), ('Live verification', 'docs/live-testing.md'), ('Current limitations', 'knowledge/operations/status.md'), ('Integration skill', 'skills/channelkit/SKILL.md'), ('API reference', 'api/channelkit/index.html')]
+links = [('Getting started', 'api/channelkit/guide/index.html'), ('Slack guide', 'api/channelkit_slack/guide/index.html'), ('WhatsApp guide', 'api/channelkit_whatsapp/guide/index.html'), ('Provider tour', 'examples/providers/README.md'), ('Durable HITL example', 'docs/hitl.md'), ('Embedding and Everruns', 'docs/embedding.md'), ('Security', 'docs/security.md'), ('Live verification', 'docs/live-testing.md'), ('Current limitations', 'knowledge/operations/status.md'), ('Integration skill', 'skills/channelkit/SKILL.md'), ('API reference', 'api/channelkit/index.html')]
+links[3:3] = [('Discord guide', 'api/channelkit_discord/guide/index.html'), ('Teams guide', 'api/channelkit_teams/guide/index.html'), ('GitHub guide', 'api/channelkit_github/guide/index.html'), ('Linear guide', 'api/channelkit_linear/guide/index.html'), ('X guide', 'api/channelkit_x/guide/index.html'), ('Web guide', 'api/channelkit_web/guide/index.html')]
 items = ''.join(f'<li><a href="{html.escape(path)}">{html.escape(title)}</a></li>' for title, path in links)
-(OUT / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channelkit documentation</title><style>body{font:18px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#17212b}a{color:#174ea6}li{margin:.5rem 0}code{background:#eef1f4;padding:.1rem .3rem}</style><main><h1>Channelkit</h1><p>Async Rust messaging for application-owned agents. Slack and WhatsApp. A library with no service or database.</p><p>Development snapshot: unpublished. See verification status before relying on a capability.</p><h2>Documentation</h2><ul>' + items + '</ul><p>Canonical Markdown, <a href="llms.txt">agent index</a>, <a href="manifest.json">SHA-256 manifest</a>, <a href=".well-known/skills.json">skill discovery</a>, and <a href="channelkit-skill.zip">downloadable skill</a>.</p></main></html>\n')
+(OUT / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channelkit documentation</title><style>body{font:18px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#17212b}a{color:#174ea6}li{margin:.5rem 0}code{background:#eef1f4;padding:.1rem .3rem}</style><main><h1>Channelkit</h1><p>Async Rust messaging for application-owned agents. Slack, WhatsApp, Discord, Teams, GitHub, Linear, X, and Web. A library with no service or database.</p><p>Development snapshot: unpublished. See verification status before relying on a capability.</p><h2>Documentation</h2><ul>' + items + '</ul><p>Canonical Markdown, <a href="llms.txt">agent index</a>, <a href="manifest.json">SHA-256 manifest</a>, <a href=".well-known/skills.json">skill discovery</a>, and <a href="channelkit-skill.zip">downloadable skill</a>.</p></main></html>\n')
 rustdoc = ROOT / 'target/doc'
 if (rustdoc / 'channelkit/index.html').exists():
     shutil.copytree(rustdoc, OUT / 'api', ignore=shutil.ignore_patterns('.lock'))

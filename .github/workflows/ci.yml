@@ -33,6 +33,7 @@ jobs:
       - run: cargo test --locked -p channelkit --no-default-features
       - run: cargo run --locked -p channelkit-echo -- --offline
       - run: cargo run --locked -p channelkit-hitl -- demo
+      - run: cargo run --locked -p channelkit-providers -- --offline
       - run: python3 scripts/check.py
       - run: python3 scripts/probe.py
   coverage:

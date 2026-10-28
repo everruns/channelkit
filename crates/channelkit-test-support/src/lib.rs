@@ -130,3 +130,12 @@ impl Server {
         }
     }
 }
+
+/// Synthetic token resolver used only by contract tests and offline examples.
+pub struct TestToken(pub &'static str);
+#[channelkit::async_trait]
+impl channelkit::http::provider::TokenProvider for TestToken {
+    async fn token(&self) -> channelkit::Result<String> {
+        Ok(self.0.into())
+    }
+}

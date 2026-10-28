@@ -4,10 +4,29 @@ title: Verification status
 ---
 # Verification status
 
-The development snapshot implements coordinator, Slack, and WhatsApp adapters without
+The development snapshot implements the coordinator and Slack, WhatsApp, Discord,
+Teams, GitHub, Linear, X, and Web adapters without
 service/DB infrastructure. Source and executable local tests are the evidence for
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
+
+## Eight-provider expansion
+
+On October 27, 2026, six adapter crates were added. Discord covers signed HTTP
+interactions, host-authenticated Gateway normalization and REST; Teams covers pinned
+Bot Connector scope and mandatory RS256/JWKS verification; GitHub covers issue and
+review comments; Linear covers comments and issue-bound Agent Sessions; X covers
+Account Activity webhooks and API v2 user-context output; Web uses host authentication
+and a bounded output sink with AI SDK and AG-UI SSE encoders.
+
+The expanded workspace passes 98.03% production Rust line coverage against the
+unchanged 95% gate. Each new adapter individually exceeds 98% line coverage.
+All six have executable contract tests. HTTP adapters exercise real loopback sockets;
+Web exercises authenticated input through coordinator dispatch to encoded SSE output.
+These are local integration proofs, not provider-origin E2E or live account verification.
+No designated live credentials or recipients have been configured for the new external
+providers. Their live gates remain required before release. [Provider guides](../providers/index.md)
+list the exact supported operations and limitations.
 
 ## Coverage and release evidence
 

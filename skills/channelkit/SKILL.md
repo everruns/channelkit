@@ -1,6 +1,6 @@
 ---
 name: channelkit
-description: Integrate Channelkit into a Rust application using Slack or WhatsApp. Use when adding Channelkit adapters, handlers, webhook routes, agent replies, or tests of an existing Channelkit integration.
+description: Integrate Channelkit into a Rust application using its official messaging adapters. Use when adding Channelkit adapters, handlers, webhook routes, agent replies, or tests of an existing Channelkit integration.
 ---
 # Channelkit integration
 
@@ -20,8 +20,14 @@ follow message routing; reactions/actions/statuses are separate. Feedback is not
 Use explicit Content and capabilities; return Unsupported honestly. Unknown/partial send
 acceptance must not be blindly retried. Credentials never enter model input or diagnostics.
 
-Only Slack and WhatsApp are official providers. Telegram and other Russian messaging
+Official providers are Slack, WhatsApp, Discord, Microsoft Teams, GitHub, Linear, X,
+and Web. Telegram and other Russian messaging
 channels are excluded from official adapters, dependencies, examples, and recommendations.
+
+Discord Gateway dispatches require a host-authenticated connection; Teams requires fresh
+Microsoft signing keys and pinned connector scope. Web requires a host authenticator
+and output sink. Hosts supply OAuth refresh through TokenProvider. Consult each packaged
+`guide` for native limits and conversation identities.
 
 For integration boundaries and live proof, read [consumer verification](references/testing.md). Use the application's
 own secret configuration and designated live recipients/channels with user authorization;

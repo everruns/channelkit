@@ -1,0 +1,21 @@
+[package]
+name = "channelkit-github"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "GitHub issue and pull-request conversation adapter for Channelkit"
+exclude = ["tests/**"]
+
+[dependencies]
+channelkit = { workspace = true, features = ["http"] }
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+hmac.workspace = true
+channelkit-test-support = { path = "../channelkit-test-support" }

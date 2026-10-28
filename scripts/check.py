@@ -43,8 +43,8 @@ for package in lock['package']:
     require(not re.search(r'(telegram|teloxide|grammers|vk-api|vk-bot|vkontakte|odnoklassniki|tamtam|icq-bot|max-bot-api)', name), f'excluded provider dependency: {name}')
     require(name not in {'sqlx', 'diesel', 'rusqlite', 'sea-orm', 'tokio-postgres', 'mongodb'}, f'database dependency: {name}')
 providers = re.search(r'pub enum Provider\s*\{([^}]+)', (ROOT / 'crates/channelkit/src/models.rs').read_text())
-require(providers is not None and set(re.findall(r'^\s*(\w+),', providers[1], re.M)) == {'Slack', 'Whatsapp'}, 'official Provider set must be Slack and Whatsapp')
-for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp'):
+require(providers is not None and set(re.findall(r'^\s*(\w+),', providers[1], re.M)) == {'Teams', 'Github', 'Discord', 'Whatsapp', 'Slack', 'Web', 'Linear', 'X'}, 'official Provider set must match the approved eight-provider registry')
+for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web'):
     manifest = tomllib.loads((ROOT / f'crates/{crate}/Cargo.toml').read_text())
     require('description' in manifest['package'], f'{crate}: missing description')
     require((ROOT / f'crates/{crate}/docs').is_dir(), f'{crate}: missing packaged guide')

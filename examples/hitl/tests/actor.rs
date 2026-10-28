@@ -42,11 +42,13 @@ impl Drop for Directory {
 fn start(directory: &Directory, provider: Provider) -> (Store, Arc<dyn Adapter>, Snapshot) {
     let store = Store::open(&directory.0).unwrap();
     let adapter = fixtures::adapter(provider, &directory.0, false).unwrap();
-    let ingress = adapter.receive(&fixtures::message(provider)).unwrap();
+    let ingress = adapter
+        .receive(&fixtures::message(provider).unwrap())
+        .unwrap();
     let state = accept_message(
         &store,
         ingress.events[0].clone(),
-        fixtures::allowed_actor(provider),
+        fixtures::allowed_actor(provider).unwrap(),
         fixtures::now() + 172800,
     )
     .unwrap();
@@ -54,11 +56,7 @@ fn start(directory: &Directory, provider: Provider) -> (Store, Arc<dyn Adapter>,
 }
 fn action(adapter: &dyn Adapter, snapshot: &Snapshot, approve: bool) -> Event {
     adapter
-        .receive(&fixtures::decision(
-            snapshot,
-            approve,
-            &snapshot.allowed_actor,
-        ))
+        .receive(&fixtures::decision(snapshot, approve, &snapshot.allowed_actor).unwrap())
         .unwrap()
         .events[0]
         .clone()
@@ -311,7 +309,7 @@ fn signing_failures_are_rejected_before_host_acceptance() {
     for provider in [Provider::Slack, Provider::Whatsapp] {
         let directory = Directory::new();
         let adapter = fixtures::adapter(provider, &directory.0, false).unwrap();
-        let mut request = fixtures::message(provider);
+        let mut request = fixtures::message(provider).unwrap();
         request.body.push(b' ');
         assert!(matches!(
             adapter.receive(&request),

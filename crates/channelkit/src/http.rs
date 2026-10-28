@@ -4,6 +4,8 @@ use async_trait::async_trait;
 use futures_util::StreamExt;
 use std::{collections::BTreeMap, sync::Arc, time::Duration};
 
+pub mod provider;
+
 pub struct Request {
     pub method: String,
     pub url: String,

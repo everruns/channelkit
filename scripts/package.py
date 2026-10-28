@@ -20,7 +20,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 CARGO_HOME = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo'))
-CRATES = ('channelkit', 'channelkit-slack', 'channelkit-whatsapp')
+CRATES = ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web')
 VERSION = tomllib.loads((ROOT / 'Cargo.toml').read_text())['workspace']['package']['version']
 local_index = {}
 local_archives = {}
@@ -110,6 +110,18 @@ try:
 use channelkit_slack::Slack;
 use channelkit_whatsapp::WhatsApp;
 fn main() -> channelkit::Result<()> {
+    fn discord_is_adapter<T: channelkit::Adapter>() {}
+    discord_is_adapter::<channelkit_discord::Discord>();
+    fn teams_is_adapter<T: channelkit::Adapter>() {}
+    teams_is_adapter::<channelkit_teams::Teams>();
+    fn github_is_adapter<T: channelkit::Adapter>() {}
+    github_is_adapter::<channelkit_github::GitHub>();
+    fn linear_is_adapter<T: channelkit::Adapter>() {}
+    linear_is_adapter::<channelkit_linear::Linear>();
+    fn x_is_adapter<T: channelkit::Adapter>() {}
+    x_is_adapter::<channelkit_x::X>();
+    fn web_is_adapter<T: channelkit::Adapter>() {}
+    web_is_adapter::<channelkit_web::Web>();
     let slack = Slack::new("slack", "T1", "synthetic", "synthetic")?;
     let whatsapp = WhatsApp::new("whatsapp", "P1", "synthetic", "synthetic", "verify")?;
     let _channels = Channels::builder().adapter(slack).adapter(whatsapp).on_message(|ctx| async move { let _ = ctx.message(); Ok(()) }).build()?;
