@@ -11,6 +11,8 @@ use channelkit::{
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, sync::Arc};
 
+const MAX_SIGNING_KEYS_BYTES: usize = 2 * 1024 * 1024;
+
 #[derive(Clone)]
 struct SigningKey {
     kid: String,
@@ -27,14 +29,14 @@ pub struct SigningKeys {
 impl SigningKeys {
     /// Only supply a trusted Microsoft JWKS document, never request-provided keys.
     pub fn from_trusted_json(bytes: &[u8], loaded_at: u64) -> Result<Self> {
-        if bytes.len() > 1024 * 1024 {
+        if bytes.len() > MAX_SIGNING_KEYS_BYTES {
             return Err(Error::Capacity("Teams signing keys"));
         }
         let value: Value =
             serde_json::from_slice(bytes).map_err(|_| Error::InvalidInput("Teams signing keys"))?;
         let rows = value["keys"]
             .as_array()
-            .filter(|rows| !rows.is_empty() && rows.len() <= 100)
+            .filter(|rows| !rows.is_empty() && rows.len() <= 512)
             .ok_or(Error::InvalidInput("Teams signing keys"))?;
         let mut keys = vec![];
         for row in rows {
@@ -76,7 +78,7 @@ impl SigningKeys {
                 url: "https://login.botframework.com/v1/.well-known/keys".into(),
                 headers: BTreeMap::new(),
                 body: vec![],
-                max_response_bytes: 1024 * 1024,
+                max_response_bytes: MAX_SIGNING_KEYS_BYTES,
             })
             .await?;
         if response.status != 200 {

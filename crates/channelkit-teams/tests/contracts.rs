@@ -232,7 +232,7 @@ fn signing_key_documents_are_bounded_and_validated() {
         document["keys"][0][field] = json!(if field == "kid" { "" } else { "%" });
         assert!(SigningKeys::from_trusted_json(document.to_string().as_bytes(), 1000).is_err());
     }
-    assert!(SigningKeys::from_trusted_json(&vec![b' '; 1024 * 1024 + 1], 1000).is_err());
+    assert!(SigningKeys::from_trusted_json(&vec![b' '; 2 * 1024 * 1024 + 1], 1000).is_err());
     assert!(SigningKeys::from_trusted_json(b"bad", 1000).is_err());
     assert!(
         Teams::new(
@@ -408,5 +408,26 @@ async fn signed_activity_through_coordinator_preserves_native_reply_context() {
     assert_eq!(
         serde_json::from_slice::<Value>(&requests[0].body).unwrap()["text"],
         "Agent reply."
+    );
+}
+
+#[test]
+fn signing_key_bound_accepts_the_current_microsoft_keyset_shape() {
+    // Microsoft's public endpoint returned 263 keys on 2026-10-28 (93 Teams endorsed).
+    // Runtime-generated public material keeps this test offline and rotation-independent.
+    let key = jwks()["keys"][0].clone();
+    let rows = (0..263)
+        .map(|i| {
+            let mut key = key.clone();
+            key["kid"] = json!(format!("key-{i}"));
+            key
+        })
+        .collect::<Vec<_>>();
+    assert!(
+        SigningKeys::from_trusted_json(json!({"keys":rows}).to_string().as_bytes(), 1000).is_ok()
+    );
+    assert!(
+        SigningKeys::from_trusted_json(json!({"keys":vec![key;513]}).to_string().as_bytes(), 1000)
+            .is_err()
     );
 }
