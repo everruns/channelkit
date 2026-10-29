@@ -7,7 +7,19 @@ use channelkit::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use store::Store;
+/// Persistence belongs to the consuming example. Stores retain single-writer ownership.
+pub trait Checkpoint: Send + Sync {
+    fn load(&self) -> Result<Option<Snapshot>>;
+    fn save(&self, snapshot: &Snapshot) -> Result<()>;
+}
+impl Checkpoint for store::Store {
+    fn load(&self) -> Result<Option<Snapshot>> {
+        store::Store::load(self)
+    }
+    fn save(&self, snapshot: &Snapshot) -> Result<()> {
+        store::Store::save(self, snapshot)
+    }
+}
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 
@@ -93,7 +105,7 @@ impl Snapshot {
 
 /// Persist a verified event before the host acknowledges its webhook.
 pub fn accept_message(
-    store: &Store,
+    store: &dyn Checkpoint,
     event: Event,
     allowed_actor: &str,
     expires_at: u64,
@@ -137,7 +149,7 @@ pub enum DecisionOutcome {
 }
 
 /// The host binds an action to the pending request, card, installation and actor.
-pub fn accept_decision(store: &Store, event: Event, now: u64) -> Result<DecisionOutcome> {
+pub fn accept_decision(store: &dyn Checkpoint, event: Event, now: u64) -> Result<DecisionOutcome> {
     let mut snapshot = store.load()?.ok_or("start the example first")?;
     if snapshot.phase != Phase::Waiting {
         return Ok(DecisionOutcome::AlreadyResolved);
@@ -175,7 +187,7 @@ pub fn accept_decision(store: &Store, event: Event, now: u64) -> Result<Decision
 }
 
 /// A turn finishes while Waiting. A later process resumes from the checkpoint.
-pub async fn advance(store: &Store, adapter: &dyn Adapter, now: u64) -> Result<Snapshot> {
+pub async fn advance(store: &dyn Checkpoint, adapter: &dyn Adapter, now: u64) -> Result<Snapshot> {
     let mut snapshot = store.load()?.ok_or("start the example first")?;
     adapter.check_scope(&snapshot.source.reference.conversation)?;
     if matches!(snapshot.phase, Phase::SendingApproval | Phase::SendingReply) {
@@ -250,7 +262,7 @@ fn check_reply_window(source: &Message, now: u64) -> Result<()> {
 }
 
 fn save_send_failure(
-    store: &Store,
+    store: &dyn Checkpoint,
     snapshot: &mut Snapshot,
     error: channelkit::Error,
 ) -> Result<Snapshot> {

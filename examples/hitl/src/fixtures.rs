@@ -15,7 +15,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const SECRET: &str = "synthetic-hitl-signing-secret";
+pub const SIGNING_SECRET: &str = "synthetic-hitl-signing-secret";
 const INSTALLATION: &str = "hitl-demo";
 
 pub fn now() -> u64 {
@@ -45,15 +45,20 @@ pub fn adapter(
     });
     Ok(match provider {
         Provider::Slack => Arc::new(
-            channelkit_slack::Slack::new(INSTALLATION, "T-demo", "synthetic-token", SECRET)?
-                .transport(transport),
+            channelkit_slack::Slack::new(
+                INSTALLATION,
+                "T-demo",
+                "synthetic-token",
+                SIGNING_SECRET,
+            )?
+            .transport(transport),
         ),
         Provider::Whatsapp => Arc::new(
             channelkit_whatsapp::WhatsApp::new(
                 INSTALLATION,
                 "P-demo",
                 "synthetic-token",
-                SECRET,
+                SIGNING_SECRET,
                 "synthetic-get-token",
             )?
             .transport(transport),
@@ -166,7 +171,8 @@ fn whatsapp(message: Value) -> Value {
 }
 
 fn sign(provider: Provider, body: Vec<u8>, form: bool) -> Result<WebhookRequest> {
-    let mut mac = Hmac::<Sha256>::new_from_slice(SECRET.as_bytes()).expect("synthetic HMAC key");
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(SIGNING_SECRET.as_bytes()).expect("synthetic HMAC key");
     let timestamp = now().to_string();
     if provider == Provider::Slack {
         mac.update(format!("v0:{timestamp}:").as_bytes());
