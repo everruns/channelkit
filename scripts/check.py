@@ -3,6 +3,7 @@
 from pathlib import Path
 import re
 import tomllib
+from dependency_policy import database_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 errors = []
@@ -41,13 +42,16 @@ lock = tomllib.loads((ROOT / 'Cargo.lock').read_text())
 for package in lock['package']:
     name = package['name'].lower()
     require(not re.search(r'(telegram|teloxide|grammers|vk-api|vk-bot|vkontakte|odnoklassniki|tamtam|icq-bot|max-bot-api)', name), f'excluded provider dependency: {name}')
-    require(name not in {'sqlx', 'diesel', 'rusqlite', 'sea-orm', 'tokio-postgres', 'mongodb'}, f'database dependency: {name}')
+
 providers = re.search(r'pub enum Provider\s*\{([^}]+)', (ROOT / 'crates/channelkit/src/models.rs').read_text())
 require(providers is not None and set(re.findall(r'^\s*(\w+),', providers[1], re.M)) == {'Teams', 'Github', 'Discord', 'Whatsapp', 'Slack', 'Web', 'Linear', 'X'}, 'official Provider set must match the approved eight-provider registry')
 for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web'):
     manifest = tomllib.loads((ROOT / f'crates/{crate}/Cargo.toml').read_text())
     require('description' in manifest['package'], f'{crate}: missing description')
     require((ROOT / f'crates/{crate}/docs').is_dir(), f'{crate}: missing packaged guide')
+library_roots = [tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('crates/*/Cargo.toml') if tomllib.loads(path.read_text())['package'].get('publish') is not False]
+for name in sorted(database_dependencies(lock['package'], library_roots)):
+    require(False, f'database dependency reachable from library: {name}')
 require('Sources of inspiration' in (ROOT / 'README.md').read_text(), 'README attribution missing')
 require('No pull requests' in (ROOT / 'AGENTS.md').read_text(), 'direct-main policy missing')
 for workflow in ROOT.glob('.github/workflows/*.yml'):

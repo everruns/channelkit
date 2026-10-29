@@ -1,7 +1,9 @@
 # Channelkit contributor guidance
 
-Channelkit is a library, not a service. No DB, SQL driver, migrations, durable queue,
-or recovery worker. The host owns servers, authorization, persistence, and agents.
+Channelkit is a library, not a service. Published library packages contain no DB, SQL
+driver, migrations, durable queue or recovery worker. The host owns servers,
+authorization, persistence and agents. Unpublished consuming examples may own HTTP
+and SQL dependencies; these must never enter a library dependency subtree.
 Official providers are Slack, WhatsApp, Discord, Microsoft Teams, GitHub, Linear, X,
 and Web. Telegram and other Russian messaging
 channels are permanently excluded, including optional dependencies and examples.
@@ -17,7 +19,8 @@ before any release. Existing files may belong to another active task; preserve t
 
 - `just check`: format, strict clippy, tests, documentation/policy checks
 - `just coverage`: production Rust line coverage, minimum 95 percent
-- `just example`: offline Slack/WhatsApp echo and separate-process HITL demo
+- `just coverage-host`: independent HTTP/SQLite host example line coverage, minimum 95 percent
+- `just example`: offline echo, provider tour, file HITL and HTTP/SQLite restart demos
 - `just live-slack`: designated Slack test config via Doppler; no silent skips
 - `just live-whatsapp`: explicit opted-in recipient and approved template
 - `just package`: packaging and published-consumer readiness

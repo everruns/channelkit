@@ -16,6 +16,12 @@ providers, including process death after simulated acceptance, ownership release
 and refusal to repeat an interrupted send. It does not claim live-provider or
 Everruns actor integration proof.
 
+The [HTTP/SQLite host example](../../docs/webhook-service.md) adds real HTTP/SQLite
+acceptance, capacity/rollback, operator authorization and separate-process crash
+recovery tests. Python policy tests verify SQL is allowed only outside library
+dependency subtrees. `just coverage-host` independently enforces 95 percent line
+coverage for this example. The published-library coverage gate remains unchanged.
+
 The distributed [integration skill](../../skills/channelkit/SKILL.md) targets consuming
 applications. Its references travel with the skill and use resolved crate guides, public
 transport hooks, and host-owned tests/secret configuration. Generic build/test instructions

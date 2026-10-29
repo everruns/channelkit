@@ -34,7 +34,9 @@ jobs:
       - run: cargo run --locked -p channelkit-echo -- --offline
       - run: cargo run --locked -p channelkit-hitl -- demo
       - run: cargo run --locked -p channelkit-providers -- --offline
+      - run: cargo run --locked -p channelkit-webhook-service -- demo
       - run: python3 scripts/check.py
+      - run: python3 -m unittest discover -s scripts -p '*_test.py'
       - run: python3 scripts/probe.py
   coverage:
     runs-on: ubuntu-24.04
@@ -43,6 +45,7 @@ jobs:
       - run: rustup toolchain install 1.97.0 --profile minimal --component llvm-tools-preview
       - run: cargo install cargo-llvm-cov --version 0.9.1 --locked
       - run: cargo llvm-cov --locked --workspace --ignore-filename-regex '(channelkit-test-support|examples)/' --fail-under-lines 95 --summary-only
+      - run: CARGO_TARGET_DIR=target/host-coverage cargo llvm-cov --locked -p channelkit-webhook-service --no-default-ignore-filename-regex --ignore-filename-regex '(tests/|examples/hitl/|crates/|/\.cargo/|/rustc/|/\.rustup/)' --fail-under-lines 95 --summary-only
   docs-and-packages:
     runs-on: ubuntu-24.04
     env:

@@ -24,4 +24,9 @@ and approval/resumption using public adapters, serialized events/messages, and r
 Its persistence and actor logic stay in an unpublished example; no workflow engine
 or DB dependency enters the core library.
 
+The [HTTP/SQLite host example](../../docs/webhook-service.md) is an unpublished
+consumer that owns a real server, SQL inbox/checkpoints and an explicit worker.
+The policy checker traverses library dependency subtrees, including optional/test
+dependencies, and rejects SQL drivers there while allowing example-owned storage.
+
 See [threat model](../security/threat-model.md) and [verification](../operations/testing.md).

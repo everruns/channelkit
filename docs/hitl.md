@@ -15,6 +15,10 @@ model account, live messaging credentials, database, server, or external runtime
 required. The agent step is deterministic application logic so the example is
 repeatable; substitute your runner in a real host.
 
+For actual HTTP reception and transactional SQLite storage, see the
+[HTTP/SQLite host example](webhook-service.md), which reuses this actor through an
+example-owned Checkpoint interface.
+
 ## Run the complete example
 
 From the Channelkit checkout:

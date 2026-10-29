@@ -10,6 +10,20 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
+## HTTP/SQLite consuming example
+
+The unpublished `channelkit-webhook-service` example demonstrates actual signed
+HTTP reception, SQLite commits before acknowledgement, a host-owned worker and
+HITL continuation after process restarts. Its automated tests use a separate loopback
+provider and deliberate process termination after acceptance. This is local host
+integration evidence; live-provider and production/deployed-host gates stay pending.
+On October 28, 2026, all 14 host integration/process tests passed locally; published
+library line coverage was 98.19%, and the independent host-example coverage was
+95.85%, each against its own unchanged 95% threshold. All nine crate archives and
+the registry-only consumer passed, including the check that SQL is unreachable from
+published library dependency roots.
+See the [host guide](../../docs/webhook-service.md).
+
 ## Eight-provider expansion
 
 On October 27, 2026, six adapter crates were added. Discord covers signed HTTP

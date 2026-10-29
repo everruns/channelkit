@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "examples/echo", "examples/wire-probe", "examples/hitl", "examples/providers"]
+members = ["crates/*", "examples/echo", "examples/wire-probe", "examples/hitl", "examples/providers", "examples/webhook-service"]
 
 [workspace.package]
 version = "0.1.0"

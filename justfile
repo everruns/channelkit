@@ -5,6 +5,7 @@ check:
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
     python3 scripts/check.py
+    python3 -m unittest discover -s scripts -p '*_test.py'
     python3 scripts/probe.py
 
 pre-push: check
@@ -16,9 +17,13 @@ example:
     cargo run -p channelkit-echo -- --offline
     cargo run -p channelkit-hitl -- demo
     cargo run -p channelkit-providers -- --offline
+    cargo run -p channelkit-webhook-service -- demo
 
 coverage:
     cargo llvm-cov --workspace --ignore-filename-regex '(channelkit-test-support|examples)/' --fail-under-lines 95 --summary-only
+
+coverage-host:
+    CARGO_TARGET_DIR=target/host-coverage cargo llvm-cov -p channelkit-webhook-service --no-default-ignore-filename-regex --ignore-filename-regex '(tests/|examples/hitl/|crates/|/\.cargo/|/rustc/|/\.rustup/)' --fail-under-lines 95 --summary-only
 
 live-slack:
     doppler run -- cargo run -p channelkit-echo -- --live-slack
@@ -58,7 +63,7 @@ check-channel-policy:
 check-library-boundary:
     python3 scripts/check.py
 
-release-check: check coverage example probe package site
+release-check: check coverage coverage-host example probe package site
     python3 scripts/release_check.py
 
 # Explicitly opted-in designated provider; this smoke is API acceptance, not full E2E.

@@ -9,6 +9,10 @@ For a runnable host example independent of any Everruns internals, see
 [durable HITL](hitl.md). It owns persistence and actor transitions in the example
 application and uses only public Channelkit interfaces.
 
+The [HTTP/SQLite host example](webhook-service.md) additionally demonstrates actual
+webhook serving, transactional acceptance and a host-owned worker across process restarts.
+Its SQL and HTTP dependencies belong only to the unpublished consuming application.
+
 Everruns already owns installation lookup, encrypted credentials, channel bindings,
 turn delivery, cancellation/approval authorization, and durable recovery. Keep those
 ownership boundaries. Map Message/Reaction/Control values into Everruns' contracts in

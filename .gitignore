@@ -7,3 +7,5 @@
 /site/dist/
 
 /release/evidence.json
+
+__pycache__/

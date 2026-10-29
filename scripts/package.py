@@ -17,6 +17,7 @@ import tempfile
 import threading
 import tomllib
 import urllib.request
+from dependency_policy import database_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 CARGO_HOME = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo'))
@@ -133,6 +134,7 @@ fn main() -> channelkit::Result<()> {
 ''')
         subprocess.run(['cargo', 'run', '--manifest-path', str(consumer / 'Cargo.toml')], env=env, check=True)
         lock = tomllib.loads((consumer / 'Cargo.lock').read_text())
+        assert not database_dependencies(lock['package'], CRATES), 'SQL dependency leaked into registry-only consumer'
         for name in CRATES:
             package = next(package for package in lock['package'] if package['name'] == name)
             assert package['source'].startswith('registry+'), f'{name}: path dependency leaked into consumer'

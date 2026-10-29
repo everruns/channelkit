@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add an unpublished Axum/SQLite webhook host with durable acceptance, resumable HITL,
+  operator authentication, bounded retention and separate-process crash tests.
+- Enforce the no-SQL library boundary through dependency reachability while allowing
+  storage owned by unpublished consuming examples.
+
 - Add Discord, Microsoft Teams, GitHub, Linear, X, and Web adapter crates with
   authenticated input, scoped delivery, honest capabilities, and host-owned token refresh.
 - Add Discord deferred replies/Gateway normalization, Teams JWT validation and reactions,
