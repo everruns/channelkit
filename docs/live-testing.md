@@ -67,9 +67,9 @@ that all provider prerequisites have been provisioned.
 | X | `X_USER_ID`, `X_ACCESS_TOKEN`, `X_CONSUMER_SECRET`, `X_TEST_DM_PEER` |
 
 The October 29, 2026 provisioning run saved dedicated GitHub and Linear credentials
-and test issues; both API-acceptance smokes passed with cleanup. Discord credentials
-authenticate and its private test server exists, but the bot installation is still
-pending. A Free/F0 Teams bot and client credential were provisioned; Bot Framework
+and test issues; both API-acceptance smokes passed with cleanup. Discord's bot was
+installed in its dedicated private test server with the approved limited permissions;
+its API-acceptance smoke also passed with cleanup. A Free/F0 Teams bot and client credential were provisioned; Bot Framework
 OAuth succeeded, while Teams channel activation and a designated conversation remain
 pending. The host can exchange `TEAMS_CLIENT_SECRET` for a short-lived
 `TEAMS_ACCESS_TOKEN`; the client secret alone does not satisfy the smoke prerequisites.

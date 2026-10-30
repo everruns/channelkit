@@ -20,8 +20,8 @@ upload parameters, omitted absent thread timestamps, and GET metadata lookup wit
 encoded file IDs. The live command reports each API operation and cleanup separately.
 
 GitHub and Linear dedicated test-issue smokes passed API acceptance and cleanup.
-Discord's token authenticated, and its private test server is created; installing
-the bot remains pending. Teams has a deployed Free/F0 bot, app ID and client secret;
+Discord's bot was installed in its dedicated private test server; its live smoke
+passed API acceptance and cleanup. Teams has a deployed Free/F0 bot, app ID and client secret;
 Bot Framework OAuth succeeded. Teams channel setup currently fails to load its Azure
 portal pane, and no Teams test conversation/service URL is recorded. WhatsApp's
 refreshed sandbox token authenticated against its test phone ID; app secret,
