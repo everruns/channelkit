@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from live_auth import teams_token
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED = {
@@ -15,7 +16,7 @@ REQUIRED = {
                  'WHATSAPP_TEMPLATE_LANGUAGE'),
     'discord': ('DISCORD_APPLICATION_ID', 'DISCORD_GUILD_ID', 'DISCORD_BOT_USER_ID',
                 'DISCORD_BOT_TOKEN', 'DISCORD_PUBLIC_KEY', 'DISCORD_TEST_CHANNEL'),
-    'teams': ('TEAMS_APP_ID', 'TEAMS_TENANT_ID', 'TEAMS_ACCESS_TOKEN',
+    'teams': ('TEAMS_APP_ID', 'TEAMS_TENANT_ID',
               'TEAMS_SERVICE_URL', 'TEAMS_TEST_CONVERSATION'),
     'github': ('GITHUB_REPOSITORY', 'GITHUB_TOKEN', 'GITHUB_WEBHOOK_SECRET',
                'GITHUB_BOT_USERNAME', 'GITHUB_TEST_ISSUE'),
@@ -78,17 +79,27 @@ def child_environment(provider, config, inherited):
                if not isinstance(config.get(name), str) or not config[name].strip()]
     if missing:
         raise ValueError(f'{provider}: missing configuration: {", ".join(missing)}')
+    if provider == 'teams' and not any(
+            isinstance(config.get(name), str) and config[name].strip()
+            for name in ('TEAMS_CLIENT_SECRET', 'TEAMS_ACCESS_TOKEN')):
+        raise ValueError('teams: missing TEAMS_CLIENT_SECRET or TEAMS_ACCESS_TOKEN')
     # Do not leak other provider credentials or Doppler authentication to the binary.
     private = set(config) | {name for names in REQUIRED.values() for name in names}
-    private.update(('CHANNELKIT_LIVE_CONFIG', 'DOPPLER_TOKEN'))
+    private.update(('CHANNELKIT_LIVE_CONFIG', 'DOPPLER_TOKEN', 'TEAMS_CLIENT_SECRET', 'TEAMS_ACCESS_TOKEN'))
     env = {name: value for name, value in inherited.items() if name not in private}
     env.update({name: config[name] for name in REQUIRED[provider]})
+    if provider == 'teams' and config.get('TEAMS_ACCESS_TOKEN'):
+        env['TEAMS_ACCESS_TOKEN'] = config['TEAMS_ACCESS_TOKEN']
     env['CHANNELKIT_LIVE_PROVIDER'] = provider
     return env
 
 
 def run(provider, config, root=ROOT, inherited=None):
     env = child_environment(provider, config, os.environ if inherited is None else inherited)
+    if provider == 'teams' and config.get('TEAMS_CLIENT_SECRET'):
+        env['TEAMS_ACCESS_TOKEN'] = teams_token(config)
+        if os.environ.get('GITHUB_ACTIONS') == 'true':
+            print(f'::add-mask::{env["TEAMS_ACCESS_TOKEN"]}', flush=True)
     if provider in ECHO:
         command = [str(root / 'target/debug/channelkit-echo'), f'--live-{provider}']
     else:

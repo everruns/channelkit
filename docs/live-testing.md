@@ -62,7 +62,7 @@ that all provider prerequisites have been provisioned.
 | Provider | Configuration and designated destination |
 | --- | --- |
 | Discord | `DISCORD_APPLICATION_ID`, `DISCORD_GUILD_ID`, `DISCORD_BOT_USER_ID`, `DISCORD_BOT_TOKEN`, `DISCORD_PUBLIC_KEY`, `DISCORD_TEST_CHANNEL` |
-| Teams | `TEAMS_APP_ID`, `TEAMS_TENANT_ID`, `TEAMS_SERVICE_URL`, `TEAMS_ACCESS_TOKEN`, `TEAMS_TEST_CONVERSATION` |
+| Teams | `TEAMS_APP_ID`, `TEAMS_TENANT_ID`, `TEAMS_SERVICE_URL`, `TEAMS_TEST_CONVERSATION`; CI uses `TEAMS_CLIENT_SECRET` to obtain a fresh token, or accepts an explicitly supplied `TEAMS_ACCESS_TOKEN` |
 | GitHub | `GITHUB_REPOSITORY`, `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_BOT_USERNAME`, `GITHUB_TEST_ISSUE` |
 | Linear | `LINEAR_ORGANIZATION_ID`, `LINEAR_APP_USER_ID`, `LINEAR_ACCESS_TOKEN`, `LINEAR_WEBHOOK_SECRET`, `LINEAR_TEST_ISSUE` |
 | X | `X_USER_ID`, `X_ACCESS_TOKEN`, `X_CONSUMER_SECRET`, `X_TEST_DM_PEER` |
@@ -70,13 +70,27 @@ that all provider prerequisites have been provisioned.
 The October 29, 2026 provisioning run saved dedicated GitHub and Linear credentials
 and test issues; both API-acceptance smokes passed with cleanup. Discord's bot was
 installed in its dedicated private test server with the approved limited permissions;
-its API-acceptance smoke also passed with cleanup. A Free/F0 Teams bot and client credential were provisioned; Bot Framework
-OAuth succeeded, while Teams channel activation and a designated conversation remain
-pending. The host can exchange `TEAMS_CLIENT_SECRET` for a short-lived
-`TEAMS_ACCESS_TOKEN`; the client secret alone does not satisfy the smoke prerequisites.
+its API-acceptance smoke also passed with cleanup. A Free/F0 Teams bot and client
+credential were provisioned; Bot Framework OAuth succeeded and Azure reports the
+Teams Commercial channel as Healthy. A Microsoft 365 work/school test account and
+designated native conversation remain pending; a Personal Teams account does not
+satisfy Microsoft's app-development prerequisites. The CI runner exchanges `TEAMS_CLIENT_SECRET` for a short-lived
+`TEAMS_ACCESS_TOKEN` at Microsoft's tenant-specific token endpoint, requesting only
+the Bot Connector scope. It masks the fresh token and passes it to the executable;
+the client secret stays in the runner. Local direct example invocations still need
+`TEAMS_ACCESS_TOKEN`. The client secret alone does not supply the designated
+conversation or activate the Teams channel.
 X has replacement OAuth2 access/refresh tokens, while the consumer signing secret,
 verified user ID and opted-in DM peer remain pending. These observations are a dated
 setup snapshot, not permission to skip preflight or a provider-origin E2E claim.
+
+The designated X account currently has zero free/prepaid credits. Fund it and set an
+explicit approved spending cap before enabling paid live calls; never enable automatic
+top-ups without authorization. X OAuth2 access tokens expire after two hours and
+refresh tokens rotate on use. Unattended X CI therefore needs serialized refresh with
+atomic secret-manager persistence before sending, beyond the currently saved token
+pair. See [X pricing](https://docs.x.com/x-api/getting-started/pricing) and
+[X token lifetimes/rotation](https://docs.x.com/fundamentals/authentication/oauth-2-0/oauth-1-0a-token-exchange).
 
 This bounded smoke posts one synthetic message and removes only its own receipt where
 supported. The X DM is retained because deletion is unsupported; its configured peer

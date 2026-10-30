@@ -46,6 +46,11 @@ explicitly. Per-provider jobs serialize without cancelling active sends/cleanup 
 never retry failed sends automatically. Selector/credential-isolation tests include
 actual Git diffs and child processes. See [live CI setup](../../docs/live-testing.md#repository-ci)
 for path rules, credential maintenance and the current Teams/X prerequisites.
+Teams CI obtains a fresh Bot Connector token using the existing app secret, a pinned
+Microsoft login endpoint and the designated tenant UUID. The exchange refuses
+redirects, bounds its response and sanitizes OAuth errors; loopback HTTP tests verify
+the form bytes and failure boundaries. Only the resulting access token reaches the
+test executable. The published adapter continues to accept host-owned token providers.
 
 See [verification status](status.md), [threat model](../security/threat-model.md), and
 [release process](release.md).

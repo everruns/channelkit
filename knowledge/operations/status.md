@@ -22,12 +22,19 @@ encoded file IDs. The live command reports each API operation and cleanup separa
 GitHub and Linear dedicated test-issue smokes passed API acceptance and cleanup.
 Discord's bot was installed in its dedicated private test server; its live smoke
 passed API acceptance and cleanup. Teams has a deployed Free/F0 bot, app ID and client secret;
-Bot Framework OAuth succeeded. Teams channel setup currently fails to load its Azure
-portal pane, and no Teams test conversation/service URL is recorded. WhatsApp's
+Bot Framework OAuth succeeded. After the approved channel-publication terms were
+accepted, Azure reports the Teams Commercial channel as Healthy. CI can obtain a
+fresh Connector token from the existing app secret; the real exchange verified the
+designated audience, app, tenant and remaining lifetime. A Teams work/school test
+account and native test conversation/service URL are still needed: the available
+session is Personal, and designated-tenant sign-in currently fails. WhatsApp's
 refreshed sandbox token and verified opted-in test recipient passed approved-template
 API acceptance; delivery/read and inbound events remain unverified. Its temporary
 token requires maintenance until a durable test credential is provisioned. X replacement access/refresh tokens are saved; its
 consumer signing secret, verified user ID and opted-in test peer remain pending.
+Its developer account has zero free/prepaid credits; paid API calls and purchases
+have not been authorized. OAuth2 access-token renewal must persist each rotated
+refresh token before a send; a saved temporary bearer token alone is not unattended CI.
 
 Credentials are stored only in the designated secret manager. Generated GitHub and
 Linear signing secrets and the WhatsApp verification token are not yet wired to a
