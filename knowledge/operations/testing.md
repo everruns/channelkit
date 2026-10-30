@@ -21,6 +21,9 @@ acceptance, capacity/rollback, operator authorization and separate-process crash
 recovery tests. Python policy tests verify SQL is allowed only outside library
 dependency subtrees. `just coverage-host` independently enforces 95 percent line
 coverage for this example. The published-library coverage gate remains unchanged.
+Conflict checks reuse the original signed delivery and stored normalized identity;
+regenerating a wall-clock-based fixture with the same nonce can produce a different
+Slack message ID after SQLite lock waits, which tests capacity instead of conflict.
 
 The distributed [integration skill](../../skills/channelkit/SKILL.md) targets consuming
 applications. Its references travel with the skill and use resolved crate guides, public

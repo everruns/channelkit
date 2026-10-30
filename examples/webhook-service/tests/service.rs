@@ -302,7 +302,10 @@ async fn sqlite_failure_and_capacity_return_non_success_without_losing_retry() {
         post(&client, &server, Provider::Slack, first.clone()).await,
         200
     );
-    assert_eq!(post(&client, &server, Provider::Slack, first).await, 200);
+    assert_eq!(
+        post(&client, &server, Provider::Slack, first.clone()).await,
+        200
+    );
     assert_eq!(
         post(
             &client,
@@ -314,7 +317,7 @@ async fn sqlite_failure_and_capacity_return_non_success_without_losing_retry() {
         503
     );
     assert_eq!(host.database.counts().unwrap()["pending"], 1);
-    let request = demo::message(Provider::Slack, 1).unwrap();
+    let request = first;
     let mut changed: Value = serde_json::from_slice(&request.body).unwrap();
     changed["event"]["text"] = json!("changed");
     assert_eq!(
@@ -327,7 +330,7 @@ async fn sqlite_failure_and_capacity_return_non_success_without_losing_retry() {
         .await,
         409
     );
-    let mut conflict = event(Provider::Slack, 1);
+    let mut conflict = host.database.pending().unwrap().remove(0).event;
     if let EventKind::Message(message) = &mut conflict.kind {
         message.text = "changed".into();
     }
