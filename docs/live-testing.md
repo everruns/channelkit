@@ -30,9 +30,10 @@ WhatsApp requires the four adapter environment variables, `WHATSAPP_TEST_RECIPIE
 `WHATSAPP_TEST_TEMPLATE`, and `WHATSAPP_TEMPLATE_LANGUAGE`. Populate them through
 Doppler's dashboard for an opted-in test recipient and approved template; do not
 paste tokens into chat or logs. The designated config now contains sandbox credentials,
-the `hello_world` template, and `en_US`; the refreshed token authenticated against the
-test phone ID on October 29, 2026. A verified, opted-in recipient is still required,
-and the sandbox token is temporary. `just live-whatsapp` fails when any prerequisite
+the `hello_world` template, `en_US`, and the verified opted-in test recipient. On
+October 29, 2026, the live command confirmed template API acceptance. The sandbox
+token is temporary; unattended CI needs a maintained, valid access token (a durable
+system-user credential remains to be provisioned). `just live-whatsapp` fails when any prerequisite
 is absent. It confirms template acceptance only; inbound, delivered/read, reactions,
 buttons, and media evidence require the host's reachable webhook/recipient harness.
 
@@ -92,3 +93,51 @@ continuation; X public mentions/replies, likes and private messages. Record exac
 artifacts without credentials or private message content in the release evidence file.
 The host must accept/persist input before acknowledging and demonstrate authorization
 for any HITL continuation. Synthetic signatures never satisfy provider-origin gates.
+
+## Repository CI
+
+The [live workflow](../.github/workflows/live.yml) runs on trusted pushes to `main`
+and `codex/**`. Its selector compares the complete push range, including deleted and
+renamed paths; a new branch compares against its merge base with `origin/main`.
+
+| Changed path | External live tests selected |
+| --- | --- |
+| `crates/channelkit-<provider>/**` | That external provider |
+| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | All seven external providers |
+| `examples/echo/**` | Slack and WhatsApp |
+| `examples/providers/**` | Discord, Teams, GitHub, Linear and X |
+| Other paths, including Web | No external send; ordinary CI still runs all contracts |
+
+The Web adapter has no hosted provider account. Its authenticated host/SSE contracts
+run in ordinary CI; this does not claim public browser E2E. Documentation or CI-only
+changes do not send messages automatically. Verify workflow changes with a manual
+dispatch, choosing `all` or a comma-separated list of supported external providers:
+
+```console
+gh workflow run live.yml --ref main -f providers=slack,whatsapp,discord,github,linear
+```
+
+Each selected provider is a separate job with an explicit prerequisite check. Missing
+credentials, destinations, scopes, expired credentials and cleanup failures fail that
+job; there are no silent skips or automatic send retries. Teams and X currently lack
+the prerequisites listed above, so a change selecting them fails until their setup
+is completed. Selecting all providers is not a promise that all accounts are ready.
+Step summaries identify selected tests and pass/fail; logs report the API operations
+actually reached. These jobs do not satisfy provider-origin inbound/delivery gates.
+
+The GitHub environment `channelkit-live` permits only `main` and `codex/*` branch
+deployments. Its `DOPPLER_TOKEN` secret is a read-only service token for the single
+`channelkit/dev` config, initially provisioned with a 90-day lifetime. Rotate it in
+that environment before expiry. Provider credentials remain in Doppler; do not copy
+them into repository files or GitHub secrets. Only trusted repository writers may
+push those branches or dispatch runs; fork PRs receive no live-test credentials.
+
+The pinned official Doppler action masks outputs and disables global environment
+injection. Jobs build before fetching secrets. The runner passes only the selected
+provider's required entries to the executable and excludes Doppler authentication
+and other providers' credentials. Jobs serialize per provider across refs and do not
+cancel a running send/cleanup when a new commit arrives. A timeout or interrupted
+runner may leave acceptance/cleanup unknown: inspect the designated account before
+manually rerunning; never blindly retry a send. Keep test scopes/destinations narrow
+and maintain credential expiry in Doppler. These are maintainer CI requirements,
+not requirements for applications consuming the library.

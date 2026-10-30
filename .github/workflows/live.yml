@@ -1,32 +1,69 @@
 name: Live provider gate
 on:
+  push:
+    branches: [main, 'codex/**']
   workflow_dispatch:
     inputs:
-      provider:
-        type: choice
-        options: [slack, whatsapp]
+      providers:
+        description: 'Comma-separated providers, or all (missing prerequisites fail)'
+        type: string
+        default: all
         required: true
 permissions:
   contents: read
 jobs:
-  live:
+  select:
     runs-on: ubuntu-24.04
-    environment: channelkit-live
+    timeout-minutes: 5
+    outputs:
+      providers: ${{ steps.select.outputs.providers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: rustup toolchain install 1.97.0 --profile minimal
-      - name: Require explicitly configured designated credentials
+        with:
+          fetch-depth: 0
+      - id: select
+        run: python3 scripts/live_ci.py select
+  live:
+    needs: select
+    if: needs.select.outputs.providers != '[]'
+    name: live (${{ matrix.provider }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: channelkit-live
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(needs.select.outputs.providers) }}
+    # Never cancel a running send/cleanup when another revision arrives.
+    concurrency:
+      group: channelkit-live-${{ matrix.provider }}
+      cancel-in-progress: false
+    env:
+      LIVE_PROVIDER: ${{ matrix.provider }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Require scoped Doppler authentication
         env:
-          LIVE_PROVIDER: ${{ inputs.provider }}
-          SLACK_TEAM_ID: ${{ secrets.SLACK_TEAM_ID }}
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-          SLACK_SIGNING_SECRET: ${{ secrets.SLACK_SIGNING_SECRET }}
-          SLACK_TEST_CHANNEL: ${{ secrets.SLACK_TEST_CHANNEL }}
-          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
-          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
-          WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
-          WHATSAPP_VERIFY_TOKEN: ${{ secrets.WHATSAPP_VERIFY_TOKEN }}
-          WHATSAPP_TEST_RECIPIENT: ${{ secrets.WHATSAPP_TEST_RECIPIENT }}
-          WHATSAPP_TEST_TEMPLATE: ${{ secrets.WHATSAPP_TEST_TEMPLATE }}
-          WHATSAPP_TEMPLATE_LANGUAGE: ${{ secrets.WHATSAPP_TEMPLATE_LANGUAGE }}
-        run: cargo run --locked -p channelkit-echo -- "--live-$LIVE_PROVIDER"
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+        run: |
+          if [ -z "$DOPPLER_TOKEN" ]; then
+            echo 'Missing channelkit-live environment secret DOPPLER_TOKEN' >&2
+            exit 1
+          fi
+      - run: rustup toolchain install 1.97.0 --profile minimal
+      - name: Build without provider credentials
+        run: |
+          case "$LIVE_PROVIDER" in
+            slack|whatsapp) cargo build --locked -p channelkit-echo ;;
+            *) cargo build --locked -p channelkit-providers ;;
+          esac
+      - name: Fetch masked designated test configuration
+        id: doppler
+        uses: dopplerhq/secrets-fetch-action@312e6c6d1527525178aa3294bbe1730e80786295
+        with:
+          doppler-token: ${{ secrets.DOPPLER_TOKEN }}
+          inject-env-vars: false
+      - name: Run selected provider once
+        env:
+          CHANNELKIT_LIVE_CONFIG: ${{ toJSON(steps.doppler.outputs) }}
+        run: python3 scripts/live_ci.py run --provider "$LIVE_PROVIDER"

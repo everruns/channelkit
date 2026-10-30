@@ -1,0 +1,121 @@
+import os
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from live_ci import PROVIDERS, REQUIRED, affected, changed_paths, child_environment, requested, run, select
+
+
+class LiveCI(unittest.TestCase):
+    def test_provider_changes_are_isolated_and_shared_code_selects_all(self):
+        for provider in PROVIDERS:
+            self.assertEqual(affected([f'crates/channelkit-{provider}/src/lib.rs']), [provider])
+        for path in ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml',
+                     'crates/channelkit/src/lib.rs', 'crates/channelkit-test-support/src/lib.rs'):
+            self.assertEqual(affected([path]), list(PROVIDERS))
+
+    def test_shared_examples_and_nonruntime_changes(self):
+        self.assertEqual(affected(['examples/echo/src/main.rs']), ['slack', 'whatsapp'])
+        self.assertEqual(affected(['examples/providers/Cargo.toml']), list(PROVIDERS[2:]))
+        self.assertEqual(affected(['README.md', 'docs/live-testing.md', '.github/workflows/live.yml',
+                                   'scripts/live_ci.py', 'crates/channelkit-web/src/lib.rs']), [])
+        self.assertEqual(affected(['crates/channelkit-slack/a', 'crates/channelkit-slack/b',
+                                   'crates/channelkit-discord/deleted.rs']), ['slack', 'discord'])
+
+    def test_only_explicit_supported_manual_choices_and_trusted_events(self):
+        self.assertEqual(requested('all'), list(PROVIDERS))
+        self.assertEqual(requested('discord, slack,slack'), ['slack', 'discord'])
+        self.assertEqual(select('workflow_dispatch', {'inputs': {'providers': 'linear'}}), ['linear'])
+        for value in ('', 'web', 'unknown', 'slack,', '$(command)', '../slack'):
+            with self.assertRaises(ValueError):
+                requested(value)
+        with self.assertRaises(ValueError):
+            select('pull_request', {})
+
+    def test_git_boundaries_handle_deletions_and_unusual_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=root, stderr=subprocess.DEVNULL).decode().strip()
+            git('init')
+            file = root / 'crates/channelkit-slack/line\nbreak.rs'
+            file.parent.mkdir(parents=True)
+            file.write_text('before')
+            git('add', 'crates')
+            before = git('write-tree')
+            base = git('-c', 'user.name=Mykhailo Chalyi', '-c', 'user.email=mike@chaliy.name',
+                       'commit-tree', before, '-m', 'test: base')
+            git('update-ref', 'refs/remotes/origin/main', base)
+            file.unlink()
+            git('add', 'crates')
+            after = git('write-tree')
+            head = git('-c', 'user.name=Mykhailo Chalyi', '-c', 'user.email=mike@chaliy.name',
+                       'commit-tree', after, '-p', base, '-m', 'test: delete provider fixture')
+            self.assertEqual(changed_paths(before, after, root), ['crates/channelkit-slack/line\nbreak.rs'])
+            self.assertEqual(changed_paths('0' * 40, head, root), ['crates/channelkit-slack/line\nbreak.rs'])
+            self.assertEqual(select('push', {'before': before, 'after': after}, root), ['slack'])
+            self.assertEqual(changed_paths(before, '0' * 40, root), [])
+            with self.assertRaises(ValueError):
+                changed_paths('--output=bad', after, root)
+
+    def test_missing_configuration_fails_with_names_without_values(self):
+        for provider in PROVIDERS:
+            config = {name: 'synthetic-private-value' for name in REQUIRED[provider]}
+            del config[REQUIRED[provider][-1]]
+            with self.assertRaises(ValueError) as error:
+                child_environment(provider, config, {})
+            self.assertIn(REQUIRED[provider][-1], str(error.exception))
+            self.assertNotIn('synthetic-private-value', str(error.exception))
+
+    def test_only_selected_credentials_reach_the_binary(self):
+        config = {name: 'synthetic' for names in REQUIRED.values() for name in names}
+        config['X_REFRESH_TOKEN'] = 'synthetic'
+        inherited = dict(config, DOPPLER_TOKEN='synthetic', CHANNELKIT_LIVE_CONFIG='synthetic', PATH='/bin')
+        env = child_environment('slack', config, inherited)
+        self.assertEqual(set(env), set(REQUIRED['slack']) | {'PATH', 'CHANNELKIT_LIVE_PROVIDER'})
+        self.assertEqual(env['CHANNELKIT_LIVE_PROVIDER'], 'slack')
+
+    def test_real_child_exit_status_and_missing_config_never_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / 'target/debug/channelkit-providers'
+            binary.parent.mkdir(parents=True)
+            binary.write_text('''#!/usr/bin/env python3
+import os, pathlib, sys
+assert sys.argv[1:] == ['--live', 'discord']
+assert os.environ['DISCORD_BOT_TOKEN'] == 'synthetic'
+assert os.environ['CHANNELKIT_LIVE_PROVIDER'] == 'discord'
+assert 'DOPPLER_TOKEN' not in os.environ
+assert 'CHANNELKIT_LIVE_CONFIG' not in os.environ
+with pathlib.Path('attempts').open('a') as output:
+    output.write('attempt\\n')
+sys.exit(7)
+''')
+            binary.chmod(0o700)
+            config = {name: 'synthetic' for name in REQUIRED['discord']}
+            self.assertEqual(run('discord', config, root, dict(os.environ, DOPPLER_TOKEN='synthetic')), 7)
+            with self.assertRaises(ValueError):
+                run('discord', {}, root)
+            self.assertEqual((root / 'attempts').read_text(), 'attempt\n')
+
+    def test_entrypoint_outputs_matrix_and_sanitizes_invalid_configuration(self):
+        script = Path(__file__).with_name('live_ci.py').resolve()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            event, output, summary = (root / name for name in ('event.json', 'output', 'summary'))
+            event.write_text(json.dumps({'inputs': {'providers': 'discord,slack'}}))
+            env = dict(os.environ, GITHUB_EVENT_PATH=str(event), GITHUB_EVENT_NAME='workflow_dispatch',
+                       GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
+            result = subprocess.run(['python3', str(script), 'select'], env=env, capture_output=True)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(json.loads(output.read_text().split('=', 1)[1]), ['slack', 'discord'])
+            self.assertIn('slack, discord', summary.read_text())
+            env['CHANNELKIT_LIVE_CONFIG'] = '{synthetic-private-value'
+            result = subprocess.run(['python3', str(script), 'run', '--provider', 'slack'],
+                                    env=env, capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertNotIn(b'synthetic-private-value', result.stderr + result.stdout)
+            self.assertNotIn('synthetic-private-value', summary.read_text())
+            self.assertIn('Live gate FAIL', summary.read_text())

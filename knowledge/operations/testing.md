@@ -36,6 +36,17 @@ smoke and a complete provider suite are different evidence. Provider-origin inbo
 messages require an actual reachable consuming application. The full v0.1 release
 remains gated on both providers' live evidence and adopter verification.
 
+Trusted `main`/`codex/**` pushes select affected external providers for live CI.
+Provider paths select that provider; shared core/test-support/dependency changes
+select all seven external providers. Web host contracts stay in ordinary CI.
+Manual dispatch verifies workflow-only changes. The protected live environment uses
+a read-only single-config Doppler service token; build steps receive no provider
+credentials, and executables receive only their selected entries. Missing setup fails
+explicitly. Per-provider jobs serialize without cancelling active sends/cleanup and
+never retry failed sends automatically. Selector/credential-isolation tests include
+actual Git diffs and child processes. See [live CI setup](../../docs/live-testing.md#repository-ci)
+for path rules, credential maintenance and the current Teams/X prerequisites.
+
 See [verification status](status.md), [threat model](../security/threat-model.md), and
 [release process](release.md).
 

@@ -1,0 +1,144 @@
+"""Select trusted changed providers and run bounded, isolated live tests in CI."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+REQUIRED = {
+    'slack': ('SLACK_TEAM_ID', 'SLACK_BOT_TOKEN', 'SLACK_SIGNING_SECRET', 'SLACK_TEST_CHANNEL'),
+    'whatsapp': ('WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_APP_SECRET',
+                 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_TEST_RECIPIENT', 'WHATSAPP_TEST_TEMPLATE',
+                 'WHATSAPP_TEMPLATE_LANGUAGE'),
+    'discord': ('DISCORD_APPLICATION_ID', 'DISCORD_GUILD_ID', 'DISCORD_BOT_USER_ID',
+                'DISCORD_BOT_TOKEN', 'DISCORD_PUBLIC_KEY', 'DISCORD_TEST_CHANNEL'),
+    'teams': ('TEAMS_APP_ID', 'TEAMS_TENANT_ID', 'TEAMS_ACCESS_TOKEN',
+              'TEAMS_SERVICE_URL', 'TEAMS_TEST_CONVERSATION'),
+    'github': ('GITHUB_REPOSITORY', 'GITHUB_TOKEN', 'GITHUB_WEBHOOK_SECRET',
+               'GITHUB_BOT_USERNAME', 'GITHUB_TEST_ISSUE'),
+    'linear': ('LINEAR_ORGANIZATION_ID', 'LINEAR_APP_USER_ID', 'LINEAR_ACCESS_TOKEN',
+               'LINEAR_WEBHOOK_SECRET', 'LINEAR_TEST_ISSUE'),
+    'x': ('X_USER_ID', 'X_ACCESS_TOKEN', 'X_CONSUMER_SECRET', 'X_TEST_DM_PEER'),
+}
+PROVIDERS = tuple(REQUIRED)
+ECHO = ('slack', 'whatsapp')
+
+
+def affected(paths):
+    selected = set()
+    for path in paths:
+        if path in ('Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml') or path.startswith(
+                ('crates/channelkit/', 'crates/channelkit-test-support/')):
+            selected.update(PROVIDERS)
+        for provider in PROVIDERS:
+            if path.startswith(f'crates/channelkit-{provider}/'):
+                selected.add(provider)
+        if path.startswith('examples/echo/'):
+            selected.update(ECHO)
+        if path.startswith('examples/providers/'):
+            selected.update(set(PROVIDERS) - set(ECHO))
+    return [provider for provider in PROVIDERS if provider in selected]
+
+
+def requested(value):
+    if value == 'all':
+        return list(PROVIDERS)
+    names = [name.strip() for name in value.split(',')]
+    if not names or any(name not in PROVIDERS for name in names):
+        raise ValueError('providers must be all or a comma-separated supported provider list')
+    return [provider for provider in PROVIDERS if provider in names]
+
+
+def changed_paths(before, after, root=ROOT):
+    if not all(re.fullmatch(r'[0-9a-f]{40}', sha) for sha in (before, after)):
+        raise ValueError('invalid push revision')
+    if after == '0' * 40:
+        return []
+    if before == '0' * 40:
+        before = subprocess.check_output(
+            ['git', 'merge-base', after, 'origin/main'], cwd=root, text=True).strip()
+    output = subprocess.check_output(
+        ['git', 'diff', '--name-only', '-z', '--no-renames', before, after], cwd=root)
+    return [path.decode('utf-8', errors='surrogateescape') for path in output.split(b'\0') if path]
+
+
+def select(event_name, event, root=ROOT):
+    if event_name == 'workflow_dispatch':
+        return requested(event['inputs']['providers'])
+    if event_name == 'push':
+        return affected(changed_paths(event['before'], event['after'], root))
+    raise ValueError('live tests only accept trusted push or manual dispatch events')
+
+
+def child_environment(provider, config, inherited):
+    missing = [name for name in REQUIRED[provider]
+               if not isinstance(config.get(name), str) or not config[name].strip()]
+    if missing:
+        raise ValueError(f'{provider}: missing configuration: {", ".join(missing)}')
+    # Do not leak other provider credentials or Doppler authentication to the binary.
+    private = set(config) | {name for names in REQUIRED.values() for name in names}
+    private.update(('CHANNELKIT_LIVE_CONFIG', 'DOPPLER_TOKEN'))
+    env = {name: value for name, value in inherited.items() if name not in private}
+    env.update({name: config[name] for name in REQUIRED[provider]})
+    env['CHANNELKIT_LIVE_PROVIDER'] = provider
+    return env
+
+
+def run(provider, config, root=ROOT, inherited=None):
+    env = child_environment(provider, config, os.environ if inherited is None else inherited)
+    if provider in ECHO:
+        command = [str(root / 'target/debug/channelkit-echo'), f'--live-{provider}']
+    else:
+        command = [str(root / 'target/debug/channelkit-providers'), '--live', provider]
+    try:
+        result = subprocess.run(command, cwd=root, env=env, timeout=360, check=False)
+    except subprocess.TimeoutExpired:
+        raise ValueError(f'{provider}: live test timed out; acceptance/cleanup may be unknown; '
+                         'do not automatically retry') from None
+    return result.returncode if result.returncode >= 0 else 1
+
+
+def summary(value):
+    if path := os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(path, 'a') as stream:
+            stream.write(value + '\n')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('select')
+    live = commands.add_parser('run')
+    live.add_argument('--provider', choices=PROVIDERS, required=True)
+    args = parser.parse_args()
+    try:
+        if args.command == 'select':
+            event = json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())
+            providers = select(os.environ['GITHUB_EVENT_NAME'], event)
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                output.write(f'providers={json.dumps(providers)}\n')
+            summary('Selected external live tests: ' + (', '.join(providers) or 'none') +
+                    '. Web runs in the ordinary host contract suite.')
+            return 0
+        try:
+            config = json.loads(os.environ['CHANNELKIT_LIVE_CONFIG'])
+        except (KeyError, json.JSONDecodeError):
+            raise ValueError('missing or invalid masked live configuration') from None
+        if not isinstance(config, dict):
+            raise ValueError('live configuration must be an object')
+        status = run(args.provider, config)
+        summary(f'{args.provider}: {"PASS" if status == 0 else "FAIL"}. '
+                'API operations only; no provider-origin inbound or delivery claim.')
+        return status
+    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+        message = str(error) if isinstance(error, ValueError) else 'configuration or revision check failed'
+        print(message, file=sys.stderr)
+        summary(f'Live gate FAIL: {message}')
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

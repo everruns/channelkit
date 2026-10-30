@@ -64,6 +64,15 @@ and missing stop actors are rejected. This snapshot does not include Socket Mode
 OAuth provisioning, stream rotation, or a general rich-progress DSL; see the capability
 inventory before relying on them.
 
+## Verifying an integration
+
+Use a dedicated test channel and exercise authentication, formatted post/readback,
+edit, reaction add/removal, and file upload/download with byte equality. Remove only
+messages and files created by that run. Channelkit's live CI exercises those API
+operations when the Slack adapter changes. A successful outbound suite does not prove
+your host receives Slack-origin messages or authorized button actions: verify those
+through the host's reachable ingress and acceptance boundary separately.
+
 ## Troubleshooting
 
 - Authentication: check app signing secret, raw bytes, timestamp, and server clock.

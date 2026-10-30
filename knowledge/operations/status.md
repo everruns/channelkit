@@ -24,15 +24,23 @@ Discord's bot was installed in its dedicated private test server; its live smoke
 passed API acceptance and cleanup. Teams has a deployed Free/F0 bot, app ID and client secret;
 Bot Framework OAuth succeeded. Teams channel setup currently fails to load its Azure
 portal pane, and no Teams test conversation/service URL is recorded. WhatsApp's
-refreshed sandbox token authenticated against its test phone ID; app secret,
-verification token and approved template configuration are saved, but recipient
-enrollment remains pending. X replacement access/refresh tokens are saved; its
+refreshed sandbox token and verified opted-in test recipient passed approved-template
+API acceptance; delivery/read and inbound events remain unverified. Its temporary
+token requires maintenance until a durable test credential is provisioned. X replacement access/refresh tokens are saved; its
 consumer signing secret, verified user ID and opted-in test peer remain pending.
 
 Credentials are stored only in the designated secret manager. Generated GitHub and
 Linear signing secrets and the WhatsApp verification token are not yet wired to a
 public webhook receiver. No new provider-origin inbound/HITL/delivery evidence or
 release is implied. Older credential observations below are historical baselines.
+
+Change-selected live CI is configured for trusted main/development pushes, using the
+`channelkit-live` GitHub environment and a read-only Doppler `channelkit/dev` service
+token. Provider changes select their own suite; shared core/dependency changes select
+all seven external providers. Missing Teams/X setup is a failing prerequisite, never
+a skip. Web remains in ordinary host contract CI. See the
+[maintainer workflow](../../docs/live-testing.md#repository-ci) for exact routing and
+credential-expiry requirements; CI setup alone is not passing live-run evidence.
 
 ## HTTP/SQLite consuming example
 
