@@ -12,6 +12,11 @@ Replies use the endpoint's token. Normal text and Markdown/card payloads are exp
 Native stream support is conditional on a DM thread; other targets buffer. Reactions,
 user lookup, modern upload/download, history, status/title, edit/delete are explicit
 operations. Media hosts are restricted; redirects are never followed by default.
+External upload parameters use form encoding; channel-level completion omits the
+optional thread timestamp rather than sending null. File metadata uses GET with an
+encoded file ID. Live testing caught JSON upload-parameter rejection, null-thread
+completion rejection, and POST file-lookup rejection; regression tests cover these
+request contracts, threaded uploads, Unicode filenames, and query encoding.
 Socket Mode, OAuth provisioning, and stream rotation are not in this development snapshot.
 
 See [verification status](../operations/status.md) and [threat model](../security/threat-model.md).

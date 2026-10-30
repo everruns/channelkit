@@ -10,6 +10,30 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
+## Latest live-provider evidence: October 29, 2026
+
+The designated Slack app was reinstalled with the three missing reaction/file scopes.
+The full live suite passed authentication, Markdown post/readback, edits, reaction
+add/removal, file upload/download, byte equality, and file/message cleanup. Live
+execution exposed file API request-contract bugs; regression tests now cover form
+upload parameters, omitted absent thread timestamps, and GET metadata lookup with
+encoded file IDs. The live command reports each API operation and cleanup separately.
+
+GitHub and Linear dedicated test-issue smokes passed API acceptance and cleanup.
+Discord's token authenticated, and its private test server is created; installing
+the bot remains pending. Teams has a deployed Free/F0 bot, app ID and client secret;
+Bot Framework OAuth succeeded. Teams channel setup currently fails to load its Azure
+portal pane, and no Teams test conversation/service URL is recorded. WhatsApp's
+refreshed sandbox token authenticated against its test phone ID; app secret,
+verification token and approved template configuration are saved, but recipient
+enrollment remains pending. X replacement access/refresh tokens are saved; its
+consumer signing secret, verified user ID and opted-in test peer remain pending.
+
+Credentials are stored only in the designated secret manager. Generated GitHub and
+Linear signing secrets and the WhatsApp verification token are not yet wired to a
+public webhook receiver. No new provider-origin inbound/HITL/delivery evidence or
+release is implied. Older credential observations below are historical baselines.
+
 ## HTTP/SQLite consuming example
 
 The unpublished `channelkit-webhook-service` example demonstrates actual signed
@@ -38,8 +62,8 @@ unchanged 95% gate. Each new adapter individually exceeds 98% line coverage.
 All six have executable contract tests. HTTP adapters exercise real loopback sockets;
 Web exercises authenticated input through coordinator dispatch to encoded SSE output.
 These are local integration proofs, not provider-origin E2E or live account verification.
-No designated live credentials or recipients have been configured for the new external
-providers. Their live gates remain required before release. [Provider guides](../providers/index.md)
+The latest live-provider section above records subsequent credential provisioning and
+partial live evidence. Full live gates remain required before release. [Provider guides](../providers/index.md)
 list the exact supported operations and limitations.
 
 ## Coverage and release evidence

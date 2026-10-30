@@ -44,6 +44,9 @@ routes. Unknown event types are no-ops.
 
 Posting, editing/deleting bot-owned messages, reactions, user lookup, native paginated
 history, modern external file uploads, and bounded authenticated downloads are supported.
+External uploads send form-encoded filename/length parameters and omit `thread_ts`
+for channel-level files. Downloads look up file metadata with `GET files.info`, then
+fetch the validated private URL with a bounded authenticated request.
 Text and Markdown differ explicitly. Cards map to Block Kit with notification fallback.
 History requires matching channel-history scopes; commercially distributed non-Marketplace
 apps can have tighter history rate limits. Pages/cursors are returned to the caller.
@@ -72,6 +75,8 @@ inventory before relying on them.
 
 References: [Slack request verification](https://docs.slack.dev/authentication/verifying-requests-from-slack/),
 [posting](https://docs.slack.dev/reference/methods/chat.postMessage/), and
-[history limits](https://docs.slack.dev/reference/methods/conversations.replies/).
+[history limits](https://docs.slack.dev/reference/methods/conversations.replies/),
+[external uploads](https://docs.slack.dev/reference/methods/files.getUploadURLExternal/), and
+[file metadata](https://docs.slack.dev/reference/methods/files.info/).
 
 Actor payload reference: [native stop event](https://docs.slack.dev/reference/events/agent_session_stopped/).

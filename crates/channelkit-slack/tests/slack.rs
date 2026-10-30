@@ -373,6 +373,7 @@ struct QueueTransport {
         std::collections::VecDeque<channelkit::Result<channelkit::http::Response>>,
     >,
     paths: std::sync::Mutex<Vec<String>>,
+    requests: std::sync::Mutex<Vec<channelkit::http::Request>>,
 }
 #[async_trait]
 impl channelkit::http::Transport for QueueTransport {
@@ -380,7 +381,8 @@ impl channelkit::http::Transport for QueueTransport {
         &self,
         request: channelkit::http::Request,
     ) -> Result<channelkit::http::Response> {
-        self.paths.lock().unwrap().push(request.url);
+        self.paths.lock().unwrap().push(request.url.clone());
+        self.requests.lock().unwrap().push(request);
         self.responses.lock().unwrap().pop_front().unwrap()
     }
 }
@@ -399,7 +401,85 @@ fn queue(values: Vec<Result<(u16, Value)>>) -> Arc<QueueTransport> {
                 .collect(),
         ),
         paths: std::sync::Mutex::new(vec![]),
+        requests: std::sync::Mutex::new(vec![]),
     })
+}
+#[tokio::test]
+async fn external_upload_uses_form_parameters_and_omits_absent_thread() {
+    for thread in [None, Some("1000.001".to_owned())] {
+        let transport = queue(vec![
+            Ok((
+                200,
+                json!({"ok":true,"file_id":"F1","upload_url":"https://files.slack.com/upload"}),
+            )),
+            Ok((200, json!({}))),
+            Ok((200, json!({"ok":true}))),
+        ]);
+        let target =
+            ConversationKey::new(Provider::Slack, "install", "C1", thread.clone()).unwrap();
+        let filename = "résumé + & notes.txt";
+        let bytes = b"synthetic\0fixture\n";
+        adapter()
+            .transport(transport.clone())
+            .upload(&target, filename, bytes)
+            .await
+            .unwrap();
+        let requests = transport.requests.lock().unwrap();
+        assert_eq!(
+            requests[0].headers["content-type"],
+            "application/x-www-form-urlencoded"
+        );
+        let fields: std::collections::BTreeMap<_, _> =
+            url::form_urlencoded::parse(&requests[0].body)
+                .into_owned()
+                .collect();
+        assert_eq!(fields["filename"], filename);
+        assert_eq!(fields["length"], bytes.len().to_string());
+        assert_eq!(requests[1].body, bytes);
+        assert!(!requests[1].headers.contains_key("authorization"));
+        let completion: Value = serde_json::from_slice(&requests[2].body).unwrap();
+        assert_eq!(completion["files"], json!([{"id":"F1","title":filename}]));
+        assert_eq!(completion["channel_id"], "C1");
+        assert_eq!(
+            completion.get("thread_ts"),
+            thread.as_ref().map(|s| json!(s)).as_ref()
+        );
+    }
+}
+#[tokio::test]
+async fn download_uses_get_lookup_with_encoded_file_id() {
+    let transport = queue(vec![
+        Ok((
+            200,
+            json!({"ok":true,"file":{"url_private":"https://files-pri.slack.com/file"}}),
+        )),
+        Ok((200, json!({"synthetic":"content"}))),
+    ]);
+    let attachment = Attachment {
+        id: "F1 +&?".into(),
+        name: None,
+        media_type: None,
+        size: None,
+    };
+    adapter()
+        .transport(transport.clone())
+        .download(&attachment, 1024)
+        .await
+        .unwrap();
+    let requests = transport.requests.lock().unwrap();
+    assert_eq!(requests[0].method, "GET");
+    let url = url::Url::parse(&requests[0].url).unwrap();
+    assert_eq!(url.path(), "/api/files.info");
+    assert_eq!(
+        url.query_pairs().collect::<Vec<_>>(),
+        vec![("file".into(), attachment.id.into())]
+    );
+    assert!(requests[0].body.is_empty());
+    assert_eq!(requests[1].max_response_bytes, 1024);
+    assert_eq!(
+        requests[1].headers["authorization"],
+        "Bearer synthetic-token"
+    );
 }
 #[tokio::test]
 async fn media_contract_and_agent_surface_operations() {

@@ -375,14 +375,14 @@ impl Slack {
         {
             return Err(Error::InvalidInput("Slack API method"));
         }
-        let result = self
-            .transport
-            .execute(Request::json(
-                format!("{}/{method}", self.api),
-                &self.token,
-                &payload,
-            ))
-            .await;
+        self.execute_api_request(
+            Request::json(format!("{}/{method}", self.api), &self.token, &payload),
+            side_effect,
+        )
+        .await
+    }
+    async fn execute_api_request(&self, request: Request, side_effect: bool) -> Result<Value> {
+        let result = self.transport.execute(request).await;
         let response = match result {
             Err(Error::Transport | Error::Capacity(_) | Error::InvalidResponse) if side_effect => {
                 return Err(Error::DeliveryUnknown);
@@ -553,13 +553,22 @@ impl Slack {
         {
             return Err(Error::InvalidInput("upload bounds"));
         }
-        let result = self
-            .api_call(
-                "files.getUploadURLExternal",
-                json!({"filename":filename,"length":bytes.len()}),
-                false,
-            )
-            .await?;
+        // Slack's live upload endpoint rejects JSON parameters despite advertising JSON support.
+        let mut request = Request::json(
+            format!("{}/files.getUploadURLExternal", self.api),
+            &self.token,
+            &Value::Null,
+        );
+        request.headers.insert(
+            "content-type".into(),
+            "application/x-www-form-urlencoded".into(),
+        );
+        request.body = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("filename", filename)
+            .append_pair("length", &bytes.len().to_string())
+            .finish()
+            .into_bytes();
+        let result = self.execute_api_request(request, false).await?;
         let id = required(&result, "file_id")?.to_owned();
         let url = required(&result, "upload_url")?;
         validate_slack_media_url(url)?;
@@ -578,15 +587,36 @@ impl Slack {
                 code: "file_upload_failed".into(),
             });
         }
-        self.api_call("files.completeUploadExternal",json!({"files":[{"id":id,"title":filename}],"channel_id":target.channel,"thread_ts":target.thread}),true).await?;
+        let mut completion =
+            json!({"files":[{"id":id,"title":filename}],"channel_id":target.channel});
+        if let Some(thread) = &target.thread {
+            completion["thread_ts"] = json!(thread);
+        }
+        self.api_call("files.completeUploadExternal", completion, true)
+            .await?;
         Ok(id)
     }
     pub async fn download(&self, attachment: &Attachment, max_bytes: usize) -> Result<Vec<u8>> {
         if max_bytes == 0 || max_bytes > 20 * 1024 * 1024 {
             return Err(Error::InvalidInput("download limit"));
         }
+        let query = url::form_urlencoded::Serializer::new(String::new())
+            .append_pair("file", &attachment.id)
+            .finish();
         let result = self
-            .api_call("files.info", json!({"file":attachment.id}), false)
+            .execute_api_request(
+                Request {
+                    method: "GET".into(),
+                    url: format!("{}/files.info?{query}", self.api),
+                    headers: std::collections::BTreeMap::from([(
+                        "authorization".into(),
+                        format!("Bearer {}", self.token),
+                    )]),
+                    body: vec![],
+                    max_response_bytes: 1024 * 1024,
+                },
+                false,
+            )
             .await?;
         let url = required(&result["file"], "url_private")?;
         validate_slack_media_url(url)?;

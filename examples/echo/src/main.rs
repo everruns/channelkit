@@ -100,37 +100,52 @@ async fn offline() -> Result<()> {
     assert_eq!(calls.lock().unwrap().len(), 2);
     Ok(())
 }
+async fn live_slack_step<T>(
+    name: &str,
+    operation: impl std::future::Future<Output = Result<T>>,
+) -> Result<T> {
+    let result = operation.await;
+    println!(
+        "Live Slack {name}: {}",
+        if result.is_ok() { "PASS" } else { "FAIL" }
+    );
+    result
+}
 async fn live_slack(reactions: bool) -> Result<()> {
     let slack = Slack::from_env("live-slack")?;
     let channel = std::env::var("SLACK_TEST_CHANNEL")
         .map_err(|_| Error::InvalidInput("SLACK_TEST_CHANNEL"))?;
-    let auth = slack.api_call("auth.test", json!({}), false).await?;
+    let auth = live_slack_step(
+        "authentication",
+        slack.api_call("auth.test", json!({}), false),
+    )
+    .await?;
     let expected =
         std::env::var("SLACK_TEAM_ID").map_err(|_| Error::InvalidInput("SLACK_TEAM_ID"))?;
     if auth["team_id"] != expected {
         return Err(Error::Scope);
     }
     let target = ConversationKey::new(Provider::Slack, "live-slack", channel, None)?;
-    let receipt=slack.post(&target,Content::Markdown("**Channelkit live integration**\nRust adapter → Slack API → readback → reaction → cleanup.".into())).await?;
+    let receipt=live_slack_step("message API acceptance",slack.post(&target,Content::Markdown("**Channelkit live integration**\nRust adapter → Slack API → readback → reaction → cleanup.".into()))).await?;
     let reference = &receipt.messages[0];
     let check=async{
-        if reactions { slack.react(reference,Some("eyes")).await?; slack.remove_reaction(reference,"eyes").await?; }
-        slack.edit(reference,Content::Markdown("**Channelkit live integration passed**".into())).await?;
-        let result=slack.api_call("conversations.history",json!({"channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1}),false).await?;
+        if reactions { live_slack_step("reaction add",slack.react(reference,Some("eyes"))).await?; live_slack_step("reaction removal",slack.remove_reaction(reference,"eyes")).await?; }
+        live_slack_step("message edit",slack.edit(reference,Content::Markdown("**Channelkit live integration passed**".into()))).await?;
+        let result=live_slack_step("history API",slack.api_call("conversations.history",json!({"channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1}),false)).await?;
         let matches=result["messages"].as_array().into_iter().flatten().filter(|m|m["ts"]==reference.id).collect::<Vec<_>>();
         if matches.is_empty(){println!("Live Slack readback: no matching test message; result count {}",result["messages"].as_array().map_or(0,Vec::len));return Err(Error::InvalidResponse);}
         if !formatted_readback(matches[0]) { return Err(Error::InvalidResponse); }
         if reactions {
             let bytes = b"Synthetic Channelkit integration fixture\n";
-            let file_id = slack.upload(&target, "channelkit-live.txt", bytes).await?;
-            let media_result = slack.download(&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) }, 1024).await;
-            let file_cleanup = slack.api_call("files.delete", json!({"file": file_id}), false).await;
+            let file_id = live_slack_step("file upload",slack.upload(&target, "channelkit-live.txt", bytes)).await?;
+            let media_result = live_slack_step("file download",slack.download(&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) }, 1024)).await;
+            let file_cleanup = live_slack_step("file cleanup",slack.api_call("files.delete", json!({"file": file_id}), false)).await;
             if media_result? != bytes { return Err(Error::InvalidResponse); }
             file_cleanup?;
         }
         Ok(())
     }.await;
-    let cleanup = slack.delete(reference).await;
+    let cleanup = live_slack_step("message cleanup", slack.delete(reference)).await;
     check?;
     cleanup?;
     println!(
