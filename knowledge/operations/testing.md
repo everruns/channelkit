@@ -51,6 +51,12 @@ Microsoft login endpoint and the designated tenant UUID. The exchange refuses
 redirects, bounds its response and sanitizes OAuth errors; loopback HTTP tests verify
 the form bytes and failure boundaries. Only the resulting access token reaches the
 test executable. The published adapter continues to accept host-owned token providers.
+X CI uses an isolated OAuth-pair config with its own scoped write token; other provider
+credentials remain read-only. A refresh must persist both replacement values and
+confirm readback before a message can be sent. Real loopback tests cover form/Basic
+auth, lost-write responses, failed persistence, scope refusal, command masking and
+actual child-process credential isolation. A spending-approval flag gates paid sends.
+Manual authentication-only checks are labeled separately and cannot launch messaging.
 
 See [verification status](status.md), [threat model](../security/threat-model.md), and
 [release process](release.md).

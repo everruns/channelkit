@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from live_auth import teams_token
+from live_auth import mask_secret, teams_token, x_token
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED = {
@@ -22,7 +22,7 @@ REQUIRED = {
                'GITHUB_BOT_USERNAME', 'GITHUB_TEST_ISSUE'),
     'linear': ('LINEAR_ORGANIZATION_ID', 'LINEAR_APP_USER_ID', 'LINEAR_ACCESS_TOKEN',
                'LINEAR_WEBHOOK_SECRET', 'LINEAR_TEST_ISSUE'),
-    'x': ('X_USER_ID', 'X_ACCESS_TOKEN', 'X_CONSUMER_SECRET', 'X_TEST_DM_PEER'),
+    'x': ('X_USER_ID', 'X_CONSUMER_SECRET', 'X_TEST_DM_PEER', 'X_LIVE_SPENDING_APPROVED'),
 }
 PROVIDERS = tuple(REQUIRED)
 ECHO = ('slack', 'whatsapp')
@@ -68,7 +68,10 @@ def changed_paths(before, after, root=ROOT):
 
 def select(event_name, event, root=ROOT):
     if event_name == 'workflow_dispatch':
-        return requested(event['inputs']['providers'])
+        providers = requested(event['inputs']['providers'])
+        if event['inputs'].get('auth_only') in (True, 'true') and any(provider not in ('teams', 'x') for provider in providers):
+            raise ValueError('authentication-only checks support only teams,x; select them explicitly')
+        return providers
     if event_name == 'push':
         return affected(changed_paths(event['before'], event['after'], root))
     raise ValueError('live tests only accept trusted push or manual dispatch events')
@@ -83,9 +86,12 @@ def child_environment(provider, config, inherited):
             isinstance(config.get(name), str) and config[name].strip()
             for name in ('TEAMS_CLIENT_SECRET', 'TEAMS_ACCESS_TOKEN')):
         raise ValueError('teams: missing TEAMS_CLIENT_SECRET or TEAMS_ACCESS_TOKEN')
+    if provider == 'x' and config['X_LIVE_SPENDING_APPROVED'] != 'true':
+        raise ValueError('x: paid live calls require X_LIVE_SPENDING_APPROVED=true and an approved provider spending cap')
     # Do not leak other provider credentials or Doppler authentication to the binary.
     private = set(config) | {name for names in REQUIRED.values() for name in names}
-    private.update(('CHANNELKIT_LIVE_CONFIG', 'DOPPLER_TOKEN', 'TEAMS_CLIENT_SECRET', 'TEAMS_ACCESS_TOKEN'))
+    private.update(('CHANNELKIT_LIVE_CONFIG', 'DOPPLER_TOKEN', 'TEAMS_CLIENT_SECRET', 'TEAMS_ACCESS_TOKEN',
+                    'DOPPLER_X_ROTATION_TOKEN', 'X_CLIENT_ID', 'X_CLIENT_SECRET', 'X_ACCESS_TOKEN', 'X_REFRESH_TOKEN'))
     env = {name: value for name, value in inherited.items() if name not in private}
     env.update({name: config[name] for name in REQUIRED[provider]})
     if provider == 'teams' and config.get('TEAMS_ACCESS_TOKEN'):
@@ -98,8 +104,9 @@ def run(provider, config, root=ROOT, inherited=None):
     env = child_environment(provider, config, os.environ if inherited is None else inherited)
     if provider == 'teams' and config.get('TEAMS_CLIENT_SECRET'):
         env['TEAMS_ACCESS_TOKEN'] = teams_token(config)
-        if os.environ.get('GITHUB_ACTIONS') == 'true':
-            print(f'::add-mask::{env["TEAMS_ACCESS_TOKEN"]}', flush=True)
+        mask_secret(env['TEAMS_ACCESS_TOKEN'])
+    if provider == 'x':
+        env['X_ACCESS_TOKEN'] = x_token(config, (os.environ if inherited is None else inherited).get('DOPPLER_X_ROTATION_TOKEN'))
     if provider in ECHO:
         command = [str(root / 'target/debug/channelkit-echo'), f'--live-{provider}']
     else:
@@ -124,6 +131,8 @@ def main():
     commands.add_parser('select')
     live = commands.add_parser('run')
     live.add_argument('--provider', choices=PROVIDERS, required=True)
+    auth = commands.add_parser('auth', help='Teams/X OAuth only; no message/resource API operations')
+    auth.add_argument('--provider', choices=('teams', 'x'), required=True)
     args = parser.parse_args()
     try:
         if args.command == 'select':
@@ -131,7 +140,8 @@ def main():
             providers = select(os.environ['GITHUB_EVENT_NAME'], event)
             with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
                 output.write(f'providers={json.dumps(providers)}\n')
-            summary('Selected external live tests: ' + (', '.join(providers) or 'none') +
+            label = 'authentication-only checks' if event.get('inputs', {}).get('auth_only') in (True, 'true') else 'external live tests'
+            summary(f'Selected {label}: ' + (', '.join(providers) or 'none') +
                     '. Web runs in the ordinary host contract suite.')
             return 0
         try:
@@ -140,6 +150,13 @@ def main():
             raise ValueError('missing or invalid masked live configuration') from None
         if not isinstance(config, dict):
             raise ValueError('live configuration must be an object')
+        if args.command == 'auth':
+            token = teams_token(config) if args.provider == 'teams' else x_token(config, os.environ.get('DOPPLER_X_ROTATION_TOKEN'))
+            mask_secret(token)
+            message = f'{args.provider}: authentication-only PASS; no message/resource API operations attempted'
+            print(message)
+            summary(message)
+            return 0
         status = run(args.provider, config)
         summary(f'{args.provider}: {"PASS" if status == 0 else "FAIL"}. '
                 'API operations only; no provider-origin inbound or delivery claim.')

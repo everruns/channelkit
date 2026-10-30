@@ -33,8 +33,12 @@ API acceptance; delivery/read and inbound events remain unverified. Its temporar
 token requires maintenance until a durable test credential is provisioned. X replacement access/refresh tokens are saved; its
 consumer signing secret, verified user ID and opted-in test peer remain pending.
 Its developer account has zero free/prepaid credits; paid API calls and purchases
-have not been authorized. OAuth2 access-token renewal must persist each rotated
-refresh token before a send; a saved temporary bearer token alone is not unattended CI.
+have not been authorized. The approved isolated `channelkit/xci` config now holds
+only the OAuth pair, with resolving references from `dev`. A separate 90-day
+read/write token is installed in the GitHub live environment and cannot access `dev`.
+The runner persists each rotated pair and confirms readback before a send; paid sends
+additionally require explicit spending approval. OAuth-only verification is separate
+from message acceptance and does not satisfy the provider live gate.
 
 Credentials are stored only in the designated secret manager. Generated GitHub and
 Linear signing secrets and the WhatsApp verification token are not yet wired to a

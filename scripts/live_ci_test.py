@@ -4,8 +4,11 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+import contextlib
+import io
 
-from live_ci import PROVIDERS, REQUIRED, affected, changed_paths, child_environment, requested, run, select
+from live_ci import PROVIDERS, REQUIRED, affected, changed_paths, child_environment, main, requested, run, select
 
 
 class LiveCI(unittest.TestCase):
@@ -33,6 +36,9 @@ class LiveCI(unittest.TestCase):
                 requested(value)
         with self.assertRaises(ValueError):
             select('pull_request', {})
+        self.assertEqual(select('workflow_dispatch', {'inputs': {'providers': 'teams,x', 'auth_only': 'true'}}), ['teams', 'x'])
+        with self.assertRaisesRegex(ValueError, 'authentication-only checks'):
+            select('workflow_dispatch', {'inputs': {'providers': 'all', 'auth_only': True}})
 
     def test_git_boundaries_handle_deletions_and_unusual_names(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -119,3 +125,15 @@ sys.exit(7)
             self.assertNotIn(b'synthetic-private-value', result.stderr + result.stdout)
             self.assertNotIn('synthetic-private-value', summary.read_text())
             self.assertIn('Live gate FAIL', summary.read_text())
+
+    def test_authentication_only_entrypoint_never_launches_messaging(self):
+        for provider, helper in (('teams', 'teams_token'), ('x', 'x_token')):
+            output = io.StringIO()
+            with patch('sys.argv', ['live_ci.py', 'auth', '--provider', provider]), \
+                    patch.dict(os.environ, CHANNELKIT_LIVE_CONFIG='{}', GITHUB_ACTIONS='false', GITHUB_STEP_SUMMARY=''), \
+                    patch('live_ci.' + helper, return_value='synthetic-runtime-token'), \
+                    patch('live_ci.run', side_effect=AssertionError('must never send')), \
+                    contextlib.redirect_stdout(output):
+                self.assertEqual(main(), 0)
+            self.assertIn('authentication-only PASS', output.getvalue())
+            self.assertNotIn('synthetic-runtime-token', output.getvalue())

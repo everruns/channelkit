@@ -65,7 +65,7 @@ that all provider prerequisites have been provisioned.
 | Teams | `TEAMS_APP_ID`, `TEAMS_TENANT_ID`, `TEAMS_SERVICE_URL`, `TEAMS_TEST_CONVERSATION`; CI uses `TEAMS_CLIENT_SECRET` to obtain a fresh token, or accepts an explicitly supplied `TEAMS_ACCESS_TOKEN` |
 | GitHub | `GITHUB_REPOSITORY`, `GITHUB_TOKEN`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_BOT_USERNAME`, `GITHUB_TEST_ISSUE` |
 | Linear | `LINEAR_ORGANIZATION_ID`, `LINEAR_APP_USER_ID`, `LINEAR_ACCESS_TOKEN`, `LINEAR_WEBHOOK_SECRET`, `LINEAR_TEST_ISSUE` |
-| X | `X_USER_ID`, `X_ACCESS_TOKEN`, `X_CONSUMER_SECRET`, `X_TEST_DM_PEER` |
+| X | Direct example: `X_USER_ID`, `X_ACCESS_TOKEN`, `X_CONSUMER_SECRET`, `X_TEST_DM_PEER`. CI additionally requires `X_CLIENT_ID`, `X_CLIENT_SECRET`, its isolated rotation store, and `X_LIVE_SPENDING_APPROVED=true` after budget approval |
 
 The October 29, 2026 provisioning run saved dedicated GitHub and Linear credentials
 and test issues; both API-acceptance smokes passed with cleanup. Discord's bot was
@@ -87,9 +87,19 @@ setup snapshot, not permission to skip preflight or a provider-origin E2E claim.
 The designated X account currently has zero free/prepaid credits. Fund it and set an
 explicit approved spending cap before enabling paid live calls; never enable automatic
 top-ups without authorization. X OAuth2 access tokens expire after two hours and
-refresh tokens rotate on use. Unattended X CI therefore needs serialized refresh with
-atomic secret-manager persistence before sending, beyond the currently saved token
-pair. See [X pricing](https://docs.x.com/x-api/getting-started/pricing) and
+refresh tokens rotate on use. The CI runner refreshes once and confirms atomic
+secret-manager persistence before sending. Only `X_ACCESS_TOKEN` and `X_REFRESH_TOKEN`
+are populated in the dedicated `channelkit/xci` Doppler config. The `dev` config
+references them as `${xci.X_ACCESS_TOKEN}` and `${xci.X_REFRESH_TOKEN}`. The live
+GitHub environment holds `DOPPLER_X_ROTATION_TOKEN`, scoped read/write to `xci` only
+with a 90-day lifetime; this token cannot access `dev`. Rotate it before expiry.
+The runner reads the latest pair inside the serialized X job, refreshes with the
+existing confidential client and verifies both persisted replacements before launching
+the executable. A lost persistence response triggers readback, not a repeated refresh
+or write. An unconfirmed rotation stops before sending; inspect the store and reconnect
+the grant if necessary. Fresh tokens are masked; refresh/store credentials never reach
+the executable. Do not run local X refresh concurrently with CI. Missing scope, store
+credentials or spending approval fails explicitly. See [X pricing](https://docs.x.com/x-api/getting-started/pricing) and
 [X token lifetimes/rotation](https://docs.x.com/fundamentals/authentication/oauth-2-0/oauth-1-0a-token-exchange).
 
 This bounded smoke posts one synthetic message and removes only its own receipt where
@@ -130,6 +140,16 @@ dispatch, choosing `all` or a comma-separated list of supported external provide
 
 ```console
 gh workflow run live.yml --ref main -f providers=slack,whatsapp,discord,github,linear
+```
+
+For Teams/X credential maintenance, manual dispatch also supports `auth_only=true`.
+This exchanges OAuth credentials (and persists X's rotated pair) without starting
+the messaging executable or calling any message/resource API. Jobs and summaries
+are explicitly labeled authentication-only; a pass is not message acceptance,
+delivery, inbound webhook proof or a completed provider live suite.
+
+```console
+gh workflow run live.yml --ref main -f providers=teams,x -f auth_only=true
 ```
 
 Each selected provider is a separate job with an explicit prerequisite check. Missing

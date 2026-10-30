@@ -1,4 +1,5 @@
 name: Live provider gate
+run-name: ${{ inputs.auth_only && 'Provider authentication only' || 'Live provider gate' }}
 on:
   push:
     branches: [main, 'codex/**']
@@ -9,6 +10,10 @@ on:
         type: string
         default: all
         required: true
+      auth_only:
+        description: 'Only verify Teams/X OAuth; never run messaging/resource API operations'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -26,7 +31,7 @@ jobs:
   live:
     needs: select
     if: needs.select.outputs.providers != '[]'
-    name: live (${{ matrix.provider }})
+    name: ${{ inputs.auth_only && 'auth' || 'live' }} (${{ matrix.provider }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: channelkit-live
@@ -50,8 +55,10 @@ jobs:
             echo 'Missing channelkit-live environment secret DOPPLER_TOKEN' >&2
             exit 1
           fi
-      - run: rustup toolchain install 1.97.0 --profile minimal
+      - if: ${{ !inputs.auth_only }}
+        run: rustup toolchain install 1.97.0 --profile minimal
       - name: Build without provider credentials
+        if: ${{ !inputs.auth_only }}
         run: |
           case "$LIVE_PROVIDER" in
             slack|whatsapp) cargo build --locked -p channelkit-echo ;;
@@ -66,4 +73,11 @@ jobs:
       - name: Run selected provider once
         env:
           CHANNELKIT_LIVE_CONFIG: ${{ toJSON(steps.doppler.outputs) }}
-        run: python3 scripts/live_ci.py run --provider "$LIVE_PROVIDER"
+          DOPPLER_X_ROTATION_TOKEN: ${{ matrix.provider == 'x' && secrets.DOPPLER_X_ROTATION_TOKEN || '' }}
+          LIVE_AUTH_ONLY: ${{ inputs.auth_only || false }}
+        run: |
+          if [ "$LIVE_AUTH_ONLY" = true ]; then
+            python3 scripts/live_ci.py auth --provider "$LIVE_PROVIDER"
+          else
+            python3 scripts/live_ci.py run --provider "$LIVE_PROVIDER"
+          fi
