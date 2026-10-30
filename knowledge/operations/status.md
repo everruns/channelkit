@@ -36,9 +36,14 @@ release is implied. Older credential observations below are historical baselines
 
 Change-selected live CI is configured for trusted main/development pushes, using the
 `channelkit-live` GitHub environment and a read-only Doppler `channelkit/dev` service
-token. Provider changes select their own suite; shared core/dependency changes select
-all seven external providers. Missing Teams/X setup is a failing prerequisite, never
-a skip. Web remains in ordinary host contract CI. See the
+token. The [first automatic run](https://github.com/everruns/channelkit/actions/runs/40995718982)
+selected only Slack for a Slack crate-guide change and passed the full Slack suite
+on a GitHub-hosted runner. The [five-provider manual run](https://github.com/everruns/channelkit/actions/runs/40995744069)
+also passed Slack, WhatsApp, Discord, GitHub and Linear on that revision. WhatsApp
+proved template acceptance; Discord/GitHub/Linear proved acceptance and cleanup.
+Provider changes select their own suite; shared
+core/dependency changes select all seven external providers. Missing Teams/X setup
+is a failing prerequisite, never a skip. Web remains in ordinary host contract CI. See the
 [maintainer workflow](../../docs/live-testing.md#repository-ci) for exact routing and
 credential-expiry requirements; CI setup alone is not passing live-run evidence.
 

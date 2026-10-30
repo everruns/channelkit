@@ -109,8 +109,9 @@ renamed paths; a new branch compares against its merge base with `origin/main`.
 | Other paths, including Web | No external send; ordinary CI still runs all contracts |
 
 The Web adapter has no hosted provider account. Its authenticated host/SSE contracts
-run in ordinary CI; this does not claim public browser E2E. Documentation or CI-only
-changes do not send messages automatically. Verify workflow changes with a manual
+run in ordinary CI; this does not claim public browser E2E. Changes confined to the
+top-level documentation, knowledge or CI plumbing do not send messages automatically.
+Provider crate guides follow their crate's path rule. Verify workflow changes with a manual
 dispatch, choosing `all` or a comma-separated list of supported external providers:
 
 ```console
