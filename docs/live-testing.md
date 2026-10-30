@@ -31,9 +31,16 @@ WhatsApp requires the four adapter environment variables, `WHATSAPP_TEST_RECIPIE
 Doppler's dashboard for an opted-in test recipient and approved template; do not
 paste tokens into chat or logs. The designated config now contains sandbox credentials,
 the `hello_world` template, `en_US`, and the verified opted-in test recipient. On
-October 29, 2026, the live command confirmed template API acceptance. The sandbox
-token is temporary; unattended CI needs a maintained, valid access token (a durable
-system-user credential remains to be provisioned). `just live-whatsapp` fails when any prerequisite
+October 29, 2026, the live command confirmed template API acceptance. The designated
+config now uses the Employee system user `Channelkit CI`, assigned only the test app
+(Develop app) and Test Messaging Account (the provider-required Everything permission
+for sending). Meta verified `SYSTEM_USER`, the designated app, token expiry `0` and
+data-access expiry `0`. The two selected WhatsApp scopes are
+`whatsapp_business_management` and `whatsapp_business_messaging`; Meta additionally
+includes its baseline `public_profile` scope for the system-user identity. The
+[durable-token CI run](https://github.com/everruns/channelkit/actions/runs/41004870640)
+passed approved-template API acceptance. The credential remains revocable.
+`just live-whatsapp` fails when any prerequisite
 is absent. It confirms template acceptance only; inbound, delivered/read, reactions,
 buttons, and media evidence require the host's reachable webhook/recipient harness.
 
@@ -79,14 +86,16 @@ satisfy Microsoft's app-development prerequisites. The CI runner exchanges `TEAM
 the Bot Connector scope. It masks the fresh token and passes it to the executable;
 the client secret stays in the runner. Local direct example invocations still need
 `TEAMS_ACCESS_TOKEN`. The client secret alone does not supply the designated
-conversation or activate the Teams channel.
-X has replacement OAuth2 access/refresh tokens, while the consumer signing secret,
-verified user ID and opted-in DM peer remain pending. These observations are a dated
+conversation or activate the Teams channel. Microsoft accepted developer-program
+enrollment but declined this account's free sandbox eligibility; a licensed work/school
+test tenant is still needed before a native test conversation can be captured.
+X has replacement OAuth2 access/refresh tokens and its regenerated consumer key/secret
+saved in Doppler, while verified user ID and opted-in DM peer remain pending. These observations are a dated
 setup snapshot, not permission to skip preflight or a provider-origin E2E claim.
 
-The designated X account currently has zero free/prepaid credits. Fund it and set an
-explicit approved spending cap before enabling paid live calls; never enable automatic
-top-ups without authorization. X OAuth2 access tokens expire after two hours and
+X funding is confirmed and automatic recharge is disabled. Set an explicit approved
+spending cap and opted-in recipient before enabling paid live calls; never enable
+automatic top-ups without authorization. X OAuth2 access tokens expire after two hours and
 refresh tokens rotate on use. The CI runner refreshes once and confirms atomic
 secret-manager persistence before sending. Only `X_ACCESS_TOKEN` and `X_REFRESH_TOKEN`
 are populated in the dedicated `channelkit/xci` Doppler config. The `dev` config

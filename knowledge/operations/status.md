@@ -10,7 +10,7 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
-## Latest live-provider evidence: October 29, 2026
+## Latest live-provider evidence: October 30, 2026
 
 The designated Slack app was reinstalled with the three missing reaction/file scopes.
 The full live suite passed authentication, Markdown post/readback, edits, reaction
@@ -27,18 +27,32 @@ accepted, Azure reports the Teams Commercial channel as Healthy. CI can obtain a
 fresh Connector token from the existing app secret; the real exchange verified the
 designated audience, app, tenant and remaining lifetime. A Teams work/school test
 account and native test conversation/service URL are still needed: the available
-session is Personal, and designated-tenant sign-in currently fails. WhatsApp's
-refreshed sandbox token and verified opted-in test recipient passed approved-template
-API acceptance; delivery/read and inbound events remain unverified. Its temporary
-token requires maintenance until a durable test credential is provisioned. X replacement access/refresh tokens are saved; its
-consumer signing secret, verified user ID and opted-in test peer remain pending.
-Its developer account has zero free/prepaid credits; paid API calls and purchases
-have not been authorized. The approved isolated `channelkit/xci` config now holds
+session is Personal. Microsoft accepted developer-program enrollment but declined
+the free sandbox subscription; a licensed test tenant remains required.
+
+WhatsApp now uses the dedicated Employee system user `Channelkit CI`, scoped to the
+test app (Develop app) and Test Messaging Account (the approved, provider-required
+Everything permission for sending). Meta's live token metadata confirms SYSTEM_USER,
+the designated app, expiry `0` and data-access expiry `0`. Its effective scopes are
+the two approved WhatsApp permissions plus Meta's baseline `public_profile` for that
+system-user identity. Test-phone access and
+[approved-template acceptance in CI](https://github.com/everruns/channelkit/actions/runs/41004870640)
+passed with this durable credential. Delivery/read and inbound events remain unverified.
+
+X replacement access/refresh tokens and the regenerated consumer key/secret are saved.
+Verified user ID, opted-in test peer and an approved CI spending budget remain
+pending. User-completed funding is confirmed, automatic recharge is disabled, and
+the billing-cycle cap still needs a bounded value. No paid message test has run.
+The approved isolated `channelkit/xci` config now holds
 only the OAuth pair, with resolving references from `dev`. A separate 90-day
 read/write token is installed in the GitHub live environment and cannot access `dev`.
 The runner persists each rotated pair and confirms readback before a send; paid sends
 additionally require explicit spending approval. OAuth-only verification is separate
 from message acceptance and does not satisfy the provider live gate.
+The [hosted authentication-only run](https://github.com/everruns/channelkit/actions/runs/41002724666)
+passed Teams token acquisition and X refresh, persistence and readback without any
+message/resource API calls. Its logs were checked privately for raw token/secret and
+encoded client-credential disclosure; none was found.
 
 Credentials are stored only in the designated secret manager. Generated GitHub and
 Linear signing secrets and the WhatsApp verification token are not yet wired to a
