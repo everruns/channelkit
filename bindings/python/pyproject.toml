@@ -16,7 +16,6 @@ classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Pytho
 
 [project.urls]
 Repository = "https://github.com/everruns/channelkit"
-Documentation = "https://docs.rs/channelkit/0.1.0-alpha.1/channelkit/guide/"
 
 [tool.maturin]
 manifest-path = "Cargo.toml"
