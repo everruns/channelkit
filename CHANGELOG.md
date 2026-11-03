@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add a manual OIDC-only alpha publishing workflow with immutable-source, release
+  evidence, exact-main quality/live checks and readback of existing versions.
+  Authentication-only mode never uploads a registry version.
+
 ## 0.1.0-alpha.1 — 2026-11-02
 
 Initial registry release candidate for `channelkit`, Slack, WhatsApp, Discord, GitHub,

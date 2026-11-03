@@ -63,3 +63,37 @@ Publish the immutable tag and release notes with checksums and an explicit alpha
 The source repository remains internal unless separately authorized to change visibility.
 Public consumers get versioned Rustdoc/guides and the core's packaged portable skill;
 standalone site deployment and full Everruns adoption remain open.
+
+## OIDC after bootstrap
+
+crates.io requires an API token for a crate's first publication. After the seven
+initial packages exist, bind each crate's GitHub trusted publisher to owner
+`everruns`, repository `channelkit`, workflow `publish.yml`, environment
+`channelkit-publish`. The GitHub environment permits only deployments from `main`.
+No long-lived registry token or fallback is stored in GitHub. The official pinned
+`rust-lang/crates-io-auth-action` exchanges GitHub OIDC for a short-lived token and
+revokes it in its post step. Creating the registry trust records requires explicit
+confirmation because they grant persistent publishing authority.
+
+The workflow is manual and defaults to authentication-only. It validates the alpha
+tag/version, ancestry from main, the `candidate-evidence.json` release asset, latest
+exact-source main quality run and each expected live API job before authentication.
+Branch runs, authentication-only provider jobs and an empty live selection cannot
+substitute for those proofs. Publication uses an isolated checkout of the immutable
+tag; tooling comes from the trusted main workflow revision. Package verification
+runs before registry-token injection, and ordinary Cargo verification remains enabled
+for uploads. Existing versions are downloaded and checked against the source SHA,
+checksum and packaged docs/skills before being skipped; upload errors stop the job.
+The workflow cannot publish stable/full-target versions through the alpha policy.
+
+Attach the ignored exact-candidate evidence as `candidate-evidence.json` when preparing
+the corresponding GitHub prerelease. Verify OIDC without uploading another version:
+
+```console
+gh workflow run publish.yml --ref main -f tag=v0.1.0-alpha.1 -f auth_only=true
+```
+
+For a later fully validated alpha candidate, dispatch with `auth_only=false`.
+Afterwards run `scripts/verify_published.py` from the exact released source checkout;
+OIDC exchange success alone is not evidence of publication or documentation readiness.
+See [crates.io trusted publishing](https://crates.io/docs/trusted-publishing).

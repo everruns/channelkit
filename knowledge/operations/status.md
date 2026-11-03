@@ -22,6 +22,17 @@ It does not claim completion of the separate full v0.1/provider-origin/adopter g
 Publication and public docs.rs verification will be recorded after upload; a prepared
 candidate is not yet a published artifact.
 
+## Registry bootstrap and follow-up publication authentication
+
+The initial alpha candidate is commit `2d2511c382f269b0d3d0e8f46b2aa82fd639d0b1`.
+Its [main quality run](https://github.com/everruns/channelkit/actions/runs/41574834047)
+and [five-provider live run](https://github.com/everruns/channelkit/actions/runs/41574834129)
+passed. The alpha gate preserves separate full-v0.1 requirements. Registry publication
+and public documentation verification are tracked independently from those CI results.
+The OIDC workflow is prepared for subsequent alpha releases; registry trust records
+and an actual authentication-only run must be verified before claiming it configured.
+A scoped bootstrap credential is not retained as a GitHub secret.
+
 ## Latest live-provider evidence: October 30, 2026
 
 The designated Slack app was reinstalled with the three missing reaction/file scopes.
