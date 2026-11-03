@@ -59,7 +59,8 @@ Unsupported provider operations fail explicitly. Rust-validated helpers:
 
 `ChannelkitError` exposes `code`, `details`, `retryAfterMs`, and `confirmed`.
 Never blindly repeat `DeliveryUnknown`. `PartialDelivery` preserves confirmed
-message references and `details.source`. No automatic retries occur. Errors
+message references and `details.source`. No automatic retries occur. A cancelled task or host timeout is also not proof
+that a send was rejected; retain pending work and reconcile before recovery. Errors
 redact raw provider bodies and credentials; keep tokens in your secret manager.
 
 `providerCapabilities` describes the underlying Rust adapter. This initial

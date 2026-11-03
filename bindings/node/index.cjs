@@ -49,10 +49,10 @@ class Adapter {
     return result;
   }
   async _call(operation, args) { return unwrap(await this.#adapter.call(JSON.stringify({operation, ...args}))); }
-  post(target, content) { return this._call('post', {target, content: typeof content === 'string' ? text(content) : content}); }
-  reply(source, content) { return this._call('reply', {source, content: typeof content === 'string' ? text(content) : content}); }
+  async post(target, content) { return this._call('post', {target, content: typeof content === 'string' ? text(content) : content}); }
+  async reply(source, content) { return this._call('reply', {source, content: typeof content === 'string' ? text(content) : content}); }
   react(target, emoji = null) { return this._call('react', {target, emoji}); }
-  edit(target, content) { return this._call('edit', {target, content: typeof content === 'string' ? text(content) : content}); }
+  async edit(target, content) { return this._call('edit', {target, content: typeof content === 'string' ? text(content) : content}); }
   delete(target) { return this._call('delete', {target}); }
   history(target, {cursor = null, limit = 100} = {}) { return this._call('history', {target, cursor, limit}); }
   typing(target) { return this._call('typing', {target}); }

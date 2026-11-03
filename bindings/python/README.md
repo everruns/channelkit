@@ -62,7 +62,8 @@ Type hints ship with the package.
 Catch `ChannelkitError` and inspect `code`, `details`, `retry_after_ms`, and
 `confirmed`. `DeliveryUnknown` must **never** be blindly retried.
 `PartialDelivery` includes confirmed message references and `details["source"]`.
-No automatic retries occur. Provider bodies and credentials are redacted from
+No automatic retries occur. A cancelled task or host timeout is also not proof
+that a send was rejected; retain pending work and reconcile before recovery. Provider bodies and credentials are redacted from
 errors. Keep credentials in your host's secret manager; never log request headers.
 
 `provider_capabilities` describes the underlying Rust provider. This initial

@@ -44,6 +44,9 @@ test('installed native operations, unknown/partial acceptance, rate limits, and 
   const apiOrigin=`http://127.0.0.1:${server.address().port}`;
   const slack=new Slack({installation:'test',teamId:'T1',token:'synthetic-token',signingSecret:'synthetic-secret',apiOrigin});
   const target=slack.conversation('C1','1');
+  await assert.rejects(slack.post(target,''),{code:'InvalidInput'});
+  await assert.rejects(slack.reply({},''),{code:'InvalidInput'});
+  await assert.rejects(slack.edit({},''),{code:'InvalidInput'});
   responses.push([200,{ok:true,ts:'2'}]);
   const receipt=await slack.post(target,'hello');
   assert.equal(receipt.status,'accepted');
