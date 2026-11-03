@@ -26,6 +26,7 @@ jobs:
           - os: windows-2025
             target: win32-x64-msvc
     env:
+      RUSTUP_TOOLCHAIN: '1.97.0'
       MACOSX_DEPLOYMENT_TARGET: '11.0'
       CARGO_PROFILE_RELEASE_STRIP: none
     steps:
