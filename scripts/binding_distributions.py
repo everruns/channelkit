@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -13,12 +14,24 @@ ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ('darwin-arm64', 'darwin-x64', 'linux-x64-gnu', 'win32-x64-msvc')
 
 
+def validate_npm_version(rust_version, package):
+    version = package['version']
+    if package['name'] != '@everruns/channelkit':
+        raise ValueError('binding package/version mismatch')
+    if version != rust_version:
+        rust = re.fullmatch(r'(\d+\.\d+\.\d+)-alpha\.(0|[1-9]\d*)', rust_version)
+        npm = re.fullmatch(r'(\d+\.\d+\.\d+)-alpha\.(0|[1-9]\d*)', version)
+        # A Node-only packaging/docs release need not republish Rust or Python.
+        if not rust or not npm or rust[1] != npm[1] or int(npm[2]) <= int(rust[2]):
+            raise ValueError('binding package/version mismatch')
+    return version
+
+
 def assemble(root=ROOT):
     out = root / 'target/native-distributions'
     version = tomllib.loads((root / 'Cargo.toml').read_text())['workspace']['package']['version']
     npm = json.loads((root / 'bindings/node/package.json').read_text())
-    if npm['name'] != '@everruns/channelkit' or npm['version'] != version:
-        raise ValueError('binding package/version mismatch')
+    npm_version = validate_npm_version(version, npm)
     python_version = version.replace('-alpha.', 'a')
     wheels = list(out.glob('*.whl'))
     tags = ('macosx_11_0_arm64', 'macosx_11_0_x86_64', 'manylinux_2_35_x86_64', 'win_amd64')
@@ -56,7 +69,8 @@ def assemble(root=ROOT):
                           sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
     revision = subprocess.check_output(['git','rev-parse','HEAD'], cwd=root, text=True).strip()
     (out / 'manifest.json').write_text(json.dumps(dict(schema_version=1, revision=revision,
-        rust_version=version, python_version=python_version, files=files), indent=2)+'\n')
+        rust_version=version, python_version=python_version, npm_version=npm_version,
+        files=files), indent=2)+'\n')
     print('Four ABI3 wheels and four-platform npm package assembled and inventoried')
 
 

@@ -116,6 +116,15 @@ is `@everruns/channelkit`. Initial npm staging uses an authenticated maintainer;
 subsequent staged uploads use the configured trusted publisher. Promotion requires
 npm's human release approval/2FA. No long-lived registry secret belongs in CI.
 
+npm updates its rendered README only with a new package version. For a Node-only
+guide revision, advance the npm alpha sequence while keeping the Rust base version;
+do not republish an existing Rust/Python version. The native build still verifies
+all four platforms from the exact main revision. Select `npm_tag=latest` when the
+approved stage should become the default install, or retain the default `alpha`
+tag for an opt-in release. The tag is chosen before staging; it requires no broader
+OIDC permissions. Verify the actual npm page, its code-block layout, packaged README,
+registry archive hash and fresh default installation after human promotion.
+
 Publication is complete only after registry metadata, archive hashes, ownership,
 and installation from each registry have been verified. A pending publisher or
 staged upload is not a published usable version. See [native ownership](../foundations/bindings.md).

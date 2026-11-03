@@ -14,7 +14,11 @@ PyO3 ABI3 targets regular CPython 3.10+; napi-rs N-API targets Node 20+.
 Initial binary targets: macOS 11+ arm64/x64, Windows x64, Linux x64 glibc 2.35+.
 No musl or free-threaded Python guarantee. npm bundles all four native binaries,
 without postinstall downloads. Python distributes four wheels. The Rust version
-`0.1.0-alpha.1` maps to Python `0.1.0a1` and npm `0.1.0-alpha.1`.
+`0.1.0-alpha.1` maps to Python `0.1.0a1`. npm initially published
+`0.1.0-alpha.1`; Node-only documentation/packaging revisions can advance its
+alpha sequence independently within the same Rust base version. `0.1.0-alpha.2`
+reformats the npm guide without changing the Rust adapter API. The distribution
+manifest records Rust, Python and npm versions separately.
 
 The direct-adapter surface covers authenticated receive, conversations, content,
 post, reply, reactions, edit/delete/history/typing where supported, and WhatsApp

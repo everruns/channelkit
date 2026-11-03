@@ -11,6 +11,11 @@ on:
         type: choice
         options: [pypi, npm]
         required: true
+      npm_tag:
+        description: 'npm distribution tag applied after human release approval'
+        type: choice
+        options: [alpha, latest]
+        default: alpha
 permissions:
   contents: read
   actions: read
@@ -52,6 +57,8 @@ jobs:
           node-version: '24'
       - name: Stage npm artifact through OIDC
         if: inputs.registry == 'npm'
+        env:
+          NPM_RELEASE_TAG: ${{ inputs.npm_tag }}
         run: |
           npm install --global npm@11.17.0
-          npm stage publish target/native-distributions/npm/*.tgz --access public --tag alpha
+          npm stage publish target/native-distributions/npm/*.tgz --access public --tag "$NPM_RELEASE_TAG"

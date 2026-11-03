@@ -7,11 +7,20 @@ import unittest
 from unittest.mock import patch
 
 from build_bindings import node_target
-from binding_distributions import assemble
+from binding_distributions import assemble, validate_npm_version
 from publish_bindings import verify
 
 
 class Bindings(unittest.TestCase):
+    def test_node_only_alpha_release_keeps_rust_compatibility(self):
+        package=dict(name='@everruns/channelkit',version='0.1.0-alpha.2')
+        self.assertEqual(validate_npm_version('0.1.0-alpha.1',package),'0.1.0-alpha.2')
+        for version in ['0.1.0-alpha.0','0.1.0-alpha.02','0.2.0-alpha.2','0.1.0','0.1.0-beta.2']:
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError,'package/version'):
+                validate_npm_version('0.1.0-alpha.1',dict(package,version=version))
+        with self.assertRaisesRegex(ValueError,'package/version'):
+            validate_npm_version('0.1.0-alpha.1',dict(package,name='channelkit'))
+
     def test_explicit_binary_platforms(self):
         for system,arch,target in [('Darwin','arm64','darwin-arm64'),('Darwin','x86_64','darwin-x64'),
                                    ('Linux','x86_64','linux-x64-gnu'),('Windows','AMD64','win32-x64-msvc')]:

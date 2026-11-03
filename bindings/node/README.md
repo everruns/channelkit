@@ -1,80 +1,183 @@
 # Channelkit for Node.js
 
-Rust-backed Slack and WhatsApp adapters for application-owned agents.
-A library with no server, database, background worker, or install-time downloads.
+[![npm](https://img.shields.io/npm/v/@everruns/channelkit)](https://www.npmjs.com/package/@everruns/channelkit) [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933)](https://nodejs.org/) [![MIT license](https://img.shields.io/npm/l/@everruns/channelkit)](https://www.npmjs.com/package/@everruns/channelkit)
+
+**Slack and WhatsApp adapters, powered by Rust.** Build messaging into your application using async JavaScript, TypeScript declarations, and signed webhooks. Your application owns its server, agents, authorization, and storage.
+
+## Install
 
 ```sh
-npm install @everruns/channelkit@alpha
+npm install @everruns/channelkit
 ```
 
+This is an **alpha release**. Native binaries ship inside the package; installation requires no compiler or binary downloads. See [supported platforms](#supported-platforms).
+
+## Send a Slack message
+
 ```js
-const {Slack} = require('@everruns/channelkit');
+const { Slack } = require('@everruns/channelkit');
+
 const slack = new Slack({
-  installation: 'support', teamId: process.env.SLACK_TEAM_ID,
-  token: process.env.SLACK_BOT_TOKEN, signingSecret: process.env.SLACK_SIGNING_SECRET,
+  installation: 'support',
+  teamId: process.env.SLACK_TEAM_ID,
+  token: process.env.SLACK_BOT_TOKEN,
+  signingSecret: process.env.SLACK_SIGNING_SECRET,
 });
+
 async function main() {
-  const receipt = await slack.post(slack.conversation(process.env.SLACK_TEST_CHANNEL),
-                                   'Hello from Rust-backed Node!');
-  console.log(receipt.status); // accepted, not delivery confirmation
+  const target = slack.conversation(process.env.SLACK_TEST_CHANNEL);
+  const receipt = await slack.post(target, 'Hello from Channelkit!');
+  console.log(receipt.status);
 }
+
 main().catch(console.error);
 ```
 
-## Signed webhooks and replies
+Configure these values in your application's secret manager or environment:
+
+| Variable | Value |
+| --- | --- |
+| `SLACK_TEAM_ID` | Workspace ID for the installed app |
+| `SLACK_BOT_TOKEN` | Bot token with scopes for the operations you use |
+| `SLACK_SIGNING_SECRET` | App signing secret for webhook verification |
+| `SLACK_TEST_CHANNEL` | Channel ID the bot can access |
+
+`installation` is your application's identifier for this app installation. A receipt reports API acceptance; it does not confirm delivery or that a person read the message.
+
+ESM consumers can use named imports:
 
 ```js
-// Your host supplies the ORIGINAL body Buffer, never JSON reserialization.
-const ingress = slack.receive(rawBody, headers);
-for (const event of ingress.events) {
-  const message = event.kind.Message;
-  if (message?.mentioned) await slack.reply(message, 'I received your message');
-}
-// Your host returns ingress.response.status, content_type, body.
-// Persist/deduplicate accepted events before acknowledging when durability is needed.
+import { Slack, WhatsApp } from '@everruns/channelkit';
 ```
 
-`receive` synchronously verifies signatures and normalizes the Rust event model.
-It never sends an HTTP response or starts agent work. Outbound methods return
-Promises and run on Rust's async runtime without blocking Node's event loop.
-The host owns HTTP acceptance, event storage, authorization, agents, and recovery.
-TypeScript declarations are included; ESM supports named imports too.
+## Send a WhatsApp template
 
-`new WhatsApp({installation, phoneNumberId, token, appSecret, verifyToken})`
-verifies Meta signatures and GET challenges:
-`receive(Buffer.alloc(0), {}, {method: 'GET', query})`.
-`reply(message, text)` uses the verified message timestamp for WhatsApp's reply
-window. `post` leaves window enforcement to Meta and maps a window rejection to
-`ReplyWindowClosed`. For outbound conversations, use
-`sendTemplate(target, 'approved_template', 'en_US')` for an approved template
-and an opted-in recipient. The library never creates templates or recipients.
+Use an approved template and an opted-in recipient for outbound conversations.
 
-## API and errors
+```js
+const { WhatsApp } = require('@everruns/channelkit');
 
-Adapters expose `conversation`, `receive`, `post`, `reply`, `react`, `edit`,
-`delete`, `history`, and `typing`; WhatsApp adds `sendTemplate`.
-Unsupported provider operations fail explicitly. Rust-validated helpers:
-`text`, `markdown`, `card(title, body, [{id: 'approve', label: 'Approve'}])`,
-`conversation`, and Unicode-aware `splitText`.
+const whatsapp = new WhatsApp({
+  installation: 'support',
+  phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID,
+  token: process.env.WHATSAPP_ACCESS_TOKEN,
+  appSecret: process.env.WHATSAPP_APP_SECRET,
+  verifyToken: process.env.WHATSAPP_VERIFY_TOKEN,
+});
 
-`ChannelkitError` exposes `code`, `details`, `retryAfterMs`, and `confirmed`.
-Never blindly repeat `DeliveryUnknown`. `PartialDelivery` preserves confirmed
-message references and `details.source`. No automatic retries occur. A cancelled task or host timeout is also not proof
-that a send was rejected; retain pending work and reconcile before recovery. Errors
-redact raw provider bodies and credentials; keep tokens in your secret manager.
+async function main() {
+  const recipient = process.env.WHATSAPP_TEST_RECIPIENT;
+  const target = whatsapp.conversation(recipient);
+  const template = process.env.WHATSAPP_TEMPLATE_NAME;
 
-`providerCapabilities` describes the underlying Rust adapter. This initial
-binding does not expose coordinator/durability hooks, streaming, media,
-Slack-specific extensions, or other providers. Those remain Rust APIs.
+  await whatsapp.sendTemplate(target, template, 'en_US');
+}
 
-Node 20+: macOS 11+ arm64/x64, Windows x64, Linux x64 glibc 2.35+.
-Native N-API binaries are bundled. Unsupported platforms fail explicitly;
-there is no network installer, WASM fallback, or musl support claim.
+main().catch(console.error);
+```
+
+Set the template name and language to a combination approved for your account. The library does not create templates or enroll recipients.
+
+## Receive webhooks and reply
+
+Pass the **original body Buffer** and request headers to `receive`. Parsing or reserializing JSON before verification changes the signed bytes.
+
+```js
+const ingress = slack.receive(rawBody, headers);
+```
+
+`receive` verifies the signature synchronously and returns normalized `events` plus a provider `response` with `status`, `content_type`, and `body` fields. Your HTTP handler sends that response. For durable processing, your host must authorize, deduplicate, and persist accepted events before acknowledging them. Parsing alone neither accepts work on the host's behalf nor starts an agent.
+
+After your host has authorized and accepted an event, it can reply to a mention:
+
+```js
+async function replyToMention(event) {
+  const message = event.kind.Message;
+
+  if (message?.mentioned) {
+    await slack.reply(message, 'I received your message.');
+  }
+}
+```
+
+Slack replies preserve the source conversation and its existing thread. WhatsApp replies use the verified message timestamp to check the reply window. For a WhatsApp GET verification challenge:
+
+```js
+const ingress = whatsapp.receive(Buffer.alloc(0), {}, {
+  method: 'GET',
+  query,
+});
+```
+
+## API at a glance
+
+Outbound operations return Promises and use Rust's async runtime without blocking Node's event loop. Unsupported provider operations fail explicitly.
+
+| Method | Purpose |
+| --- | --- |
+| `conversation(channel, thread?)` | Create a scoped conversation reference |
+| `receive(body, headers, options?)` | Verify and normalize an inbound request |
+| `post(target, content)` | Send text or structured content |
+| `reply(message, content)` | Reply using verified source context |
+| `react(reference, emoji)` | Add or change a reaction where supported |
+| `edit(reference, content)` | Edit a sent message where supported |
+| `delete(reference)` | Delete a message where supported |
+| `history(target, options?)` | Read history where supported |
+| `typing(reference)` | Send a typing signal where supported |
+| `sendTemplate(target, name, language, components?)` | Send a WhatsApp template |
+
+Content helpers include `text`, `markdown`, and `card`:
+
+```js
+const { card, splitText } = require('@everruns/channelkit');
+
+const approval = card('Approve deployment?', 'Review build 42.', [
+  { id: 'approve', label: 'Approve' },
+  { id: 'reject', label: 'Reject' },
+]);
+
+const chunks = splitText('A long message…', 1000);
+```
+
+`splitText` respects Unicode characters. Your host authorizes action decisions and owns any approval workflow; a card does not create a durable waiting process.
+
+## Errors and send outcomes
+
+`ChannelkitError` provides `code`, `details`, `retryAfterMs`, and `confirmed`.
+
+| Outcome | Host responsibility |
+| --- | --- |
+| `DeliveryUnknown` | Reconcile acceptance before repeating the send |
+| `PartialDelivery` | Retain confirmed references and inspect `details.source` |
+| `ReplyWindowClosed` | Use an eligible, approved WhatsApp template |
+| Host timeout or cancellation | Reconcile; interruption does not prove rejection |
+
+There are no automatic retries. Errors redact credentials and raw provider bodies. Keep credentials in your application's secret manager.
+
+## Supported platforms
+
+Requires **Node.js 20 or later**.
+
+| Operating system | Architecture | Minimum |
+| --- | --- | --- |
+| macOS | Apple Silicon or x64 | macOS 11 |
+| Linux | x64 | glibc 2.35 |
+| Windows | x64 | N-API compatible Node.js runtime |
+
+Unsupported platforms fail explicitly. Linux musl and WASM are not included.
+
+## Binding scope
+
+This package exposes the direct **Slack and WhatsApp** adapters. Coordinator, durable hooks, streaming, media, provider extensions, and other provider bindings remain Rust APIs. `providerCapabilities` describes the underlying Rust adapter; it is not a list of methods exposed by this Node binding.
+
+Channelkit is a library. Servers, databases, recovery workers, agents, and long-running approval workflows belong to the consuming application.
 
 ## Sources of inspiration
 
-[Chat SDK](https://chat-sdk.dev/), [BerriAI agentchat](https://github.com/BerriAI/agentchat),
-[Bashkit](https://github.com/everruns/bashkit), and [Everruns](https://github.com/everruns/everruns).
-Native bindings use [napi-rs](https://napi.rs/).
+- [Chat SDK](https://chat-sdk.dev/) and
+  [BerriAI agentchat](https://github.com/BerriAI/agentchat): messaging APIs.
+- [Bashkit](https://github.com/everruns/bashkit): library and repository design.
+- [Everruns](https://github.com/everruns/everruns): agent integration use cases.
+- [napi-rs](https://napi.rs/): the native Node binding.
 
-[Project](https://github.com/everruns/channelkit) · [MIT license](LICENSE)
+[npm package](https://www.npmjs.com/package/@everruns/channelkit) · [Source](https://github.com/everruns/channelkit) · [MIT license](https://www.npmjs.com/package/@everruns/channelkit?activeTab=code)
