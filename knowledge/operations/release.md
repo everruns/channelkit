@@ -97,3 +97,25 @@ For a later fully validated alpha candidate, dispatch with `auth_only=false`.
 Afterwards run `scripts/verify_published.py` from the exact released source checkout;
 OIDC exchange success alone is not evidence of publication or documentation readiness.
 See [crates.io trusted publishing](https://crates.io/docs/trusted-publishing).
+
+## Python and Node native packages
+
+`bindings.yml` builds four native platforms and tests installed wheels on CPython
+3.10 and 3.14 and installed tarballs on Node 20 and 24. The assembly job requires
+all four ABI3 wheels and all four N-API binaries, verifies package inventory, and
+records SHA-256 digests plus the exact source revision in `manifest.json`.
+There is no source-only placeholder or install-time downloader.
+
+Dispatch `publish-bindings.yml` from main with that main push's successful Native
+bindings run ID. It requires exact-source green quality and Slack/WhatsApp live
+API jobs, validates every downloaded byte, then publishes using the corresponding
+`channelkit-pypi` or `channelkit-npm` environment. Both environments permit main
+only. PyPI pending OIDC can bootstrap the project but does not reserve its name
+until upload. npm's unscoped name is owned by an unrelated project; our package
+is `@everruns/channelkit`. Initial npm staging uses an authenticated maintainer;
+subsequent staged uploads use the configured trusted publisher. Promotion requires
+npm's human release approval/2FA. No long-lived registry secret belongs in CI.
+
+Publication is complete only after registry metadata, archive hashes, ownership,
+and installation from each registry have been verified. A pending publisher or
+staged upload is not a published usable version. See [native ownership](../foundations/bindings.md).

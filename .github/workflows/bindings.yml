@@ -1,0 +1,95 @@
+name: Native bindings
+on:
+  push:
+    branches: [main, 'codex/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-bindings-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    name: native (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux-x64-gnu
+          - os: macos-15
+            target: darwin-arm64
+          - os: macos-15-intel
+            target: darwin-x64
+          - os: windows-2025
+            target: win32-x64-msvc
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+      CARGO_PROFILE_RELEASE_STRIP: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.10'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '20'
+      - run: rustup toolchain install 1.97.0 --profile minimal
+      - run: python -m pip install maturin==1.16.0
+      - name: Build Python wheel
+        run: python -m maturin build --locked --release --manifest-path bindings/python/Cargo.toml --out target/bindings-dist ${{ runner.os == 'Linux' && '--compatibility manylinux_2_35' || '' }}
+      - name: Test installed wheel on Python 3.10
+        shell: bash
+        run: |
+          python -m pip install target/bindings-dist/*.whl
+          python -m unittest discover -s bindings/python/tests -v
+      - run: python scripts/build_bindings.py node
+      - name: Test installed Node tarball on Node 20
+        run: python scripts/test_bindings.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.14'
+      - name: Test installed wheel on Python 3.14
+        shell: bash
+        run: |
+          python -m pip install target/bindings-dist/*.whl
+          python -m unittest discover -s bindings/python/tests -v
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Test installed Node tarball on Node 24
+        run: python scripts/test_bindings.py
+      - name: Collect native artifacts
+        shell: bash
+        run: |
+          mkdir -p target/bindings-artifact
+          cp target/bindings-dist/*.whl target/bindings-artifact/
+          cp bindings/node/*.node target/bindings-artifact/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: native-${{ matrix.target }}
+          path: target/bindings-artifact/*
+          if-no-files-found: error
+  distributions:
+    needs: native
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: native-*
+          path: target/native-distributions
+          merge-multiple: true
+      - run: python3 scripts/binding_distributions.py
+      - name: Verify assembled npm archive
+        run: python3 scripts/test_bindings.py --archive target/native-distributions/npm/everruns-channelkit-0.1.0-alpha.1.tgz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: channelkit-native-distributions
+          path: target/native-distributions/*
+          if-no-files-found: error

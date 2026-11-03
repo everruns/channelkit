@@ -28,7 +28,7 @@ for path in sorted(ROOT.glob('knowledge/**/*.md')):
             require(f']({expected})' in text, f'{path.relative_to(ROOT)}: missing index entry {expected}')
 
 paths = list(ROOT.glob('*.md'))
-for directory in ('docs', 'knowledge', 'skills', 'crates', 'examples'):
+for directory in ('docs', 'knowledge', 'skills', 'crates', 'examples', 'bindings'):
     paths.extend(ROOT.glob(f'{directory}/**/*.md'))
 for path in paths:
     text = re.sub(r'```.*?```', '', path.read_text(), flags=re.S)
@@ -50,6 +50,7 @@ for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelk
     require('description' in manifest['package'], f'{crate}: missing description')
     require((ROOT / f'crates/{crate}/docs').is_dir(), f'{crate}: missing packaged guide')
 library_roots = [tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('crates/*/Cargo.toml') if tomllib.loads(path.read_text())['package'].get('publish') is not False]
+library_roots.extend(tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('bindings/*/Cargo.toml'))
 for name in sorted(database_dependencies(lock['package'], library_roots)):
     require(False, f'database dependency reachable from library: {name}')
 require('Sources of inspiration' in (ROOT / 'README.md').read_text(), 'README attribution missing')

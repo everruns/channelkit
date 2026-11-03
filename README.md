@@ -196,3 +196,16 @@ reviewable documentation artifact locally; it does not publish it.
 Pull requests are not accepted during initial development. Maintainers make small changes, merge directly to main, and use clear Conventional Commit messages. Required checks and green CI remain part of the process.
 
 Issues and feedback are welcome. Public code contributions may open after the library becomes stable through an explicit maintainer decision.
+
+## Python and Node.js bindings
+
+Native direct-adapter bindings share the Rust Slack and WhatsApp implementations:
+[Python API and examples](bindings/python/README.md) ·
+[Node.js/TypeScript API and examples](bindings/node/README.md).
+
+Python package: `channelkit` (`0.1.0a1`). npm package: `@everruns/channelkit`
+(`0.1.0-alpha.1`; the unscoped npm name belongs to a different project).
+These initial bindings cover signed ingress, content, scoped outbound operations,
+reactions and explicit WhatsApp templates. The coordinator, durable hooks, streaming,
+media and other provider bindings remain Rust-only. Each host owns HTTP acceptance,
+authorization, persistence and agents. See the package guides for platform support.

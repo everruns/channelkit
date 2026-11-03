@@ -1,0 +1,15 @@
+{
+  "name": "@everruns/channelkit",
+  "version": "0.1.0-alpha.1",
+  "description": "Rust-backed Slack and WhatsApp messaging adapters for application-owned agents",
+  "main": "index.cjs",
+  "types": "index.d.ts",
+  "files": ["index.cjs", "index.d.ts", "channelkit.*.node", "README.md", "LICENSE"],
+  "license": "MIT",
+  "author": "Mykhailo Chalyi <mike@chaliy.name>",
+  "repository": {"type": "git", "url": "https://github.com/everruns/channelkit.git", "directory": "bindings/node"},
+  "engines": {"node": ">=20"},
+  "keywords": ["agents", "slack", "whatsapp", "messaging", "rust"],
+  "publishConfig": {"access": "public", "tag": "alpha"},
+  "scripts": {"test": "node --test tests/*.test.cjs"}
+}

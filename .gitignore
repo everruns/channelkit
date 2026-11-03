@@ -9,3 +9,8 @@
 /release/evidence.json
 
 __pycache__/
+
+/bindings/node/*.node
+/bindings/node/*.tgz
+/bindings/python/dist/
+/bindings/python/.venv/

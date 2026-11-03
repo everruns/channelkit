@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add native Python/PyO3 and Node/N-API bindings for Slack and WhatsApp, sharing
+  bounded Rust validation, authenticated ingress and delivery error contracts.
+  Include type hints, standalone examples, installed-package HTTP tests, four-platform
+  artifact builds and exact-main gated OIDC publication. No service or DB dependencies.
+
 - Add a manual OIDC-only alpha publishing workflow with immutable-source, release
   evidence, exact-main quality/live checks and readback of existing versions.
   Authentication-only mode never uploads a registry version.

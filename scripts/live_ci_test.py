@@ -20,7 +20,8 @@ class LiveCI(unittest.TestCase):
             self.assertEqual(affected([path]), list(PROVIDERS))
 
     def test_shared_examples_and_nonruntime_changes(self):
-        self.assertEqual(affected(['examples/echo/src/main.rs']), ['slack', 'whatsapp'])
+        for path in ('examples/echo/src/main.rs', 'bindings/core/src/lib.rs', 'bindings/node/index.cjs', 'bindings/python/channelkit/__init__.py'):
+            self.assertEqual(affected([path]), ['slack', 'whatsapp'])
         self.assertEqual(affected(['examples/providers/Cargo.toml']), list(PROVIDERS[2:]))
         self.assertEqual(affected(['README.md', 'docs/live-testing.md', '.github/workflows/live.yml',
                                    'scripts/live_ci.py', 'crates/channelkit-web/src/lib.rs']), [])

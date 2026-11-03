@@ -38,7 +38,7 @@ def affected(paths):
         for provider in PROVIDERS:
             if path.startswith(f'crates/channelkit-{provider}/'):
                 selected.add(provider)
-        if path.startswith('examples/echo/'):
+        if path.startswith(('examples/echo/', 'bindings/')):
             selected.update(ECHO)
         if path.startswith('examples/providers/'):
             selected.update(set(PROVIDERS) - set(ECHO))

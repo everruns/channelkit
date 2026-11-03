@@ -1,0 +1,57 @@
+name: Publish native bindings
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: 'Successful Native bindings run for this exact main revision'
+        required: true
+        type: string
+      registry:
+        description: 'PyPI upload or npm stage (requires human release approval)'
+        type: choice
+        options: [pypi, npm]
+        required: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: channelkit-native-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'everruns/channelkit'
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.registry == 'pypi' && 'channelkit-pypi' || 'channelkit-npm' }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: channelkit-native-distributions
+          path: target/native-distributions
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+      - name: Require exact-main proof and immutable artifact bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BINDING_BUILD_RUN: ${{ inputs.build_run_id }}
+        run: python3 scripts/publish_bindings.py
+      - name: Publish Python wheels through OIDC
+        if: inputs.registry == 'pypi'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+        with:
+          packages-dir: target/native-distributions/pypi/
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: inputs.registry == 'npm'
+        with:
+          node-version: '24'
+      - name: Stage npm artifact through OIDC
+        if: inputs.registry == 'npm'
+        run: |
+          npm install --global npm@11.17.0
+          npm stage publish target/native-distributions/npm/*.tgz --access public --tag alpha

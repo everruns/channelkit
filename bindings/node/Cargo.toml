@@ -1,0 +1,22 @@
+[package]
+name = "channelkit-node"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Native Node.js bindings for Channelkit Slack and WhatsApp adapters"
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+doc = false
+
+[dependencies]
+channelkit-binding-core = { path = "../core" }
+napi = { version = "3.16.1", default-features = false, features = ["napi6", "tokio_rt"] }
+napi-derive = "3.7.0"
+
+[build-dependencies]
+napi-build = "2.6.0"

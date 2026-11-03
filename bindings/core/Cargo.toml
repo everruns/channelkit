@@ -1,0 +1,19 @@
+[package]
+name = "channelkit-binding-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+description = "Shared native language boundary for Channelkit adapters"
+
+[dependencies]
+channelkit = { workspace = true, features = ["http"] }
+channelkit-slack.workspace = true
+channelkit-whatsapp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+channelkit-test-support = { path = "../../crates/channelkit-test-support" }
