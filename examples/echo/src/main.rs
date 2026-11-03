@@ -131,6 +131,10 @@ async fn live_slack(reactions: bool) -> Result<()> {
     let check=async{
         if reactions { live_slack_step("reaction add",slack.react(reference,Some("eyes"))).await?; live_slack_step("reaction removal",slack.remove_reaction(reference,"eyes")).await?; }
         live_slack_step("message edit",slack.edit(reference,Content::Markdown("**Channelkit live integration passed**".into()))).await?;
+        let history = live_slack_step("adapter history API", slack.history(&target, None, 15)).await?;
+        if !history.messages.iter().any(|message| message.reference.id == reference.id) {
+            return Err(Error::InvalidResponse);
+        }
         let result=live_slack_step("history API",slack.api_call("conversations.history",json!({"channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1}),false)).await?;
         let matches=result["messages"].as_array().into_iter().flatten().filter(|m|m["ts"]==reference.id).collect::<Vec<_>>();
         if matches.is_empty(){println!("Live Slack readback: no matching test message; result count {}",result["messages"].as_array().map_or(0,Vec::len));return Err(Error::InvalidResponse);}

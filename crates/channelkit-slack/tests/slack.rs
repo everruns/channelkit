@@ -929,3 +929,27 @@ async fn stalled_native_and_post_edit_sources_return_deadline_and_confirmed_rece
         _ => panic!("post/edit deadline must preserve visible output"),
     }
 }
+
+#[tokio::test]
+async fn history_omits_absent_arguments_and_preserves_explicit_thread_and_cursor() {
+    let server = Server::start(vec![
+        (200, json!({"ok":true,"messages":[]})),
+        (200, json!({"ok":true,"messages":[]})),
+    ])
+    .await;
+    let slack = adapter().api_origin(&server.origin).unwrap();
+    let mut root = key();
+    root.thread = None;
+    slack.history(&root, None, 5).await.unwrap();
+    slack.history(&key(), Some("page-2"), 10).await.unwrap();
+    let requests = server.requests.lock().unwrap();
+    let first: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    assert!(requests[0].path.ends_with("conversations.history"));
+    assert_eq!(first, json!({"channel":"C1","limit":5}));
+    let second: Value = serde_json::from_slice(&requests[1].body).unwrap();
+    assert!(requests[1].path.ends_with("conversations.replies"));
+    assert_eq!(
+        second,
+        json!({"channel":"C1","limit":10,"cursor":"page-2","ts":"1000.001"})
+    );
+}

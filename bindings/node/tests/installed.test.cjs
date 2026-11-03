@@ -60,6 +60,8 @@ test('installed native operations, unknown/partial acceptance, rate limits, and 
   }
   responses.push([200,{ok:true,messages:[],has_more:false}]);
   assert.equal((await slack.history(target,{limit:5})).complete,true);
+  assert.ok(!Object.hasOwn(requests.at(-1).body,'cursor'));
+  assert.equal(requests.at(-1).body.ts,'1');
   await assert.rejects(slack.post({...target,installation:'other'},'no'),{code:'Scope'});
   const count=requests.length;
   for(const [status,value,code,headers] of [[500,{error:'synthetic-secret'},'DeliveryUnknown',{}],[429,{},'RateLimited',{'retry-after':'2'}],[200,{ok:false,error:'synthetic-secret'},'Rejected',{}]]) {

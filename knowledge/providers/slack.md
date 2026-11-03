@@ -17,6 +17,10 @@ optional thread timestamp rather than sending null. File metadata uses GET with 
 encoded file ID. Live testing caught JSON upload-parameter rejection, null-thread
 completion rejection, and POST file-lookup rejection; regression tests cover these
 request contracts, threaded uploads, Unicode filenames, and query encoding.
+History requests likewise omit absent cursor/thread arguments; explicit values are
+preserved. Native binding live verification caught Slack rejecting null history
+arguments. The CI smoke now reads its sent message through Adapter.history as well
+as the narrowly scoped provider endpoint.
 Socket Mode, OAuth provisioning, and stream rotation are not in this development snapshot.
 
 See [verification status](../operations/status.md) and [threat model](../security/threat-model.md).

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Omit absent Slack history cursor/thread arguments instead of sending JSON null,
+  which Slack rejects. Exercise the public adapter history method in live CI.
+
 - Add native Python/PyO3 and Node/N-API bindings for Slack and WhatsApp, sharing
   bounded Rust validation, authenticated ingress and delivery error contracts.
   Include type hints, standalone examples, installed-package HTTP tests, four-platform

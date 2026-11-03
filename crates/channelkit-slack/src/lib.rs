@@ -860,13 +860,15 @@ impl Adapter for Slack {
         } else {
             "conversations.history"
         };
-        let response = self
-            .api_call(
-                method,
-                json!({"channel":target.channel,"ts":target.thread,"cursor":cursor,"limit":limit}),
-                false,
-            )
-            .await?;
+        // Slack rejects JSON null for optional cursor/ts arguments.
+        let mut payload = json!({"channel":target.channel,"limit":limit});
+        if let Some(thread) = &target.thread {
+            payload["ts"] = json!(thread);
+        }
+        if let Some(cursor) = cursor {
+            payload["cursor"] = json!(cursor);
+        }
+        let response = self.api_call(method, payload, false).await?;
         let mut messages = Vec::new();
         for value in response["messages"].as_array().into_iter().flatten() {
             let mut value = value.clone();

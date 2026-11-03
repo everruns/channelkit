@@ -93,6 +93,8 @@ class Installed(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await method(*args))
         self.response({'ok':True,'messages':[],'has_more':False})
         self.assertTrue((await self.slack.history(target, limit=5))['complete'])
+        self.assertNotIn('cursor', self.requests[-1][2])
+        self.assertEqual(self.requests[-1][2]['ts'], '1')
         with self.assertRaises(ChannelkitError) as error:
             await self.slack.post(dict(target, installation='other'), 'no')
         self.assertEqual(error.exception.code, 'Scope')
