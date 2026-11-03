@@ -6,6 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+documentation = "https://docs.rs/channelkit-whatsapp/0.1.0-alpha.1"
+readme = "README.md"
+keywords = ["agents", "chat", "messaging", "async"]
+categories = ["asynchronous", "api-bindings"]
 description = "WhatsApp Business Cloud API adapter for Channelkit"
 exclude = ["tests/**"]
 

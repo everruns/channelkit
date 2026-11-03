@@ -135,10 +135,10 @@ renamed paths; a new branch compares against its merge base with `origin/main`.
 
 | Changed path | External live tests selected |
 | --- | --- |
-| `crates/channelkit-<provider>/**` | That external provider |
-| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | All seven external providers |
+| `crates/channelkit-<provider>/**` | That external provider if in the alpha publication scope; otherwise an explicit source-only deferral |
+| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | All five alpha external providers |
 | `examples/echo/**` | Slack and WhatsApp |
-| `examples/providers/**` | Discord, Teams, GitHub, Linear and X |
+| `examples/providers/**` | Discord, GitHub and Linear; Teams/X reported source-only |
 | Other paths, including Web | No external send; ordinary CI still runs all contracts |
 
 The Web adapter has no hosted provider account. Its authenticated host/SSE contracts
@@ -163,9 +163,11 @@ gh workflow run live.yml --ref main -f providers=teams,x -f auth_only=true
 
 Each selected provider is a separate job with an explicit prerequisite check. Missing
 credentials, destinations, scopes, expired credentials and cleanup failures fail that
-job; there are no silent skips or automatic send retries. Teams and X currently lack
-the prerequisites listed above, so a change selecting them fails until their setup
-is completed. Selecting all providers is not a promise that all accounts are ready.
+job; there are no silent skips or automatic send retries. Automatic push selection
+uses `release/scope.json`: Teams and X are source-only, explicitly reported in step
+summaries, and retain offline contract coverage. Manually selecting either still fails
+until its setup is complete. Manual `all` includes them and is not a passing alpha
+scope shortcut. Adding a provider to the release scope requires complete live setup.
 Step summaries identify selected tests and pass/fail; logs report the API operations
 actually reached. These jobs do not satisfy provider-origin inbound/delivery gates.
 

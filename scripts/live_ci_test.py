@@ -40,6 +40,17 @@ class LiveCI(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'authentication-only checks'):
             select('workflow_dispatch', {'inputs': {'providers': 'all', 'auth_only': True}})
 
+    def test_push_scope_reports_deferrals_without_weakening_manual_checks(self):
+        with patch('live_ci.changed_paths', return_value=['Cargo.toml']):
+            self.assertEqual(select('push', {'before': 'a' * 40, 'after': 'b' * 40}),
+                             ['slack', 'whatsapp', 'discord', 'github', 'linear'])
+        with patch('live_ci.changed_paths', return_value=['crates/channelkit-teams/src/lib.rs']):
+            self.assertEqual(select('push', {'before': 'a' * 40, 'after': 'b' * 40}), [])
+        self.assertEqual(select('workflow_dispatch', {'inputs': {'providers': 'teams,x'}}), ['teams', 'x'])
+        for provider in ('teams', 'x'):
+            with self.assertRaises(ValueError):
+                child_environment(provider, {}, {})
+
     def test_git_boundaries_handle_deletions_and_unusual_names(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

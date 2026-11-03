@@ -6,10 +6,32 @@ routes, agent code, and any persistence it needs.
 
 ## Installation
 
-The workspace is a development snapshot at version 0.1.0. It has not been published
-to crates.io. Until release, use a Git dependency pinned to a reviewed commit or
-local path dependencies on `channelkit`, `channelkit-slack`, and `channelkit-whatsapp`.
-The declared MSRV is Rust 1.95; development and CI use 1.97.
+The initial registry release is `0.1.0-alpha.1`, requiring Rust 1.95 or newer.
+Use exact prerelease dependencies while the API is evolving:
+
+```toml
+[dependencies]
+channelkit = "=0.1.0-alpha.1"
+channelkit-slack = "=0.1.0-alpha.1"
+channelkit-whatsapp = "=0.1.0-alpha.1"
+```
+
+Additional published adapters are `channelkit-discord`, `channelkit-github`,
+`channelkit-linear`, and `channelkit-web`. Teams and X remain source-only and are
+excluded from this release. Development and CI use Rust 1.97.
+
+This alpha has signed fixtures, real loopback HTTP integration tests, restart/HITL
+host examples, and separate library/host line-coverage gates of at least 95%.
+Slack's designated live suite covers post/readback/edit, reactions and media;
+WhatsApp covers approved-template API acceptance; Discord, GitHub and Linear cover
+API acceptance and cleanup. These are not provider-origin inbound, delivered/read,
+or deployed-adopter proof. Full v0.1 release requirements remain open. Socket Mode,
+OAuth installation helpers, stream rotation, typed-action derive and general progress
+rendering are not implemented. Hosts own durable execution and token refresh.
+
+The portable [agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.1/source/skills/channelkit/SKILL.md)
+and its references are included under `skills/channelkit/` in the core crate archive.
+They describe integration contracts, without maintainer commands or accounts.
 
 ## Ordinary builders and macros
 
@@ -113,3 +135,17 @@ Long Slack Markdown preserves fenced code blocks when splitting across messages,
 including language hints and Unicode text. Inline Markdown still uses the provider's
 renderer. Fences over 16 delimiters or 128 header bytes return a typed input error
 rather than producing an invalid framed message.
+
+## Sources of inspiration
+
+[AgentChat](https://github.com/BerriAI/agentchat) and [Chat SDK](https://chat-sdk.dev/)
+are the main API inspirations: application-owned agents, threads, subscriptions,
+handlers, rich replies, reactions and streaming.
+[Slack Bolt](https://github.com/slackapi/bolt-js),
+[Slack Morphism](https://github.com/abdolence/slack-morphism-rust),
+[Poise](https://github.com/serenity-rs/poise),
+[PyWa](https://github.com/david-lev/pywa), and
+[Axum](https://github.com/tokio-rs/axum) inform provider ergonomics and composition.
+[Bashkit](https://github.com/everruns/bashkit) informs testing, repository organization,
+knowledge and releases. [Everruns](https://github.com/everruns/everruns) provides
+adopter experience; its internal runtime does not define Channelkit's API.

@@ -1,6 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.1 — 2026-11-02
+
+Initial registry release candidate for `channelkit`, Slack, WhatsApp, Discord, GitHub,
+Linear and Web. Teams and X remain source-only (`publish = false`). APIs may change.
+Provider-origin inbound, delivered/read and deployed-adopter evidence are incomplete;
+this alpha is not completion of the full v0.1 target.
+
+- Package standalone versioned guides, registry installation instructions and a
+  portable agent skill; preserve inspiration credits in public crate documentation.
+- Use an explicit alpha release scope, exact-candidate evidence and live API gates.
+  Automatic live CI reports the two deferred providers; manual tests still fail
+  on missing prerequisites.
+
 
 - Add an unpublished Axum/SQLite webhook host with durable acceptance, resumable HITL,
   operator authentication, bounded retention and separate-process crash tests.
@@ -24,5 +36,5 @@
 - Add a standalone persistent HITL actor example using public Slack/WhatsApp APIs,
   with separate-process continuation and interrupted-send recovery tests.
 
-No public release has been published. Full live-provider and adopter gates must pass
-before tagging v0.1.0. Current limitations and evidence are tracked in knowledge.
+Full provider-origin and adopter gates remain required before tagging the complete
+`v0.1.0` target. See the verification status for current evidence and limitations.

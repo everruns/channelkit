@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 from live_auth import mask_secret, teams_token, x_token
+from release_scope import load_scope
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED = {
@@ -73,7 +74,9 @@ def select(event_name, event, root=ROOT):
             raise ValueError('authentication-only checks support only teams,x; select them explicitly')
         return providers
     if event_name == 'push':
-        return affected(changed_paths(event['before'], event['after'], root))
+        packages = load_scope()['packages']
+        return [provider for provider in affected(changed_paths(event['before'], event['after'], root))
+                if f'channelkit-{provider}' in packages]
     raise ValueError('live tests only accept trusted push or manual dispatch events')
 
 
@@ -143,6 +146,11 @@ def main():
             label = 'authentication-only checks' if event.get('inputs', {}).get('auth_only') in (True, 'true') else 'external live tests'
             summary(f'Selected {label}: ' + (', '.join(providers) or 'none') +
                     '. Web runs in the ordinary host contract suite.')
+            if os.environ['GITHUB_EVENT_NAME'] == 'push':
+                for package, reason in load_scope()['deferred'].items():
+                    summary(f'Source-only, outside this alpha release: {package}. {reason} '
+                            'Offline contracts still run; this is not passing live evidence. '
+                            'An explicit manual selection still requires every prerequisite.')
             return 0
         try:
             config = json.loads(os.environ['CHANNELKIT_LIVE_CONFIG'])

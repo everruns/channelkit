@@ -8,6 +8,10 @@ The public semantics follow the two reference libraries. Bashkit supplies reposi
 
 **Library boundary:** Channelkit is an embeddable Rust library. It ships no service, database, database driver, migrations, durable queue, inbox/outbox, or recovery worker. Applications own their server and any persistence or durable processing. Optional state hooks and bounded in-memory coordination support the reference libraries' subscription semantics without introducing infrastructure.
 
+On November 2, 2026, the maintainer requested an initial alpha registry release with
+Teams deferred. `release/scope.json` and the [release process](knowledge/operations/release.md)
+define that prerelease scope; the complete v0.1 requirements below remain open.
+
 Status: release target with an implemented development snapshot. Research date: October 12, 2026. See [verification status](knowledge/operations/status.md) for implemented scope, evidence, and remaining requirements. Examples in this plan describe the target API; executable guides describe the current API.
 
 Initial development uses direct merges to main and clear Conventional Commit messages. Channelkit does not accept pull requests during this phase; opening contributions is a later, explicit decision once the library is stable.

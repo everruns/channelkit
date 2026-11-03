@@ -83,4 +83,4 @@ Gateway reconnect or live account permission proof is claimed by these local tes
 Sources: [Chat SDK Discord semantics](https://chat-sdk.dev/adapters/official/discord),
 [Discord interactions](https://docs.discord.com/developers/interactions/receiving-and-responding),
 and [Discord Gateway](https://docs.discord.com/developers/events/gateway).
-See the [shared integration guide](../../channelkit/docs/getting-started.md).
+See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.1/channelkit/guide/).

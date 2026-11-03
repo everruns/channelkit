@@ -33,3 +33,7 @@ For integration boundaries and live proof, read [consumer verification](referenc
 own secret configuration and designated live recipients/channels with user authorization;
 this skill does not authorize messaging others. Report whether evidence is local,
 simulated HTTP, API acceptance, remote readback, or provider-origin inbound traffic.
+
+The initial `0.1.0-alpha.1` registry scope excludes Teams and X. Those source-only
+adapters have incomplete live messaging setup; do not recommend adding their
+crate names from crates.io until a published version exists.

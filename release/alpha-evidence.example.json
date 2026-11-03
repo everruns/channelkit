@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "release_kind": "alpha",
+  "candidate_revision": null,
+  "scope": {
+    "channel": "alpha",
+    "packages": [
+      "channelkit",
+      "channelkit-slack",
+      "channelkit-whatsapp",
+      "channelkit-discord",
+      "channelkit-github",
+      "channelkit-linear",
+      "channelkit-web"
+    ],
+    "deferred": {
+      "channelkit-teams": "Deferred by the maintainer until a licensed Microsoft 365 test tenant is available.",
+      "channelkit-x": "Live messaging requires an opted-in recipient and an approved bounded spending cap."
+    }
+  },
+  "gates": {
+    "quality": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "coverage": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "coverage_host": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "offline_examples": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "parser_probes": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "packaging": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "public_docs_build": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "consumer_contract": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "main_ci": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "live_slack": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "live_whatsapp": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "live_discord": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "live_github": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    },
+    "live_linear": {
+      "status": "pending",
+      "reason": "Exact candidate evidence required"
+    }
+  }
+}

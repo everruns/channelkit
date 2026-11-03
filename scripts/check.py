@@ -54,6 +54,11 @@ for name in sorted(database_dependencies(lock['package'], library_roots)):
     require(False, f'database dependency reachable from library: {name}')
 require('Sources of inspiration' in (ROOT / 'README.md').read_text(), 'README attribution missing')
 require('No pull requests' in (ROOT / 'AGENTS.md').read_text(), 'direct-main policy missing')
+for source in (ROOT / 'skills/channelkit').rglob('*'):
+    if source.is_file():
+        packaged = ROOT / 'crates/channelkit/skills/channelkit' / source.relative_to(ROOT / 'skills/channelkit')
+        require(packaged.is_file() and packaged.read_bytes() == source.read_bytes(),
+                f'{source.relative_to(ROOT)}: packaged consumer skill must match canonical bytes')
 for workflow in ROOT.glob('.github/workflows/*.yml'):
     for action in re.findall(r'uses:\s*([^\s]+)', workflow.read_text()):
         require(bool(re.fullmatch(r'[^@]+@[a-f0-9]{40}', action)), f'unpinned action {action}')

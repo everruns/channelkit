@@ -10,6 +10,18 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
+## Initial alpha candidate: November 2, 2026
+
+The maintainer requested registry publication and deferred Teams. The selected
+candidate is `0.1.0-alpha.1`: core, Slack, WhatsApp, Discord, GitHub, Linear and Web.
+Teams remains source-only because its free Microsoft 365 sandbox was declined again;
+X remains source-only until a designated DM recipient and bounded spend approval exist.
+Both manifests prohibit publication. The [alpha release process](release.md#initial-alpha-publication)
+uses exact-source quality, packaging, coverage, public-doc build and live API evidence.
+It does not claim completion of the separate full v0.1/provider-origin/adopter gates.
+Publication and public docs.rs verification will be recorded after upload; a prepared
+candidate is not yet a published artifact.
+
 ## Latest live-provider evidence: October 30, 2026
 
 The designated Slack app was reinstalled with the three missing reaction/file scopes.
@@ -67,8 +79,8 @@ on a GitHub-hosted runner. The [five-provider manual run](https://github.com/eve
 also passed Slack, WhatsApp, Discord, GitHub and Linear on that revision. WhatsApp
 proved template acceptance; Discord/GitHub/Linear proved acceptance and cleanup.
 Provider changes select their own suite; shared
-core/dependency changes select all seven external providers. Missing Teams/X setup
-is a failing prerequisite, never a skip. Web remains in ordinary host contract CI. See the
+core/dependency changes select the five alpha external providers. Teams/X deferrals
+are reported explicitly; manually selecting either still fails on missing setup. Web remains in ordinary host contract CI. See the
 [maintainer workflow](../../docs/live-testing.md#repository-ci) for exact routing and
 credential-expiry requirements; CI setup alone is not passing live-run evidence.
 
@@ -101,7 +113,8 @@ All six have executable contract tests. HTTP adapters exercise real loopback soc
 Web exercises authenticated input through coordinator dispatch to encoded SSE output.
 These are local integration proofs, not provider-origin E2E or live account verification.
 The latest live-provider section above records subsequent credential provisioning and
-partial live evidence. Full live gates remain required before release. [Provider guides](../providers/index.md)
+partial live evidence. Full live gates remain required before the complete v0.1 release; the initial alpha
+has a distinct documented scope and evidence gate. [Provider guides](../providers/index.md)
 list the exact supported operations and limitations.
 
 ## Coverage and release evidence

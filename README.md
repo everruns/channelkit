@@ -4,7 +4,8 @@
 [![Coverage gate: at least 95%](https://img.shields.io/badge/coverage_gate-%E2%89%A595%25-2088ff)](.github/workflows/ci.yml)
 [![Rust 1.95+](https://img.shields.io/badge/Rust-1.95%2B-dc6b35?logo=rust)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3c9c51)](LICENSE)
-[![Development preview: unreleased](https://img.shields.io/badge/preview-unreleased-dba11c)](knowledge/operations/status.md)
+[![crates.io](https://img.shields.io/crates/v/channelkit?include_prereleases)](https://crates.io/crates/channelkit)
+[![docs.rs](https://img.shields.io/docsrs/channelkit/0.1.0-alpha.1)](https://docs.rs/channelkit/0.1.0-alpha.1/channelkit/)
 
 **Async Rust messaging for application-owned agents.**
 
@@ -22,9 +23,10 @@ Channelkit runs inside your application. It includes no hosted service, database
 database driver, migrations, or durable job system. Your application owns its server,
 persistence, queues, and recovery policy.
 
-**Development preview:** usable from source; not yet published to crates.io.
-Provider features are implemented and tested locally, but full live-provider proof
-is still pending. The [verification status](knowledge/operations/status.md) records
+**Initial alpha: `0.1.0-alpha.1`.** Registry packages cover the core, Slack, WhatsApp,
+Discord, GitHub, Linear and Web. Teams and X remain source-only and are excluded
+from this publication. API compatibility is not yet stable; provider-origin inbound,
+delivery/read and deployed-adopter proof remain pending. The [verification status](knowledge/operations/status.md) records
 the evidence and remaining gates; the [implementation plan](PLAN.md) describes the
 wider release target.
 
@@ -35,19 +37,33 @@ wider release target.
 | [Slack](crates/channelkit-slack/docs/slack.md) | Signed events, DMs, mentions, threads and controls | Rich cards, reactions, media, conditional native streaming |
 | [WhatsApp](crates/channelkit-whatsapp/docs/whatsapp.md) | Signed Business Cloud webhooks, replies and delivery events | Interactive replies, reactions, media and explicit templates |
 | [Discord](crates/channelkit-discord/docs/discord.md) | Signed commands/buttons; host-owned Gateway messages and reactions | Replies, cards, reactions, edit/delete, history and typing |
-| [Microsoft Teams](crates/channelkit-teams/docs/teams.md) | Verified Bot Connector activities, cards and reactions | Replies, Adaptive Cards, reactions, edit/delete and typing |
+| [Microsoft Teams — source-only](crates/channelkit-teams/docs/teams.md) | Verified Bot Connector activities, cards and reactions | Replies, Adaptive Cards, reactions, edit/delete and typing |
 | [GitHub](crates/channelkit-github/docs/github.md) | Signed issue/PR comments and review threads | Markdown comments, reactions, edit/delete and history |
 | [Linear](crates/channelkit-linear/docs/linear.md) | Signed comments and issue-bound Agent Sessions | Comment replies/reactions; thought, response, elicitation and error activities |
-| [X](crates/channelkit-x/docs/x.md) | Signed public mentions/replies, DMs and likes | Public replies, private messages, likes and public deletion |
+| [X — source-only](crates/channelkit-x/docs/x.md) | Signed public mentions/replies, DMs and likes | Public replies, private messages, likes and public deletion |
 | [Web](crates/channelkit-web/docs/web.md) | Host-authenticated AI SDK/AG-UI user input and explicit actions | Native bounded streaming through a host-owned SSE sink |
 
-Capabilities are operation-specific. The new external adapters have authenticated
-fixtures and real loopback HTTP contracts; designated live-provider proof is pending.
+Capabilities are operation-specific. All adapters have authenticated fixtures and real
+loopback HTTP contracts. Slack has a full designated live API suite; WhatsApp has
+approved-template acceptance; Discord, GitHub and Linear have acceptance/cleanup
+proof. Teams and X have authentication-only proof and incomplete messaging setup.
 Provider guides document setup, identity, limitations, and executable examples.
 
 ## Quick start
 
-With Rust and rustup installed, try the offline examples without credentials:
+Add only the published providers your application needs (Rust 1.95 or newer):
+
+```toml
+[dependencies]
+channelkit = "=0.1.0-alpha.1"
+channelkit-slack = "=0.1.0-alpha.1"
+channelkit-whatsapp = "=0.1.0-alpha.1"
+```
+
+[Versioned public guide](https://docs.rs/channelkit/0.1.0-alpha.1/channelkit/guide/) ·
+[Portable agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.1/source/skills/channelkit/SKILL.md).
+
+With repository access, try the offline examples without credentials:
 
 ```console
 git clone https://github.com/everruns/channelkit.git
@@ -166,10 +182,13 @@ just adopter      # disposable consumer against a local Everruns checkout
 Integration tests run independently signed webhooks through the coordinator and real
 loopback HTTP. They cover provider errors, partial delivery, concurrency, cancellation,
 scoping, media destinations, and bounds. Doctests check public APIs and invalid macro
-usage. All external providers' live release gates require designated credentials and
-provider-origin evidence; missing prerequisites fail instead of silently skipping.
+usage. The full v0.1 release gate requires provider-origin evidence for every
+external adapter. This alpha uses its explicit publication scope and separate API
+acceptance gates; it does not satisfy the full v0.1 gate. Explicitly invoked live
+tests fail on missing prerequisites.
 
-Public hosting and a registry release are still pending. `just site` builds the
+The public API/packaged guides are served by docs.rs after registry publication.
+The standalone documentation site remains a local artifact; `just site` builds the
 reviewable documentation artifact locally; it does not publish it.
 
 ## Development and contributions

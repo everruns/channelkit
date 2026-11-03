@@ -66,6 +66,10 @@ check-library-boundary:
 release-check: check coverage coverage-host example probe package site
     python3 scripts/release_check.py
 
+# Initial alpha only; the default full v0.1 gate remains separate and unchanged.
+release-check-alpha: check coverage coverage-host example probe package site
+    python3 scripts/release_check.py --alpha
+
 # Explicitly opted-in designated provider; this smoke is API acceptance, not full E2E.
 live-provider provider:
     doppler run -- cargo run -p channelkit-providers -- --live {{provider}}

@@ -38,7 +38,9 @@ remains gated on both providers' live evidence and adopter verification.
 
 Trusted `main`/`codex/**` pushes select affected external providers for live CI.
 Provider paths select that provider; shared core/test-support/dependency changes
-select all seven external providers. Web host contracts stay in ordinary CI.
+select the alpha publication scope's five external providers. Teams/X source-only
+deferrals are reported explicitly; their offline contracts still run. Manual selections
+remain fail-closed for every provider. Web host contracts stay in ordinary CI.
 Manual dispatch verifies workflow-only changes. The protected live environment uses
 a read-only single-config Doppler service token; build steps receive no provider
 credentials, and executables receive only their selected entries. Missing setup fails
@@ -66,3 +68,5 @@ properties in a child process with CPU/RSS/stack/wall/output controls (Linux add
 output and preserves nonzero/killed exit status. This bounded corpus is not a claim
 of long-running coverage-guided fuzzing or mutation testing; those remain release
 requirements.
+
+The initial alpha uses the separate evidence gate described in the [release process](release.md#initial-alpha-publication); its successful API smokes never satisfy provider-origin or deployed-adopter gates.

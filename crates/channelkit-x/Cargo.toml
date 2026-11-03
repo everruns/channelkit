@@ -1,4 +1,5 @@
 [package]
+publish = false
 name = "channelkit-x"
 version.workspace = true
 edition.workspace = true

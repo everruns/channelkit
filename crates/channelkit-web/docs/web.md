@@ -94,4 +94,4 @@ E2E proof. Local sink tests do not establish the consuming application's securit
 Sources: [Chat SDK Web semantics](https://chat-sdk.dev/adapters/official/web),
 [AI SDK stream protocol](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol), and
 [AG-UI events](https://docs.ag-ui.com/concepts/events).
-See the [shared integration guide](../../channelkit/docs/getting-started.md).
+See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.1/channelkit/guide/).
