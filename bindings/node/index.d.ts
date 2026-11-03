@@ -1,4 +1,5 @@
 /// Native direct-adapter bindings. HTTP acceptance, authorization and agents remain host-owned.
+import type {Buffer} from 'node:buffer';
 export type Provider = 'slack' | 'whatsapp';
 export interface Conversation { provider: Provider; installation: string; channel: string; thread: string | null }
 export interface MessageRef { conversation: Conversation; id: string }

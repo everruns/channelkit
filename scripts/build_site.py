@@ -14,13 +14,14 @@ if OUT.exists():
 OUT.mkdir(parents=True)
 # Public artifact layout mirrors source paths, keeping relative links resolvable.
 paths = list(ROOT.glob('*.md'))
-for directory in ('docs', 'knowledge', 'skills', 'bindings'):
+for directory in ('docs', 'knowledge', 'skills'):
     paths.extend(ROOT.glob(f'{directory}/**/*.md'))
 for directory in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web'):
     paths.extend(ROOT.glob(f'crates/{directory}/**/*.md'))
 for example in ('hitl', 'providers', 'webhook-service'):
     for pattern in ('**/*.md', '**/*.rs', '**/*.sql', 'Cargo.toml'):
         paths.extend(ROOT.glob(f'examples/{example}/{pattern}'))
+paths.extend(ROOT.glob('bindings/*/README.md'))
 manifest = []
 for path in sorted(paths):
     relative = path.relative_to(ROOT)

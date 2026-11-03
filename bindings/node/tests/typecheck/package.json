@@ -1,0 +1,5 @@
+{
+  "name": "channelkit-typecheck",
+  "private": true,
+  "devDependencies": {"typescript": "7.0.2", "@types/node": "20.19.43"}
+}

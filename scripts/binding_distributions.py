@@ -42,7 +42,7 @@ def assemble(root=ROOT):
     tarball, = npm_out.glob('*.tgz')
     with tarfile.open(tarball) as archive:
         names = set(archive.getnames())
-        expected = {f'package/{name}' for name in ('index.cjs','index.d.ts','package.json','README.md','LICENSE')}
+        expected = {f'package/{name}' for name in ('index.cjs','index.d.ts','package.json','README.md','LICENSE','THIRD_PARTY_NOTICES.txt')}
         expected.update(f'package/channelkit.{target}.node' for target in TARGETS)
         if names != expected:
             raise ValueError('unexpected npm archive inventory')

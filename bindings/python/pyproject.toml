@@ -9,6 +9,7 @@ description = "Rust-backed Slack and WhatsApp messaging adapters for application
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
 authors = [{ name = "Mykhailo Chalyi", email = "mike@chaliy.name" }]
 keywords = ["agents", "slack", "whatsapp", "messaging", "rust"]
 classifiers = ["Development Status :: 3 - Alpha", "Programming Language :: Python :: 3", "Programming Language :: Rust"]

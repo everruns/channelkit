@@ -28,8 +28,9 @@ for path in sorted(ROOT.glob('knowledge/**/*.md')):
             require(f']({expected})' in text, f'{path.relative_to(ROOT)}: missing index entry {expected}')
 
 paths = list(ROOT.glob('*.md'))
-for directory in ('docs', 'knowledge', 'skills', 'crates', 'examples', 'bindings'):
+for directory in ('docs', 'knowledge', 'skills', 'crates', 'examples'):
     paths.extend(ROOT.glob(f'{directory}/**/*.md'))
+paths.extend(ROOT.glob('bindings/*/README.md'))
 for path in paths:
     text = re.sub(r'```.*?```', '', path.read_text(), flags=re.S)
     for destination in re.findall(r'(?<!!)\[[^\]]+\]\(([^)]+)\)', text):

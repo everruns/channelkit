@@ -14,3 +14,5 @@ __pycache__/
 /bindings/node/*.tgz
 /bindings/python/dist/
 /bindings/python/.venv/
+
+node_modules/

@@ -56,3 +56,4 @@ jobs:
       - run: cargo doc --locked --workspace --no-deps
       - run: python3 scripts/build_site.py
       - run: python3 scripts/package.py
+      - run: python3 scripts/binding_notices.py --check
