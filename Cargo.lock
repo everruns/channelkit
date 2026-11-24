@@ -212,6 +212,7 @@ dependencies = [
  "channelkit-whatsapp",
  "serde_json",
  "tokio",
+ "url",
 ]
 
 [[package]]

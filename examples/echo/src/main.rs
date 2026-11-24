@@ -13,6 +13,95 @@ use std::{
 struct Transcript {
     calls: Arc<Mutex<Vec<Value>>>,
 }
+
+struct LiveMediaTransport(channelkit::http::ReqwestTransport);
+#[async_trait]
+impl Transport for LiveMediaTransport {
+    async fn execute(&self, request: Request) -> Result<Response> {
+        let media = request.url.starts_with("https://files.slack.com/")
+            || request.url.starts_with("https://files-pri.slack.com/");
+        let metadata = request.url.starts_with("https://slack.com/api/files.info?");
+        let completion = request.url == "https://slack.com/api/files.completeUploadExternal";
+        let requested_file = completion
+            .then(|| serde_json::from_slice::<Value>(&request.body).ok())
+            .flatten()
+            .and_then(|value| value["files"][0]["id"].as_str().map(str::to_owned));
+        let response = self.0.execute(request).await?;
+        if media && (300..400).contains(&response.status) {
+            let location = response
+                .headers
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case("location"))
+                .map(|(_, value)| value.as_str());
+            let (host, route) = location
+                .map(media_location_class)
+                .unwrap_or(("absent", "absent"));
+            println!(
+                "Live Slack media redirect: status {}, host {host}, route {route}",
+                response.status
+            );
+        }
+        if metadata && let Ok(value) = response.json() {
+            let file = &value["file"];
+            let private = file["url_private"].as_str().map(media_location_class);
+            let download = file["url_private_download"]
+                .as_str()
+                .map(media_location_class);
+            println!(
+                "Live Slack media metadata: private {:?}, download {:?}",
+                private, download
+            );
+            let files_read = response
+                .headers
+                .iter()
+                .find(|(key, _)| key.eq_ignore_ascii_case("x-oauth-scopes"))
+                .map(|(_, value)| value.split(',').any(|scope| scope.trim() == "files:read"));
+            println!("Live Slack media metadata scope: files:read {files_read:?}");
+        }
+        if completion && let Ok(value) = response.json() {
+            let count = value["files"].as_array().map_or(0, Vec::len);
+            let matches = requested_file
+                .as_deref()
+                .is_some_and(|id| value["files"][0]["id"].as_str() == Some(id));
+            println!(
+                "Live Slack upload completion: files {count}, requested ID confirmed {matches}"
+            );
+        }
+        Ok(response)
+    }
+}
+
+// Output is a closed set of static labels, never a URL, workspace label, path or query.
+fn media_location_class(value: &str) -> (&'static str, &'static str) {
+    let Ok(url) = url::Url::parse(value) else {
+        return ("invalid-or-relative", "unclassified");
+    };
+    let host = match url.host_str() {
+        Some("files.slack.com") => "files.slack.com",
+        Some("files-pri.slack.com") => "files-pri.slack.com",
+        Some("slack.com") => "slack.com",
+        Some(host) if host.ends_with(".slack.com") => "workspace.slack.com",
+        Some(host) if host == "slack-edge.com" || host.ends_with(".slack-edge.com") => {
+            "slack-edge.com"
+        }
+        Some(host) if host == "slack-files.com" || host.ends_with(".slack-files.com") => {
+            "slack-files.com"
+        }
+        Some(host) if host.ends_with(".cloudfront.net") => "cloudfront.net",
+        Some(host) if host.ends_with(".amazonaws.com") => "amazonaws.com",
+        _ => "unapproved",
+    };
+    let route = if url.path().starts_with("/signin") {
+        "signin"
+    } else if url.path().starts_with("/auth") {
+        "auth"
+    } else if url.path().contains("/download/") {
+        "download"
+    } else {
+        "other"
+    };
+    (host, route)
+}
 #[async_trait]
 impl Transport for Transcript {
     async fn execute(&self, request: Request) -> Result<Response> {
@@ -112,7 +201,9 @@ async fn live_slack_step<T>(
     result
 }
 async fn live_slack(reactions: bool) -> Result<()> {
-    let slack = Slack::from_env("live-slack")?;
+    let slack = Slack::from_env("live-slack")?.transport(Arc::new(LiveMediaTransport(
+        channelkit::http::ReqwestTransport::new()?,
+    )));
     let channel = std::env::var("SLACK_TEST_CHANNEL")
         .map_err(|_| Error::InvalidInput("SLACK_TEST_CHANNEL"))?;
     let auth = live_slack_step(
@@ -289,6 +380,25 @@ fn formatted_readback(message: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn media_diagnostics_never_output_dynamic_url_components() {
+        assert_eq!(
+            media_location_class("https://private-workspace.slack.com/signin/secret?token=secret"),
+            ("workspace.slack.com", "signin")
+        );
+        assert_eq!(
+            media_location_class("https://secret.cloudfront.net/private?secret=secret"),
+            ("cloudfront.net", "other")
+        );
+        assert_eq!(
+            media_location_class("https://secret@evil.invalid/private?token=secret"),
+            ("unapproved", "other")
+        );
+        assert_eq!(
+            media_location_class("not-a-url"),
+            ("invalid-or-relative", "unclassified")
+        );
+    }
     #[test]
     fn readback_checks_semantics_after_slack_translation() {
         assert!(formatted_readback(
