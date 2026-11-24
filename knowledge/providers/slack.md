@@ -31,6 +31,14 @@ truncation; failures retain the open reference and unknown/partial acceptance.
 These operations start no worker, retry or cleanup task. The host owns authorization,
 cumulative limits, closure on every terminal path and reconciliation after a crash;
 closing then editing the same message permits guardrail retraction.
+Edits split Markdown into native block bounds while replacing one known message.
+Plain replacement explicitly clears old blocks. Only a definite Markdown refusal
+permits one full plain replacement, within Slack's 40,000-character limit; larger
+or multiple-message replacements fail without truncation. The host must choose a
+bounded retraction notice when its replacement cannot fit. Cards retain actions.
+Known-handle closure treats an already closed or removed message as settled, allowing
+host recovery after a remote close/local-checkpoint gap. Permission failures and
+ambiguous acceptance remain errors, with no automatic retry.
 Signed HTTP and host-authenticated Socket Mode envelopes share normalization. The
 host owns the socket and ACK policy; public HTTP cannot select the trusted path.
 Socket-only construction requires no HTTP signing secret and explicitly disables

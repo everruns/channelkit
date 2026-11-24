@@ -24,6 +24,22 @@ fn handle() -> MessageRef {
 }
 
 #[tokio::test]
+async fn recovered_known_handle_closure_accepts_already_closed_but_preserves_permissions() {
+    for (code, settled) in [
+        ("message_not_in_streaming_state", true),
+        ("message_not_found", true),
+        ("missing_scope", false),
+    ] {
+        let server = Server::start(vec![(200, json!({"ok":false,"error":code}))]).await;
+        assert_eq!(
+            adapter(&server).stop_stream(&handle()).await.is_ok(),
+            settled
+        );
+        assert_eq!(server.requests.lock().unwrap().len(), 1);
+    }
+}
+
+#[tokio::test]
 async fn host_can_checkpoint_resume_and_retract_the_same_stream() {
     let server = Server::start(vec![
         (200, json!({"ok":true,"ts":"1000.002"})),

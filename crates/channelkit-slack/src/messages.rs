@@ -158,6 +158,53 @@ impl SlackPostOptions {
 }
 
 impl Slack {
+    pub(super) async fn edit_content(&self, target: &MessageRef, content: Content) -> Result<()> {
+        self.check_scope(&target.conversation)?;
+        content.validate()?;
+        let mut payload = match &content {
+            Content::Markdown(text) => {
+                let mut parts = markdown_payloads(text)?;
+                if parts.len() != 1 {
+                    return Err(Error::Capacity("Slack replacement requires one message"));
+                }
+                parts.remove(0)
+            }
+            Content::Text(text) => {
+                if text.chars().count() > 40_000 {
+                    return Err(Error::InvalidInput("Slack replacement text bounds"));
+                }
+                // Retraction must remove previously rendered blocks explicitly.
+                json!({"text":text,"mrkdwn":false,"blocks":[]})
+            }
+            _ => render(&content)?,
+        };
+        if payload.get("blocks").is_none() {
+            payload["blocks"] = json!([]);
+        }
+        payload["channel"] = json!(target.conversation.channel);
+        payload["ts"] = json!(target.id);
+        payload["unfurl_links"] = json!(false);
+        payload["unfurl_media"] = json!(false);
+        match self.api_call("chat.update", payload.clone(), false).await {
+            Err(Error::Rejected { code }) if code == "invalid_blocks" => {
+                // A definite Markdown rejection permits one full, in-place plain
+                // replacement. Never truncate or discard a card's actions.
+                if let Content::Markdown(text) = &content
+                    && text.chars().count() <= 40_000
+                {
+                    payload["text"] = json!(text);
+                    payload["blocks"] = json!([]);
+                    payload["mrkdwn"] = json!(false);
+                    self.api_call("chat.update", payload, false).await?;
+                    Ok(())
+                } else {
+                    Err(Error::Rejected { code })
+                }
+            }
+            result => result.map(|_| ()),
+        }
+    }
+
     /// Post with host-owned correlation metadata, preserving every split-message receipt.
     pub async fn post_with_options(
         &self,

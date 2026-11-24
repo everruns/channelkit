@@ -72,13 +72,26 @@ impl Slack {
     /// host-owned reference intact; an ambiguous stop is `DeliveryUnknown`.
     pub async fn stop_stream(&self, stream: &MessageRef) -> Result<()> {
         self.check_stream_reference(stream)?;
-        self.api_call(
-            "chat.stopStream",
-            json!({"channel":stream.conversation.channel,"ts":stream.id}),
-            true,
-        )
-        .await?;
-        Ok(())
+        match self
+            .api_call(
+                "chat.stopStream",
+                json!({"channel":stream.conversation.channel,"ts":stream.id}),
+                true,
+            )
+            .await
+        {
+            // A host may recover after Slack closed the known stream but before
+            // its local checkpoint committed. Already closed/removed is settled.
+            Err(Error::Rejected { code })
+                if matches!(
+                    code.as_str(),
+                    "message_not_in_streaming_state" | "message_not_found"
+                ) =>
+            {
+                Ok(())
+            }
+            result => result.map(|_| ()),
+        }
     }
 
     fn check_stream_target(&self, target: &ConversationKey) -> Result<()> {

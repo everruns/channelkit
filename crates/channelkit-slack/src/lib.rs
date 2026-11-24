@@ -809,12 +809,7 @@ impl Adapter for Slack {
         }
     }
     async fn edit(&self, target: &MessageRef, content: Content) -> Result<()> {
-        self.check_scope(&target.conversation)?;
-        let mut payload = render(&content)?;
-        payload["channel"] = json!(target.conversation.channel);
-        payload["ts"] = json!(target.id);
-        self.api_call("chat.update", payload, false).await?;
-        Ok(())
+        self.edit_content(target, content).await
     }
     async fn delete(&self, target: &MessageRef) -> Result<()> {
         self.check_scope(&target.conversation)?;

@@ -53,6 +53,13 @@ HTTPS, port, userinfo and the same two approved Slack file hosts before every ho
 Credentials never reach an unapproved origin. The shared transport still follows no
 implicit redirects; response URLs and unrelated provider calls gain no redirect mode.
 Text and Markdown differ explicitly. Cards map to Block Kit with notification fallback.
+Edits replace one known message. Markdown uses bounded native blocks; plain text
+explicitly removes prior blocks. A definite `invalid_blocks` refusal permits one
+full in-place plain replacement up to 40,000 characters, never a truncated fallback
+or an extra post. Unrepresentable replacements return an error; a host retracting
+unsafe output must choose a bounded replacement notice. Card actions are preserved.
+Stopping a known stream that Slack reports already closed or removed is successful
+cleanup. Permission and unknown-acceptance failures remain errors; no retry is started.
 History requires matching channel-history scopes; commercially distributed non-Marketplace
 apps can have tighter history rate limits. Pages/cursors are returned to the caller.
 

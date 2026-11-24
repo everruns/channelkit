@@ -232,6 +232,10 @@ async fn live_slack(reactions: bool) -> Result<()> {
         let matches=result["messages"].as_array().into_iter().flatten().filter(|m|m["ts"]==reference.id).collect::<Vec<_>>();
         if matches.is_empty(){println!("Live Slack readback: no matching test message; result count {}",result["messages"].as_array().map_or(0,Vec::len));return Err(Error::InvalidResponse);}
         if !formatted_readback(matches[0]) { return Err(Error::InvalidResponse); }
+        let replacement = "Channelkit plain replacement fixture";
+        live_slack_step("plain replacement", slack.edit(reference, Content::Text(replacement.into()))).await?;
+        let result = live_slack_step("plain replacement readback", slack.api_call("conversations.history", json!({"channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1}), false)).await?;
+        if !result["messages"].as_array().into_iter().flatten().any(|message| message["ts"] == reference.id && plain_replacement_readback(message, replacement)) { return Err(Error::InvalidResponse); }
         if reactions {
             live_slack_cards(&slack, &target).await?;
             let bytes = b"Synthetic Channelkit integration fixture\n";
@@ -353,6 +357,13 @@ async fn main() -> Result<()> {
     }
 }
 
+fn plain_replacement_readback(message: &Value, expected: &str) -> bool {
+    message["text"] == expected
+        && message
+            .get("blocks")
+            .is_none_or(|blocks| blocks.as_array().is_some_and(Vec::is_empty))
+}
+
 fn formatted_readback(message: &Value) -> bool {
     message["blocks"]
         .as_array()
@@ -405,6 +416,23 @@ mod tests {
     }
     #[test]
     fn readback_checks_semantics_after_slack_translation() {
+        assert!(plain_replacement_readback(&json!({"text":"safe"}), "safe"));
+        assert!(plain_replacement_readback(
+            &json!({"text":"safe","blocks":[]}),
+            "safe"
+        ));
+        assert!(!plain_replacement_readback(
+            &json!({"text":"safe","blocks":[{"text":"stale"}]}),
+            "safe"
+        ));
+        assert!(!plain_replacement_readback(
+            &json!({"text":"safe","blocks":null}),
+            "safe"
+        ));
+        assert!(!plain_replacement_readback(
+            &json!({"text":"stale"}),
+            "safe"
+        ));
         assert!(formatted_readback(
             &json!({"blocks":[{"type":"markdown","text":"**Channelkit live integration passed**"}]})
         ));

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Replace Slack Markdown in bounded blocks and explicitly clear old blocks during
+  plain edits. Definite Markdown refusal can fall back in place without truncating
+  text or dropping card actions. Qualify plain replacement through live readback.
+
 ## 0.1.0-alpha.2 — 2026-11-24
 
 Published Rust alpha; registry artifacts, versioned documentation and fresh
