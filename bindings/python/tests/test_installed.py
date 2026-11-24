@@ -8,6 +8,7 @@ import json
 import threading
 import time
 import unittest
+from urllib.parse import urlsplit, parse_qsl
 
 from channelkit import Slack, WhatsApp, ChannelkitError, card, text, markdown, split_text
 
@@ -20,9 +21,12 @@ class Installed(unittest.IsolatedAsyncioTestCase):
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args):
                 pass
+            def do_GET(self):
+                self.respond(dict(parse_qsl(urlsplit(self.path).query)))
             def do_POST(self):
-                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-                outer.requests.append((self.path, dict(self.headers), body))
+                self.respond(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+            def respond(self, body):
+                outer.requests.append((urlsplit(self.path).path, dict(self.headers), body, self.command))
                 status, value, headers = outer.responses.popleft()
                 payload = json.dumps(value).encode()
                 self.send_response(status)
@@ -93,8 +97,11 @@ class Installed(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await method(*args))
         self.response({'ok':True,'messages':[],'has_more':False})
         self.assertTrue((await self.slack.history(target, limit=5))['complete'])
+        self.assertEqual(self.requests[-1][0], '/conversations.replies')
+        self.assertEqual(self.requests[-1][3], 'GET')
         self.assertNotIn('cursor', self.requests[-1][2])
         self.assertEqual(self.requests[-1][2]['ts'], '1')
+        self.assertEqual(self.requests[-1][2]['limit'], '5')
         with self.assertRaises(ChannelkitError) as error:
             await self.slack.post(dict(target, installation='other'), 'no')
         self.assertEqual(error.exception.code, 'Scope')

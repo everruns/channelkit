@@ -35,7 +35,9 @@ test('installed native operations, unknown/partial acceptance, rate limits, and 
   const responses=[],requests=[];
   const server=http.createServer(async(req,res)=>{
     const chunks=[]; for await(const chunk of req) chunks.push(chunk);
-    requests.push({path:req.url,headers:req.headers,body:JSON.parse(Buffer.concat(chunks))});
+    const url=new URL(req.url,'http://fixture');
+    const body=req.method==='GET'?Object.fromEntries(url.searchParams):JSON.parse(Buffer.concat(chunks));
+    requests.push({path:url.pathname,method:req.method,headers:req.headers,body});
     const [status,value,headers={}] = responses.shift() || [500,{error:'unexpected request'}];
     res.writeHead(status,{'content-type':'application/json',...headers}); res.end(JSON.stringify(value));
   });
@@ -60,8 +62,11 @@ test('installed native operations, unknown/partial acceptance, rate limits, and 
   }
   responses.push([200,{ok:true,messages:[],has_more:false}]);
   assert.equal((await slack.history(target,{limit:5})).complete,true);
+  assert.equal(requests.at(-1).path,'/conversations.replies');
+  assert.equal(requests.at(-1).method,'GET');
   assert.ok(!Object.hasOwn(requests.at(-1).body,'cursor'));
   assert.equal(requests.at(-1).body.ts,'1');
+  assert.equal(requests.at(-1).body.limit,'5');
   await assert.rejects(slack.post({...target,installation:'other'},'no'),{code:'Scope'});
   const count=requests.length;
   for(const [status,value,code,headers] of [[500,{error:'synthetic-secret'},'DeliveryUnknown',{}],[429,{},'RateLimited',{'retry-after':'2'}],[200,{ok:false,error:'synthetic-secret'},'Rejected',{}]]) {
