@@ -2,7 +2,9 @@ use channelkit::{
     http::{Request, Response, Transport},
     *,
 };
-use channelkit_slack::{Slack, SlackButton, SlackCard, SlackMessageMetadata, SlackPostOptions};
+use channelkit_slack::{
+    Slack, SlackButton, SlackCard, SlackMessageMetadata, SlackPostOptions, SlackUploadOptions,
+};
 use channelkit_whatsapp::WhatsApp;
 use serde_json::{Value, json};
 use std::{
@@ -234,7 +236,7 @@ async fn live_slack(reactions: bool) -> Result<()> {
             live_slack_cards(&slack, &target).await?;
             let bytes = b"Synthetic Channelkit integration fixture\n";
             let filename=format!("channelkit-live-{}-{}.txt",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_|Error::InvalidInput("system clock"))?.as_nanos());
-            let file_id = live_slack_step("file upload",slack.upload(&target, &filename, bytes)).await?;
+            let file_id = live_slack_step("file upload",async { slack.upload_with_options(&target, &filename, bytes, &SlackUploadOptions { initial_comment: Some("Synthetic Channelkit file fixture".into()), ..Default::default() }).await.map(|file| file.id) }).await?;
             let media_result = live_slack_step("file download",new_upload_bytes(&slack,&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) })).await;
             let file_cleanup = live_slack_step("file cleanup",slack.api_call("files.delete", json!({"file": file_id}), false)).await;
             if media_result? != bytes { return Err(Error::InvalidResponse); }

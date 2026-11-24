@@ -7,15 +7,15 @@ Async Rust messaging for application-owned agents. Channelkit is a library with 
 service, database, migrations, or durable worker. Your application owns HTTP,
 authorization, agents, persistence, and recovery.
 
-Initial alpha release candidate. APIs may change; provider-origin inbound and
+Alpha release candidate. APIs may change; provider-origin inbound and
 delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-web = "=0.1.0-alpha.1"
+channelkit-web = "=0.1.0-alpha.2"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-web/0.1.0-alpha.1/channelkit_web/)
+[Versioned API and guide](https://docs.rs/channelkit-web/0.1.0-alpha.2/channelkit_web/)
 · [Packaged guide](docs/web.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

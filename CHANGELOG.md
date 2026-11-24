@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.2 — 2026-11-24
+
+Rust adoption candidate; publication is qualified separately from source checks.
+
+- Expose host-driven Slack start/append/stop streams and preserve ambiguous/partial
+  acceptance without spawning a worker or automatically repeating sends.
+- Support signed installation ingress before a bot token exists; outbound requests
+  remain disabled. Expose original-byte signature verification for host resolution.
+- Normalize signed HTTP and host-authenticated Socket Mode through one bounded,
+  workspace-scoped parser; retain typed files, unfurls and private interaction context.
+- Add correlation metadata, independent action values, private cards, expiring
+  response handles, current status/title methods and compatibility fallback.
+- Persist split receipts through an optional host observer before the next send.
+  Group large Markdown into bounded native messages; preserve full plain fallback.
+- Retain upload comments and file receipts. Validate media redirects against the
+  existing file hosts and report sanitized HTTP status without private URLs.
+
+This candidate does not complete Everruns integration or provider-origin gates.
+Python and npm publication remain separate from this Rust alpha release.
+
 - Omit absent Slack history cursor/thread arguments instead of sending JSON null,
   which Slack rejects. Exercise the public adapter history method in live CI.
 

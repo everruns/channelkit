@@ -199,3 +199,39 @@ References: [Slack request verification](https://docs.slack.dev/authentication/v
 [file metadata](https://docs.slack.dev/reference/methods/files.info/).
 
 Actor payload reference: [native stop event](https://docs.slack.dev/reference/events/agent_session_stopped/).
+
+### Host-owned split receipts and large Markdown
+
+`post_observed` calls a `ReceiptObserver` after each accepted part and before sending
+another. A host persists the scoped message reference in that callback. Callback
+failure stops further output and returns `PartialDelivery`, including the newly
+accepted reference. Neither the observer nor this adapter starts a recovery task.
+A host must reconcile interrupted/unknown operations rather than repeat all parts.
+
+`post_markdown` groups up to fifty 12,000-character blocks per Slack message,
+with a 3,000-character notification fallback and at most 600,000 source characters
+(2,400,000 UTF-8 bytes). Its optional observer has the same receipt contract. These
+explicit bounds do not increase the coordinator's ordinary output budget. Hosts
+still authorize/neutralize mentions and limit cumulative output. Unrepresentable
+fence headers become literal text before any write. After a definite `invalid_blocks`
+refusal, large Markdown falls back in bounded 40,000-character plain parts instead
+of letting Slack truncate it; metadata and accepted references survive that path.
+
+`upload_with_options` returns a `SlackUploadedFile` with its ID and optional permalink.
+`SlackUploadOptions` carries either a native initial comment or a Markdown-block
+comment, never both. Native comments are bounded to 40,000 characters and Markdown
+comments to 12,000; the host owns mention safety. Reservation, byte upload and
+completion are never automatically repeated. The full live API command exercises
+native comment acceptance and file-byte readback; Markdown comment rendering and
+provider-origin interactions still require consuming-host qualification.
+
+### Installation-time signed ingress
+
+`Slack::new_ingress(installation, team, signing_secret)` needs no bot token.
+It supports the same signed HTTP and trusted Socket Mode normalization; outbound
+capabilities are unsupported and outbound methods fail before I/O. After OAuth,
+construct a credentialed adapter with the same stable installation identity.
+`verify_signature` exposes the provider's original-byte/timestamp verification
+when a host must authenticate an installation challenge before resolving its team.
+Pass the host's trusted UTC clock, never a timestamp chosen by the requester.
+Neither operation acknowledges durable application acceptance.

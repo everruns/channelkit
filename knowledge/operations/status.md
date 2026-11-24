@@ -51,6 +51,16 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
+## Rust adoption candidate: November 24, 2026
+
+The next Rust candidate is `0.1.0-alpha.2`, with the same seven-package publication
+scope and Teams/X deferrals. It contains the host-driven Slack primitives, per-part
+receipt callbacks, grouped Markdown and upload options required by the consuming
+Everruns bridge. The candidate must pass exact-source quality, live API, packaging,
+public-doc and registry verification before it is a usable public dependency.
+No new registry publication or completed Everruns migration is claimed here.
+The separately staged npm guide release is unchanged.
+
 ## Initial alpha candidate: November 2, 2026
 
 The maintainer requested registry publication and deferred Teams. The selected

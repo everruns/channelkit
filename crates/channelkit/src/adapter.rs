@@ -4,6 +4,14 @@ use futures_util::stream::BoxStream;
 use tokio_util::sync::CancellationToken;
 
 pub type TextStream = BoxStream<'static, Result<String>>;
+
+/// A host may persist each accepted part before an adapter sends the next one.
+/// The library owns no storage or recovery task. A callback failure stops output.
+#[async_trait]
+pub trait ReceiptObserver: Send + Sync {
+    async fn confirmed(&self, reference: &MessageRef) -> Result<()>;
+}
+
 #[async_trait]
 pub trait Adapter: Send + Sync {
     fn provider(&self) -> Provider;

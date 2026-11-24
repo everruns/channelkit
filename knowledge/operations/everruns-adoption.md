@@ -44,6 +44,19 @@ The [ingress tests](../../crates/channelkit-slack/tests/ingress_context.rs) and
 these contracts through signed fixtures and actual loopback HTTP. Provider-native
 clicks, Socket Mode reconnects and an Everruns deployment remain consumer qualification.
 
+## Receipt and rendering integration
+
+The consuming host needs each accepted split part before another part is sent.
+`ReceiptObserver` and Slack's observed posting methods provide that checkpoint seam;
+a callback failure retains the just-accepted reference and prevents the next send.
+The library contains no output ledger or durable retry worker.
+
+Slack-native grouped Markdown preserves the adopter's larger, explicit reply budget
+without increasing ordinary coordinator output bounds. Native upload comments and
+file receipts are also explicit typed options. Hosts retain mention authorization,
+notification policy, encrypted private interaction credentials, and reconciliation.
+See the [Slack guide](../../crates/channelkit-slack/docs/slack.md).
+
 ## Remaining consumer migration work
 
 - Integrate the typed provider primitives while retaining consumer formatting,

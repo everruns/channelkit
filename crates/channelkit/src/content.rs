@@ -97,7 +97,16 @@ impl From<Card> for Content {
 }
 /// Split on Unicode scalar boundaries; never produce an oversized chunk.
 pub fn split_text(text: &str, max_chars: usize) -> Result<Vec<String>> {
-    if text.len() > MAX_OUTPUT_BYTES || max_chars == 0 {
+    split_text_bounded(text, max_chars, MAX_OUTPUT_BYTES)
+}
+
+/// An explicitly budgeted host operation; ordinary output keeps its smaller bound.
+pub fn split_text_bounded(text: &str, max_chars: usize, max_bytes: usize) -> Result<Vec<String>> {
+    if max_bytes > 4 * 1024 * 1024
+        || text.len() > max_bytes
+        || max_chars == 0
+        || (max_bytes > MAX_OUTPUT_BYTES && max_chars < 512)
+    {
         return Err(Error::InvalidInput("split bounds"));
     }
     let mut result = Vec::new();
@@ -134,7 +143,16 @@ macro_rules! channels {
 /// Split long Markdown at line/Unicode boundaries, closing and reopening fenced code.
 /// Inline formatting remains provider-owned. Fence headers are limited to 128 bytes.
 pub fn split_markdown(text: &str, max_chars: usize) -> Result<Vec<String>> {
-    if text.len() > MAX_OUTPUT_BYTES || max_chars < 512 {
+    split_markdown_bounded(text, max_chars, MAX_OUTPUT_BYTES)
+}
+
+/// Bounded host-owned large replies, without raising coordinator/output defaults.
+pub fn split_markdown_bounded(
+    text: &str,
+    max_chars: usize,
+    max_bytes: usize,
+) -> Result<Vec<String>> {
+    if max_bytes > 4 * 1024 * 1024 || text.len() > max_bytes || max_chars < 512 {
         return Err(Error::InvalidInput("markdown split bounds"));
     }
     if text.chars().count() <= max_chars {

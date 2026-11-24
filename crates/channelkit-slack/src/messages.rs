@@ -1,12 +1,41 @@
 //! Slack-native message options. Approval authorization and persistence stay in the host.
 use super::{Slack, render};
 use channelkit::{
-    Adapter, Content, ConversationKey, DeliveryStatus, Error, MessageRef, Receipt, Result,
-    split_markdown, split_text,
+    Adapter, Content, ConversationKey, DeliveryStatus, Error, MessageRef, Receipt, ReceiptObserver,
+    Result, split_markdown, split_markdown_bounded, split_text, split_text_bounded,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
+
+/// Slack permits fifty 12,000-character Markdown blocks in one message.
+pub const MAX_MARKDOWN_CHARS: usize = 600_000;
+const MAX_MARKDOWN_BYTES: usize = MAX_MARKDOWN_CHARS * 4;
+
+/// Render large Markdown as bounded groups with a notification fallback.
+/// The host authorizes mentions and chooses its cumulative output budget.
+pub fn markdown_payloads(text: &str) -> Result<Vec<Value>> {
+    if text.is_empty()
+        || text.len() > MAX_MARKDOWN_BYTES
+        || text.chars().count() > MAX_MARKDOWN_CHARS
+    {
+        return Err(Error::InvalidInput("Slack Markdown bounds"));
+    }
+    let fallback = text.chars().take(3000).collect::<String>();
+    let parts = match split_markdown_bounded(text, 12000, MAX_MARKDOWN_BYTES) {
+        Ok(parts) => parts,
+        // Unrepresentable fence headers can safely be sent as literal text before
+        // any provider write. This preserves content and the splitter's work bounds.
+        Err(Error::InvalidInput("markdown fence bounds")) => {
+            return Ok(split_text_bounded(text, 40000, MAX_MARKDOWN_BYTES)?
+                .into_iter()
+                .map(|text| json!({"text":text,"mrkdwn":false}))
+                .collect());
+        }
+        Err(error) => return Err(error),
+    };
+    Ok(parts.chunks(50).map(|parts| json!({"text":fallback,"blocks":parts.iter().map(|part| json!({"type":"markdown","text":part})).collect::<Vec<_>>()})).collect())
+}
 
 #[derive(Clone, Debug, Default)]
 pub struct SlackPostOptions {
@@ -161,7 +190,47 @@ impl Slack {
             }
         };
         let payloads = contents.iter().map(render).collect::<Result<Vec<_>>>()?;
-        self.post_payloads(target, payloads, options).await
+        self.post_payloads(target, payloads, options, None).await
+    }
+
+    /// Preserve each accepted part through a host callback, with no implicit retry.
+    pub async fn post_observed(
+        &self,
+        target: &ConversationKey,
+        content: Content,
+        options: &SlackPostOptions,
+        observer: &dyn ReceiptObserver,
+    ) -> Result<Receipt> {
+        self.check_scope(target)?;
+        options.validate()?;
+        content.validate()?;
+        let payloads = match &content {
+            Content::Markdown(text) => split_markdown(text, 12000)?
+                .into_iter()
+                .map(|part| render(&Content::Markdown(part)))
+                .collect::<Result<Vec<_>>>()?,
+            Content::Text(text) => split_text(text, 4000)?
+                .into_iter()
+                .map(|part| render(&Content::Text(part)))
+                .collect::<Result<Vec<_>>>()?,
+            _ => vec![render(&content)?],
+        };
+        self.post_payloads(target, payloads, options, Some(observer))
+            .await
+    }
+
+    /// Slack-native grouped Markdown; bounded independently of coordinator output.
+    pub async fn post_markdown(
+        &self,
+        target: &ConversationKey,
+        text: &str,
+        options: &SlackPostOptions,
+        observer: Option<&dyn ReceiptObserver>,
+    ) -> Result<Receipt> {
+        self.check_scope(target)?;
+        options.validate()?;
+        self.post_payloads(target, markdown_payloads(text)?, options, observer)
+            .await
     }
 
     pub async fn post_card(
@@ -172,7 +241,7 @@ impl Slack {
     ) -> Result<Receipt> {
         self.check_scope(target)?;
         options.validate()?;
-        self.post_payloads(target, vec![card.render()?], options)
+        self.post_payloads(target, vec![card.render()?], options, None)
             .await
     }
 
@@ -181,9 +250,14 @@ impl Slack {
         target: &ConversationKey,
         payloads: Vec<Value>,
         options: &SlackPostOptions,
+        observer: Option<&dyn ReceiptObserver>,
     ) -> Result<Receipt> {
         let mut messages = vec![];
-        for mut payload in payloads {
+        let mut pending = payloads
+            .into_iter()
+            .map(|payload| (payload, true))
+            .collect::<VecDeque<_>>();
+        while let Some((mut payload, allow_fallback)) = pending.pop_front() {
             set_destination(&mut payload, target);
             if let Some(metadata) = &options.metadata {
                 payload["metadata"] = json!(metadata);
@@ -192,11 +266,14 @@ impl Slack {
                 .api_call("chat.postMessage", payload.clone(), true)
                 .await
             {
-                Err(Error::Rejected { code }) if code == "invalid_blocks" => {
+                Err(Error::Rejected { code }) if code == "invalid_blocks" && allow_fallback => {
                     // A definite formatting refusal permits one plain-text alternative.
                     // Cards must never lose actions, and unknown acceptance never falls back.
-                    if let Some(fallback) = markdown_fallback(payload) {
-                        self.api_call("chat.postMessage", fallback, true).await
+                    if let Some(fallbacks) = markdown_fallback(payload) {
+                        for fallback in fallbacks.into_iter().rev() {
+                            pending.push_front((fallback, false));
+                        }
+                        continue;
                     } else {
                         Err(Error::Rejected { code })
                     }
@@ -224,6 +301,16 @@ impl Slack {
                 conversation: target.clone(),
                 id,
             });
+            if let Some(observer) = observer
+                && let Err(source) = observer
+                    .confirmed(messages.last().ok_or(Error::InvalidResponse)?)
+                    .await
+            {
+                return Err(Error::PartialDelivery {
+                    confirmed: messages,
+                    source: Box::new(source),
+                });
+            }
         }
         Ok(Receipt {
             messages,
@@ -274,6 +361,7 @@ impl Slack {
         response: &SlackResponseUrl,
         card: &SlackCard,
     ) -> Result<()> {
+        self.token()?;
         if response.installation != self.installation || response.team != self.team {
             return Err(Error::Scope);
         }
@@ -340,7 +428,7 @@ fn set_destination(payload: &mut Value, target: &ConversationKey) {
     payload["unfurl_media"] = json!(false);
 }
 
-fn markdown_fallback(mut payload: Value) -> Option<Value> {
+fn markdown_fallback(mut payload: Value) -> Option<Vec<Value>> {
     let blocks = payload["blocks"].as_array()?;
     if blocks.is_empty() || !blocks.iter().all(|block| block["type"] == "markdown") {
         return None;
@@ -351,9 +439,18 @@ fn markdown_fallback(mut payload: Value) -> Option<Value> {
         .collect::<Option<Vec<_>>>()?
         .join("\n");
     payload.as_object_mut()?.remove("blocks");
-    payload["text"] = json!(text);
     payload["mrkdwn"] = json!(false);
-    Some(payload)
+    Some(
+        split_text_bounded(&text, 40000, 4 * 1024 * 1024)
+            .ok()?
+            .into_iter()
+            .map(|text| {
+                let mut part = payload.clone();
+                part["text"] = json!(text);
+                part
+            })
+            .collect(),
+    )
 }
 
 fn validate_response_url(value: &str, team: &str) -> Result<()> {

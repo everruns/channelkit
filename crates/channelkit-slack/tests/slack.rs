@@ -1078,3 +1078,126 @@ async fn history_omits_absent_arguments_and_preserves_explicit_thread_and_cursor
         json!({"channel":"C1","limit":10,"cursor":"page-2","ts":"1000.001"})
     );
 }
+
+#[tokio::test]
+async fn upload_options_preserve_native_or_markdown_comments_and_return_the_file_receipt() {
+    use channelkit_slack::SlackUploadOptions;
+    for markdown in [false, true] {
+        let transport = queue(vec![
+            Ok((
+                200,
+                json!({"ok":true,"file_id":"F1","upload_url":"https://files.slack.com/upload"}),
+            )),
+            Ok((200, json!({}))),
+            Ok((
+                200,
+                json!({"ok":true,"files":[{"id":"F1","permalink":"https://workspace.slack.com/files/F1"}]}),
+            )),
+        ]);
+        let options = if markdown {
+            SlackUploadOptions {
+                markdown_comment: Some("**Synthetic comment**".into()),
+                ..Default::default()
+            }
+        } else {
+            SlackUploadOptions {
+                initial_comment: Some("Synthetic comment".into()),
+                ..Default::default()
+            }
+        };
+        let file = adapter()
+            .transport(transport.clone())
+            .upload_with_options(&key(), "notes.txt", b"synthetic", &options)
+            .await
+            .unwrap();
+        assert_eq!(file.id, "F1");
+        assert_eq!(
+            file.permalink.as_deref(),
+            Some("https://workspace.slack.com/files/F1")
+        );
+        let requests = transport.requests.lock().unwrap();
+        assert_eq!(requests.len(), 3);
+        let completion: Value = serde_json::from_slice(&requests[2].body).unwrap();
+        if markdown {
+            assert_eq!(
+                completion["blocks"],
+                json!([{"type":"markdown","text":"**Synthetic comment**"}])
+            );
+            assert!(completion.get("initial_comment").is_none());
+        } else {
+            assert_eq!(completion["initial_comment"], "Synthetic comment");
+            assert!(completion.get("blocks").is_none());
+        }
+    }
+    let transport = queue(vec![]);
+    let slack = adapter().transport(transport.clone());
+    for options in [
+        SlackUploadOptions {
+            initial_comment: Some("one".into()),
+            markdown_comment: Some("two".into()),
+        },
+        SlackUploadOptions {
+            markdown_comment: Some("x".repeat(12001)),
+            ..Default::default()
+        },
+        SlackUploadOptions {
+            initial_comment: Some("x".repeat(40001)),
+            ..Default::default()
+        },
+    ] {
+        assert!(
+            slack
+                .upload_with_options(&key(), "notes.txt", b"synthetic", &options)
+                .await
+                .is_err()
+        );
+    }
+    assert!(transport.requests.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn ingress_only_verifies_before_oauth_and_cannot_transmit_a_placeholder_token() {
+    let transport = queue(vec![]);
+    let slack = Slack::new_ingress("install", "T1", "synthetic-secret")
+        .unwrap()
+        .clock(Arc::new(FixedClock))
+        .transport(transport.clone());
+    let signed = request(json!({"type":"url_verification","challenge":"test-challenge"}));
+    channelkit_slack::verify_signature("synthetic-secret", &signed, 1000).unwrap();
+    assert_eq!(
+        slack.receive(&signed).unwrap().response.body,
+        json!({"challenge":"test-challenge"}).to_string().as_bytes()
+    );
+    assert!(matches!(
+        slack.capabilities().streaming,
+        Support::Unsupported
+    ));
+    assert!(matches!(
+        slack.api_call("auth.test", json!({}), false).await,
+        Err(Error::Unsupported(_))
+    ));
+    assert!(matches!(
+        slack.post(&key(), Content::Text("synthetic".into())).await,
+        Err(Error::Unsupported(_))
+    ));
+    assert!(matches!(
+        slack.upload(&key(), "notes.txt", b"synthetic").await,
+        Err(Error::Unsupported(_))
+    ));
+    assert!(
+        slack
+            .receive(&event(
+                json!({"type":"message","channel":"C1","user":"U1","ts":"1.0","text":"hello"})
+            ))
+            .is_ok()
+    );
+    let wrong = request(
+        json!({"type":"event_callback","team_id":"T2","event_id":"E1","event":{"type":"message","channel":"C1","user":"U1","ts":"1.0","text":"hello"}}),
+    );
+    assert!(matches!(slack.receive(&wrong), Err(Error::Scope)));
+    assert!(channelkit_slack::verify_signature("", &signed, 1000).is_err());
+    assert!(channelkit_slack::verify_signature("wrong-secret", &signed, 1000).is_err());
+    assert!(channelkit_slack::verify_signature("synthetic-secret", &signed, 1301).is_err());
+    assert!(Slack::new_ingress("install", "T1", "").is_err());
+    assert!(transport.requests.lock().unwrap().is_empty());
+}

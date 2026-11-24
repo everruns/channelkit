@@ -12,7 +12,7 @@ title: Messaging trust boundaries
 | TM-LOOP-001 | Self-response loops | Bot filtering and semantic message deduplication. |
 | TM-MEDIA-001 | Credential-bearing arbitrary fetch | Lazy handles, approved origins, no implicit redirects, bounded streaming HTTP; Slack media follows at most three redirects revalidated against its unchanged file-host allowlist; private interaction responses pin the Slack hooks origin and never carry bot Authorization. |
 | TM-OUTPUT-001 | Unbounded retained data/work | State/history/output/dispatch bounds and capacity failure cases. |
-| TM-SEND-001 | Duplicate ambiguous sends | Typed unknown/partial results; no implicit side-effect retries. |
+| TM-SEND-001 | Duplicate ambiguous sends | Typed unknown/partial results; no implicit side-effect retries; observed Slack posts stop on a failed host receipt checkpoint before another split part. |
 | TM-ACTION-001 | Reaction or button treated as permission | Separate event routes; control actor retention; feedback requires a host-correlated reply; application-owned pending-action authorization. |
 | TM-SECRET-001 | Token disclosure | No credential Debug implementation; sanitized API failures; secrets absent in git. |
 

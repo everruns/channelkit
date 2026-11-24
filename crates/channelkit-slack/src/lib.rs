@@ -12,11 +12,14 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod media;
+pub use media::{SlackUploadOptions, SlackUploadedFile};
 mod streaming;
 pub use streaming::StreamRecipient;
 mod messages;
 pub use messages::{
-    SlackButton, SlackCard, SlackMessageMetadata, SlackPostOptions, SlackResponseUrl,
+    MAX_MARKDOWN_CHARS, SlackButton, SlackCard, SlackMessageMetadata, SlackPostOptions,
+    SlackResponseUrl, markdown_payloads,
 };
 mod ingress;
 pub use ingress::{
@@ -41,7 +44,7 @@ impl Clock for SystemClock {
 pub struct Slack {
     installation: String,
     team: String,
-    token: String,
+    token: Option<String>,
     secret: Option<String>,
     api: String,
     transport: SharedTransport,
@@ -58,7 +61,7 @@ impl Slack {
         Self::configured(
             installation.into(),
             team.into(),
-            token.into(),
+            Some(token.into()),
             Some(signing_secret.into()),
         )
     }
@@ -69,12 +72,33 @@ impl Slack {
         team: impl Into<String>,
         token: impl Into<String>,
     ) -> Result<Self> {
-        Self::configured(installation.into(), team.into(), token.into(), None)
+        Self::configured(installation.into(), team.into(), Some(token.into()), None)
     }
+    /// Signed ingress before OAuth has supplied a bot token. Outbound methods
+    /// fail before I/O; no dummy credential is constructed or transmitted.
+    pub fn new_ingress(
+        installation: impl Into<String>,
+        team: impl Into<String>,
+        signing_secret: impl Into<String>,
+    ) -> Result<Self> {
+        Self::configured(
+            installation.into(),
+            team.into(),
+            None,
+            Some(signing_secret.into()),
+        )
+    }
+
+    fn token(&self) -> Result<&str> {
+        self.token
+            .as_deref()
+            .ok_or(Error::Unsupported("Slack outbound credentials"))
+    }
+
     fn configured(
         installation: String,
         team: String,
-        token: String,
+        token: Option<String>,
         secret: Option<String>,
     ) -> Result<Self> {
         let adapter = Self {
@@ -90,9 +114,13 @@ impl Slack {
         if adapter.installation.len() > 256 || adapter.team.len() > 256 {
             return Err(Error::InvalidInput("Slack installation or team identifier"));
         }
-        if [&adapter.installation, &adapter.team, &adapter.token]
+        if [&adapter.installation, &adapter.team]
             .iter()
             .any(|v| v.is_empty() || v.len() > 4096)
+            || adapter
+                .token
+                .as_ref()
+                .is_some_and(|token| token.is_empty() || token.len() > 4096)
             || adapter
                 .secret
                 .as_ref()
@@ -133,31 +161,7 @@ impl Slack {
             .secret
             .as_deref()
             .ok_or(Error::Unsupported("Slack signed HTTP ingress"))?;
-        request.validate()?;
-        if request.method != "POST" {
-            return Err(Error::InvalidInput("Slack webhook method"));
-        }
-        let timestamp = request
-            .header_value("x-slack-request-timestamp")
-            .ok_or(Error::Authentication)?;
-        let sent = timestamp
-            .parse::<u64>()
-            .map_err(|_| Error::Authentication)?;
-        if self.clock.now().abs_diff(sent) > 300 {
-            return Err(Error::Authentication);
-        }
-        let signature = request
-            .header_value("x-slack-signature")
-            .and_then(|v| v.strip_prefix("v0="))
-            .filter(|v| v.len() == 64)
-            .ok_or(Error::Authentication)?;
-        let signature = hex::decode(signature).map_err(|_| Error::Authentication)?;
-        let mut mac =
-            Hmac::<Sha256>::new_from_slice(secret.as_bytes()).map_err(|_| Error::Authentication)?;
-        mac.update(format!("v0:{timestamp}:").as_bytes());
-        mac.update(&request.body);
-        mac.verify_slice(&signature)
-            .map_err(|_| Error::Authentication)
+        verify_signature(secret, request, self.clock.now())
     }
     fn key(&self, channel: &str, thread: Option<String>) -> Result<ConversationKey> {
         ConversationKey::new(Provider::Slack, &self.installation, channel, thread)
@@ -431,7 +435,7 @@ impl Slack {
             return Err(Error::InvalidInput("Slack API method"));
         }
         self.execute_api_request(
-            Request::json(format!("{}/{method}", self.api), &self.token, &payload),
+            Request::json(format!("{}/{method}", self.api), self.token()?, &payload),
             side_effect,
         )
         .await
@@ -617,63 +621,6 @@ impl Slack {
         Ok(())
     }
     /// Modern external upload. The upload URL is provider-origin validated before use.
-    pub async fn upload(
-        &self,
-        target: &ConversationKey,
-        filename: &str,
-        bytes: &[u8],
-    ) -> Result<String> {
-        self.check_scope(target)?;
-        if bytes.is_empty()
-            || bytes.len() > 20 * 1024 * 1024
-            || filename.is_empty()
-            || filename.len() > 255
-        {
-            return Err(Error::InvalidInput("upload bounds"));
-        }
-        // Slack's live upload endpoint rejects JSON parameters despite advertising JSON support.
-        let mut request = Request::json(
-            format!("{}/files.getUploadURLExternal", self.api),
-            &self.token,
-            &Value::Null,
-        );
-        request.headers.insert(
-            "content-type".into(),
-            "application/x-www-form-urlencoded".into(),
-        );
-        request.body = url::form_urlencoded::Serializer::new(String::new())
-            .append_pair("filename", filename)
-            .append_pair("length", &bytes.len().to_string())
-            .finish()
-            .into_bytes();
-        let result = self.execute_api_request(request, false).await?;
-        let id = required(&result, "file_id")?.to_owned();
-        let url = required(&result, "upload_url")?;
-        validate_slack_media_url(url)?;
-        let response = self
-            .transport
-            .execute(Request {
-                method: "POST".into(),
-                url: url.into(),
-                headers: std::collections::BTreeMap::new(),
-                body: bytes.to_vec(),
-                max_response_bytes: 64 * 1024,
-            })
-            .await?;
-        if response.status / 100 != 2 {
-            return Err(Error::Rejected {
-                code: "file_upload_failed".into(),
-            });
-        }
-        let mut completion =
-            json!({"files":[{"id":id,"title":filename}],"channel_id":target.channel});
-        if let Some(thread) = &target.thread {
-            completion["thread_ts"] = json!(thread);
-        }
-        self.api_call("files.completeUploadExternal", completion, true)
-            .await?;
-        Ok(id)
-    }
     pub async fn download(&self, attachment: &Attachment, max_bytes: usize) -> Result<Vec<u8>> {
         if max_bytes == 0 || max_bytes > 20 * 1024 * 1024 {
             return Err(Error::InvalidInput("download limit"));
@@ -688,7 +635,7 @@ impl Slack {
                     url: format!("{}/files.info?{query}", self.api),
                     headers: std::collections::BTreeMap::from([(
                         "authorization".into(),
-                        format!("Bearer {}", self.token),
+                        format!("Bearer {}", self.token()?),
                     )]),
                     body: vec![],
                     max_response_bytes: 1024 * 1024,
@@ -713,7 +660,7 @@ impl Slack {
                     url: url.to_string(),
                     headers: std::collections::BTreeMap::from([(
                         "authorization".into(),
-                        format!("Bearer {}", self.token),
+                        format!("Bearer {}", self.token()?),
                     )]),
                     body: vec![],
                     max_response_bytes: max_bytes,
@@ -806,6 +753,17 @@ impl Adapter for Slack {
         &self.installation
     }
     fn capabilities(&self) -> Capabilities {
+        if self.token.is_none() {
+            return Capabilities {
+                reactions: Support::Unsupported,
+                edit: Support::Unsupported,
+                delete: Support::Unsupported,
+                history: Support::Unsupported,
+                streaming: Support::Unsupported,
+                typing: Support::Unsupported,
+                media: Support::Unsupported,
+            };
+        }
         Capabilities {
             reactions: Support::Native,
             edit: Support::Native,
@@ -1051,3 +1009,36 @@ impl Slack {
 
 #[doc = include_str!("../docs/slack.md")]
 pub mod guide {}
+
+/// Verify original HTTP bytes with a host-supplied trusted UTC timestamp.
+/// This does not acknowledge host acceptance or authorize provider operations.
+pub fn verify_signature(secret: &str, request: &WebhookRequest, now: u64) -> Result<()> {
+    if secret.is_empty() || secret.len() > 4096 {
+        return Err(Error::InvalidInput("Slack signing secret"));
+    }
+    request.validate()?;
+    if request.method != "POST" {
+        return Err(Error::InvalidInput("Slack webhook method"));
+    }
+    let timestamp = request
+        .header_value("x-slack-request-timestamp")
+        .ok_or(Error::Authentication)?;
+    let sent = timestamp
+        .parse::<u64>()
+        .map_err(|_| Error::Authentication)?;
+    if now.abs_diff(sent) > 300 {
+        return Err(Error::Authentication);
+    }
+    let signature = request
+        .header_value("x-slack-signature")
+        .and_then(|v| v.strip_prefix("v0="))
+        .filter(|v| v.len() == 64)
+        .ok_or(Error::Authentication)?;
+    let signature = hex::decode(signature).map_err(|_| Error::Authentication)?;
+    let mut mac =
+        Hmac::<Sha256>::new_from_slice(secret.as_bytes()).map_err(|_| Error::Authentication)?;
+    mac.update(format!("v0:{timestamp}:").as_bytes());
+    mac.update(&request.body);
+    mac.verify_slice(&signature)
+        .map_err(|_| Error::Authentication)
+}

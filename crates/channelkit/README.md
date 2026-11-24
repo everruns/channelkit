@@ -7,15 +7,15 @@ Async Rust messaging for application-owned agents. Channelkit is a library with 
 service, database, migrations, or durable worker. Your application owns HTTP,
 authorization, agents, persistence, and recovery.
 
-Initial alpha release candidate. APIs may change; provider-origin inbound and
+Alpha release candidate. APIs may change; provider-origin inbound and
 delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit = "=0.1.0-alpha.1"
+channelkit = "=0.1.0-alpha.2"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit/0.1.0-alpha.1/channelkit/)
+[Versioned API and guide](https://docs.rs/channelkit/0.1.0-alpha.2/channelkit/)
 · [Packaged guide](docs/getting-started.md)
 
 The core coordinates adapters with `Channels::builder()`, thread subscriptions,
@@ -23,7 +23,7 @@ message/reaction/action handlers, typed application data, and optional host stat
 Provider crates: `channelkit-slack`, `channelkit-whatsapp`, `channelkit-discord`,
 `channelkit-github`, `channelkit-linear`, and `channelkit-web`.
 
-[Agent integration skill](https://docs.rs/crate/channelkit/0.1.0-alpha.1/source/skills/channelkit/SKILL.md)
+[Agent integration skill](https://docs.rs/crate/channelkit/0.1.0-alpha.2/source/skills/channelkit/SKILL.md)
 is included in the package with its references; no maintainer checkout is required.
 
 ## Sources of inspiration

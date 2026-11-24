@@ -35,6 +35,9 @@ Signed HTTP and host-authenticated Socket Mode envelopes share normalization. Th
 host owns the socket and ACK policy; public HTTP cannot select the trusted path.
 Socket-only construction requires no HTTP signing secret and explicitly disables
 both HTTP entry points; the host still owns the authenticated connection.
+Ingress-only construction needs a signing secret and no bot token, for pre-OAuth
+verification; outbound capabilities and requests stay disabled. The same public
+signature primitive supports authenticating a challenge before host team resolution.
 Typed context preserves files, legacy unfurls, surface/subtype and ephemeral source
 references without retaining private download URLs. Semantic message IDs include the
 channel while folding mention/message duplicates.
@@ -48,6 +51,11 @@ Markdown can fall back once after definite `invalid_blocks` refusal, preserving 
 text and metadata; native cards never silently drop their buttons.
 Download HTTP statuses are preserved as sanitized rejection codes. A transient live
 failure was followed by a passing dedicated suite; no unproved cause is asserted.
+Observed posting invokes the host for every accepted split part before another is
+sent. Observer failures preserve the latest receipt and halt output. Grouped native
+Markdown has a separate explicit 600,000-character budget, bounded notifications,
+and a full-text plain fallback after definite refusal; coordinator defaults stay
+unchanged. Upload options retain native/Markdown comments and an optional permalink.
 OAuth provisioning, socket supervision, and stream rotation stay outside this increment.
 
 See [verification status](../operations/status.md) and [threat model](../security/threat-model.md).
