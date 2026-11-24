@@ -42,7 +42,11 @@ test('installed native operations, unknown/partial acceptance, rate limits, and 
     res.writeHead(status,{'content-type':'application/json',...headers}); res.end(JSON.stringify(value));
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  t.after(()=>new Promise(resolve=>{
+    // Native clients may retain idle keep-alive sockets until finalization.
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
   const apiOrigin=`http://127.0.0.1:${server.address().port}`;
   const slack=new Slack({installation:'test',teamId:'T1',token:'synthetic-token',signingSecret:'synthetic-secret',apiOrigin});
   const target=slack.conversation('C1','1');
