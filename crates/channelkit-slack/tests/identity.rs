@@ -77,3 +77,83 @@ async fn provider_error_cannot_echo_the_presented_credential() {
     assert!(!error.to_string().contains("privatecredential"));
     assert!(matches!(error, Error::Rejected { code } if code == "provider_error"));
 }
+
+#[tokio::test]
+async fn native_user_and_bot_reads_put_parameters_in_get_queries() {
+    let server = Server::start(vec![
+        (
+            200,
+            json!({"ok":true,"user":{"id":"U1&other=2","profile":{"display_name":"Fixture"}}}),
+        ),
+        (200, json!({"ok":true,"bot":{"id":"B1"}})),
+    ])
+    .await;
+    let slack =
+        channelkit_slack::Slack::new("install", "T1", "synthetic-token", "synthetic-secret")
+            .unwrap()
+            .api_origin(&server.origin)
+            .unwrap();
+    assert_eq!(
+        slack
+            .lookup_user("U1&other=2")
+            .await
+            .unwrap()
+            .display_name
+            .as_deref(),
+        Some("Fixture")
+    );
+    slack
+        .api_call(
+            "bots.info",
+            json!({"bot":"B1","include_locale":true}),
+            false,
+        )
+        .await
+        .unwrap();
+    let requests = server.requests.lock().unwrap();
+    assert!(requests[0].headers.starts_with("GET "));
+    assert_eq!(requests[0].path, "/users.info?user=U1%26other%3D2");
+    assert!(requests[0].body.is_empty());
+    assert!(requests[1].headers.starts_with("GET "));
+    let query = url::Url::parse(&format!("http://fixture{}", requests[1].path)).unwrap();
+    let parameters = query
+        .query_pairs()
+        .collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(parameters["bot"], "B1");
+    assert_eq!(parameters["include_locale"], "true");
+    assert!(requests[1].body.is_empty());
+}
+
+#[tokio::test]
+async fn lookup_queries_bound_and_omit_parameters_before_io() {
+    let server = Server::start(vec![(200, json!({"ok":true}))]).await;
+    let slack =
+        channelkit_slack::Slack::new("install", "T1", "synthetic-token", "synthetic-secret")
+            .unwrap()
+            .api_origin(&server.origin)
+            .unwrap();
+    for payload in [
+        json!(null),
+        json!({"user":[]}),
+        json!({"user":{}}),
+        json!({"user":"x".repeat(8193)}),
+        serde_json::Value::Object((0..17).map(|i| (format!("field{i}"), json!(i))).collect()),
+    ] {
+        assert!(matches!(
+            slack.api_call("users.info", payload, false).await,
+            Err(Error::InvalidInput(_))
+        ));
+    }
+    assert!(server.requests.lock().unwrap().is_empty());
+    slack
+        .api_call(
+            "bots.info",
+            json!({"bot":"B1","unused":null,"limit":1}),
+            false,
+        )
+        .await
+        .unwrap();
+    let requests = server.requests.lock().unwrap();
+    assert!(requests[0].path.contains("limit=1"));
+    assert!(!requests[0].path.contains("unused"));
+}

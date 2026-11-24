@@ -24,6 +24,11 @@ optional thread timestamp rather than sending null. File metadata uses GET with 
 encoded file ID. Live testing caught JSON upload-parameter rejection, null-thread
 completion rejection, and POST file-lookup rejection; regression tests cover these
 request contracts, threaded uploads, Unicode filenames, and query encoding.
+User and bot lookups use bounded GET query parameters, including trusted raw-profile
+calls. A live adopter read found Slack ignoring JSON parameters on these endpoints;
+URL-encoded reads returned the requested bot/profile. The live Slack gate now
+requires native bot-user lookup before posting. Query values are percent-encoded,
+optional null values are omitted, and complex/oversized parameters fail before I/O.
 History requests likewise omit absent cursor/thread arguments; explicit values are
 preserved. Native history additionally retains each message's subtype, file and
 unfurl context for host backfill policy, through the same context parser used by

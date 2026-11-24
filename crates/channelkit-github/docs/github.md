@@ -71,4 +71,4 @@ GitHub-origin comment/edit/delete traffic remain required for live release proof
 Sources: [Chat SDK GitHub semantics](https://chat-sdk.dev/adapters/official/github),
 [GitHub webhook verification](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries),
 and [GitHub comments API](https://docs.github.com/en/rest/issues/comments).
-See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.4/channelkit/guide/).
+See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.5/channelkit/guide/).

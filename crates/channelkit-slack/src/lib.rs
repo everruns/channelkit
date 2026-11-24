@@ -438,11 +438,40 @@ impl Slack {
         {
             return Err(Error::InvalidInput("Slack API method"));
         }
-        self.execute_api_request(
-            Request::json(format!("{}/{method}", self.api), self.token()?, &payload),
-            side_effect,
-        )
-        .await
+        let mut request = Request::json(format!("{}/{method}", self.api), self.token()?, &payload);
+        // Slack ignores JSON parameters on these legacy reads. Keep encoding in
+        // the provider adapter, including the trusted raw-profile escape hatch.
+        if matches!(method, "users.info" | "bots.info") {
+            let parameters = payload
+                .as_object()
+                .ok_or(Error::InvalidInput("Slack lookup parameters"))?;
+            if parameters.len() > 16 {
+                return Err(Error::InvalidInput("Slack lookup parameters"));
+            }
+            let mut query = url::form_urlencoded::Serializer::new(String::new());
+            for (key, value) in parameters {
+                match value {
+                    Value::Null => continue,
+                    Value::String(value) => {
+                        query.append_pair(key, value);
+                    }
+                    Value::Bool(_) | Value::Number(_) => {
+                        query.append_pair(key, &value.to_string());
+                    }
+                    _ => return Err(Error::InvalidInput("Slack lookup parameters")),
+                }
+            }
+            let query = query.finish();
+            if query.len() > 8192 {
+                return Err(Error::InvalidInput("Slack lookup parameters"));
+            }
+            request.method = "GET".into();
+            request.url.push('?');
+            request.url.push_str(&query);
+            request.body.clear();
+            request.headers.remove("content-type");
+        }
+        self.execute_api_request(request, side_effect).await
     }
     async fn execute_api_request(&self, request: Request, side_effect: bool) -> Result<Value> {
         identity::execute(&self.transport, request, side_effect).await

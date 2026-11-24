@@ -222,9 +222,14 @@ async fn live_slack(reactions: bool) -> Result<()> {
     }
     let secret = std::env::var("SLACK_SIGNING_SECRET")
         .map_err(|_| Error::InvalidInput("SLACK_SIGNING_SECRET"))?;
+    let bot_user = auth.user_id;
     let slack = Slack::new("live-slack", auth.team_id, token, secret)?
         .transport(transport)
-        .bot_user(auth.user_id);
+        .bot_user(bot_user.clone());
+    let user = live_slack_step("native user lookup", slack.lookup_user(&bot_user)).await?;
+    if user.id != bot_user || !user.is_bot {
+        return Err(Error::InvalidResponse);
+    }
     let target = ConversationKey::new(Provider::Slack, "live-slack", channel, None)?;
     let receipt=live_slack_step("message API acceptance",slack.post(&target,Content::Markdown("**Channelkit live integration**\nRust adapter → Slack API → readback → reaction → cleanup.".into()))).await?;
     let reference = &receipt.messages[0];

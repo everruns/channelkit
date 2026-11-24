@@ -102,3 +102,12 @@ file context. These primitives and single-message Markdown posting are published
 in Rust alpha.4; exact registry/source/docs and isolated consumption are verified.
 Full server migration, native interactions and deployed-host qualification remain
 consumer gates.
+
+## User identity read encoding
+
+Live adopter inspection found that Slack ignores JSON parameters on user and bot
+identity reads. Native lookup and trusted raw-profile calls now use bounded GET
+queries; form/query reads returned the requested identity while the previous JSON
+read did not. The live gate requires bot-user lookup before posting. Signed fixtures
+and unrelated message API checks had not exercised this contract. Publication and
+final consumer parity remain separate gates for this correction.

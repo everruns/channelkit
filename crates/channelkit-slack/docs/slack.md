@@ -269,3 +269,8 @@ It accepts the same metadata options and an optional stable `client_msg_id` sele
 by the host. A plain fallback is sent only if the full content fits one post. This
 identifier is correlation data, not a guarantee of provider-side exactly-once delivery;
 the host must still reconcile unknown acceptance.
+
+User and bot lookup parameters are encoded in bounded GET queries. This also applies
+to trusted `api_call("users.info", ...)` and `api_call("bots.info", ...)` reads;
+Slack ignores JSON parameters for these endpoints. Scalar values are supported,
+absent null options are omitted, and nested or oversized parameters fail before I/O.
