@@ -51,6 +51,29 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
+## Rust alpha.5 publication: November 24, 2026
+
+Rust `0.1.0-alpha.5` is published from clean immutable source
+`fb98e857c26d2d859551b750d2ca13aa9d5d9707`, with the same seven-package scope.
+Slack identity and thread reads use bounded, encoded GET queries across native
+helpers and trusted provider calls. The live Slack gate verifies its bot profile
+and reads back its own posted root before cleanup. Installed Python/Node fixtures
+exercise the native query and deterministically close retained HTTP connections.
+
+Exact-main [quality](https://github.com/everruns/channelkit/actions/runs/45490202319),
+[all five live API providers](https://github.com/everruns/channelkit/actions/runs/45490202094),
+[four-platform native contracts](https://github.com/everruns/channelkit/actions/runs/45490202046)
+and [OIDC publication](https://github.com/everruns/channelkit/actions/runs/45491392973)
+passed. Local library line coverage was 98.33%, host-example line coverage 95.67%.
+All seven exact registry checksums/source, packaged guides/skill, versioned Rustdoc
+and fresh registry-only consumption with the no-SQL boundary were independently
+verified. Actual registry archives, checksums and candidate/published evidence are
+attached to the [prerelease](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.5).
+
+This does not complete the separate Everruns migration, native user-origin
+messages/approval clicks or deployed-host qualification, and does not publish
+Python/npm packages or the stable/full v0.1 target. Teams and X remain deferred.
+
 ## Rust alpha.4 publication: November 24, 2026
 
 Rust `0.1.0-alpha.4` is published from clean immutable source

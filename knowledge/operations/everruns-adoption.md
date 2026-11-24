@@ -110,5 +110,7 @@ identity reads and rejects JSON thread reads. Native lookup, thread history and
 trusted provider calls now use bounded GET
 queries; form/query reads returned the requested identity while the previous JSON
 read did not. The live gate requires bot-user lookup and native history of its own posted root. Signed fixtures
-and unrelated message API checks had not exercised this contract. Publication and
-final consumer parity remain separate gates for this correction.
+and unrelated message API checks had not exercised this contract. The correction is
+published and independently read back in Rust alpha.5; see the owning
+[publication evidence](status.md#rust-alpha5-publication-november-24-2026).
+Final consumer parity and deployed-host qualification remain separate gates.

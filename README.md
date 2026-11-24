@@ -23,7 +23,7 @@ Channelkit runs inside your application. It includes no hosted service, database
 database driver, migrations, or durable job system. Your application owns its server,
 persistence, queues, and recovery policy.
 
-**Alpha candidate: `0.1.0-alpha.5`.** The registry scope covers the core, Slack, WhatsApp,
+**Published Rust alpha: `0.1.0-alpha.5`.** The registry scope covers the core, Slack, WhatsApp,
 Discord, GitHub, Linear and Web. Teams and X remain source-only and are excluded
 from this publication. API compatibility is not yet stable; provider-origin inbound,
 delivery/read and deployed-adopter proof remain pending. The [verification status](knowledge/operations/status.md) records
