@@ -36,6 +36,9 @@ Plain replacement explicitly clears old blocks. Only a definite Markdown refusal
 permits one full plain replacement, within Slack's 40,000-character limit; larger
 or multiple-message replacements fail without truncation. The host must choose a
 bounded retraction notice when its replacement cannot fit. Cards retain actions.
+Slack can normalize a plain edit into a native rich-text block. Live readback
+requires the exact replacement text and accepts only its plain equivalent, rejecting
+stale or additional block contents; empty blocks alone are not the provider's format.
 Known-handle closure treats an already closed or removed message as settled, allowing
 host recovery after a remote close/local-checkpoint gap. Permission failures and
 ambiguous acceptance remain errors, with no automatic retry.

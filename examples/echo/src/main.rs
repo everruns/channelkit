@@ -358,10 +358,44 @@ async fn main() -> Result<()> {
 }
 
 fn plain_replacement_readback(message: &Value, expected: &str) -> bool {
-    message["text"] == expected
-        && message
-            .get("blocks")
-            .is_none_or(|blocks| blocks.as_array().is_some_and(Vec::is_empty))
+    if message["text"] != expected {
+        return false;
+    }
+    let Some(blocks) = message.get("blocks") else {
+        return true;
+    };
+    let Some(blocks) = blocks.as_array() else {
+        return false;
+    };
+    if blocks.is_empty() {
+        return true;
+    }
+    let [block] = blocks.as_slice() else {
+        return false;
+    };
+    if block["type"] != "rich_text" {
+        return false;
+    }
+    let Some(sections) = block["elements"].as_array() else {
+        return false;
+    };
+    let [section] = sections.as_slice() else {
+        return false;
+    };
+    if section["type"] != "rich_text_section" {
+        return false;
+    }
+    let Some(elements) = section["elements"].as_array() else {
+        return false;
+    };
+    let [element] = elements.as_slice() else {
+        return false;
+    };
+    element["type"] == "text"
+        && element["text"] == expected
+        && element
+            .get("style")
+            .is_none_or(|style| style.as_object().is_some_and(serde_json::Map::is_empty))
 }
 
 fn formatted_readback(message: &Value) -> bool {
@@ -416,6 +450,20 @@ mod tests {
     }
     #[test]
     fn readback_checks_semantics_after_slack_translation() {
+        let plain = json!({"text":"safe","blocks":[{"type":"rich_text","elements":[{"type":"rich_text_section","elements":[{"type":"text","text":"safe"}]}]}]});
+        assert!(plain_replacement_readback(&plain, "safe"));
+        let mut stale = plain.clone();
+        stale["blocks"][0]["elements"][0]["elements"][0]["text"] = json!("stale");
+        assert!(!plain_replacement_readback(&stale, "safe"));
+        let mut extra = plain.clone();
+        extra["blocks"][0]["elements"][0]["elements"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!({"type":"text","text":"stale"}));
+        assert!(!plain_replacement_readback(&extra, "safe"));
+        let mut styled = plain.clone();
+        styled["blocks"][0]["elements"][0]["elements"][0]["style"] = json!({"bold":true});
+        assert!(!plain_replacement_readback(&styled, "safe"));
         assert!(plain_replacement_readback(&json!({"text":"safe"}), "safe"));
         assert!(plain_replacement_readback(
             &json!({"text":"safe","blocks":[]}),
