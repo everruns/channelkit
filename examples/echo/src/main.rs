@@ -257,11 +257,13 @@ async fn new_upload_bytes(slack: &Slack, attachment: &Attachment) -> Result<Vec<
     loop {
         reads += 1;
         match slack.download(attachment, 1024).await {
-            Err(Error::Rejected { code })
-                if matches!(code.as_str(), "file_deleted" | "file_not_found") && reads < 8 =>
+            Err(error)
+                if reads < 8
+                    && (matches!(error, Error::InvalidResponse)
+                        || matches!(&error, Error::Rejected { code } if matches!(code.as_str(), "file_deleted" | "file_not_found"))) =>
             {
                 println!(
-                    "Live Slack newly-uploaded file visibility: {code}, read {reads}/8; retrying GET only"
+                    "Live Slack newly-uploaded file read unavailable, read {reads}/8; retrying GET only"
                 );
                 tokio::time::sleep(std::time::Duration::from_millis(250)).await;
             }
@@ -418,6 +420,7 @@ mod tests {
     struct FileReads {
         calls: std::sync::atomic::AtomicUsize,
         permanent: Option<&'static str>,
+        malformed: bool,
     }
     #[async_trait]
     impl Transport for FileReads {
@@ -427,7 +430,9 @@ mod tests {
                 "readiness polling must never send or complete an upload"
             );
             let count = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            let body = if let Some(error) = self.permanent {
+            let body = if self.malformed && (count == 0 || self.permanent.is_some()) {
+                b"not JSON".to_vec()
+            } else if let Some(error) = self.permanent {
                 json!({"ok":false,"error":error}).to_string().into_bytes()
             } else if count == 0 {
                 json!({"ok":false,"error":"file_deleted"})
@@ -449,26 +454,54 @@ mod tests {
     }
     #[tokio::test]
     async fn new_upload_visibility_can_settle_without_retrying_a_send() {
+        for malformed in [false, true] {
+            let transport = Arc::new(FileReads {
+                calls: std::sync::atomic::AtomicUsize::new(0),
+                permanent: None,
+                malformed,
+            });
+            let slack = Slack::new("test", "T1", "synthetic-token", "synthetic-secret")
+                .unwrap()
+                .transport(transport.clone());
+            let bytes = new_upload_bytes(
+                &slack,
+                &Attachment {
+                    id: "F1".into(),
+                    name: None,
+                    media_type: None,
+                    size: None,
+                },
+            )
+            .await
+            .unwrap();
+            assert_eq!(bytes, b"synthetic");
+            assert_eq!(transport.calls.load(std::sync::atomic::Ordering::SeqCst), 3);
+        }
+    }
+    #[tokio::test]
+    async fn new_upload_malformed_read_budget_is_bounded() {
         let transport = Arc::new(FileReads {
             calls: std::sync::atomic::AtomicUsize::new(0),
-            permanent: None,
+            permanent: Some("malformed"),
+            malformed: true,
         });
         let slack = Slack::new("test", "T1", "synthetic-token", "synthetic-secret")
             .unwrap()
             .transport(transport.clone());
-        let bytes = new_upload_bytes(
-            &slack,
-            &Attachment {
-                id: "F1".into(),
-                name: None,
-                media_type: None,
-                size: None,
-            },
-        )
-        .await
-        .unwrap();
-        assert_eq!(bytes, b"synthetic");
-        assert_eq!(transport.calls.load(std::sync::atomic::Ordering::SeqCst), 3);
+        assert!(matches!(
+            new_upload_bytes(
+                &slack,
+                &Attachment {
+                    id: "F1".into(),
+                    name: None,
+                    media_type: None,
+                    size: None,
+                }
+            )
+            .await,
+            Err(Error::InvalidResponse)
+        ));
+        assert_eq!(transport.calls.load(std::sync::atomic::Ordering::SeqCst), 8);
     }
     #[tokio::test]
     async fn new_upload_visibility_budget_fails_closed_and_never_retries_permission_errors() {
@@ -476,6 +509,7 @@ mod tests {
             let transport = Arc::new(FileReads {
                 calls: std::sync::atomic::AtomicUsize::new(0),
                 permanent: Some(code),
+                malformed: false,
             });
             let slack = Slack::new("test", "T1", "synthetic-token", "synthetic-secret")
                 .unwrap()

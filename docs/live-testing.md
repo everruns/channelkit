@@ -27,7 +27,9 @@ Provider-origin inbound webhook/button evidence must be collected by the consumi
 application; locally signed fixtures are not that evidence.
 
 The full Slack host uses a unique filename and gives its just-created file a bounded
-eight-read availability budget for `file_deleted`/`file_not_found` metadata responses.
+eight-read availability budget for `file_deleted`/`file_not_found` metadata responses
+and invalid read responses. The latter includes malformed metadata and rejected URL
+shapes; each attempt still applies the complete URL/redirect validation.
 It reports every pending read, keeps the same file ID, and still requires byte equality
 and cleanup. Upload, completion, message sends and permission errors are never retried.
 This consumer-only read policy does not add automatic retries to the library.

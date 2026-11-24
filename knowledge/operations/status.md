@@ -41,6 +41,16 @@ not assume a cause or weaken byte-equality/cleanup gates; expiry still fails, an
 permission failures and sends are never retried. Tests cover settling, exhaustion
 and permission refusal. Exact-candidate live results remain the deciding evidence.
 
+Main requalification later observed `InvalidResponse` during the same download
+stage; cleanup passed. Its origin remains unconfirmed. The live host's eight-read
+budget also covers invalid read responses, with unchanged URL validation on every
+attempt, byte-equality requirements, and fail-closed exhaustion. Closed-label
+transport diagnostics report metadata/redirect host classes and read-scope presence
+without printing credentials, workspace labels or private URLs. They do not widen
+library credential access. Tests cover malformed reads settling and exhausting.
+The diagnostic candidate's five-provider suite and an independent Slack-only run
+passed; a passing run does not establish the cause of earlier failures.
+
 ## Initial alpha candidate: November 2, 2026
 
 The maintainer requested registry publication and deferred Teams. The selected
