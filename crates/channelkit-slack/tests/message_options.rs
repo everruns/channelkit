@@ -362,3 +362,50 @@ async fn ambiguous_card_and_private_sends_are_not_retried() {
         assert_eq!(transport.requests.lock().unwrap().len(), 1);
     }
 }
+
+#[tokio::test]
+async fn single_message_post_retains_identity_and_never_splits_its_fallback() {
+    let server = Server::start(vec![
+        (200, json!({"ok":false,"error":"invalid_blocks"})),
+        (200, json!({"ok":true,"ts":"1.2"})),
+    ])
+    .await;
+    let adapter = slack().api_origin(&server.origin).unwrap();
+    let receipt = adapter
+        .post_markdown_single(&target(), "**hello**", &options(), Some("host-call-1"))
+        .await
+        .unwrap();
+    assert_eq!(receipt.messages.len(), 1);
+    {
+        let requests = server.requests.lock().unwrap();
+        for request in requests.iter() {
+            let body: Value = serde_json::from_slice(&request.body).unwrap();
+            assert_eq!(body["client_msg_id"], "host-call-1");
+            assert_eq!(body["metadata"]["event_payload"]["correlation"], "input-1");
+        }
+        assert_eq!(requests.len(), 2);
+    }
+
+    let server = Server::start(vec![(200, json!({"ok":false,"error":"invalid_blocks"}))]).await;
+    let adapter = slack().api_origin(&server.origin).unwrap();
+    assert!(
+        matches!(adapter.post_markdown_single(&target(), &"x".repeat(40_001), &options(), None).await,
+        Err(Error::Rejected { code }) if code == "invalid_blocks")
+    );
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+    for invalid in ["", "x/secret", &"x".repeat(129)] {
+        assert!(
+            adapter
+                .post_markdown_single(&target(), "hello", &options(), Some(invalid))
+                .await
+                .is_err()
+        );
+    }
+    assert!(
+        adapter
+            .post_markdown_single(&target(), &"x".repeat(600_001), &options(), None)
+            .await
+            .is_err()
+    );
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+}

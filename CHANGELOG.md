@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.4 — 2026-11-24
+
+- Expose native Slack history context alongside normalized messages. Hosts retain
+  subtype, file and unfurl policy while Channelkit owns paging requests and parsing;
+  private download URLs remain excluded. Neutral history uses the same parser.
+
+- Keep explicit Markdown posts within one accepted message, including formatting
+  fallback, and retain a host-selected stable client message identifier.
+
+Candidate; registry publication and exact-source qualification are pending.
+
 ## 0.1.0-alpha.3 — 2026-11-24
 
 - Discover a bot token's workspace/user through the host transport before creating

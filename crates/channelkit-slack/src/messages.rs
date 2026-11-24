@@ -280,6 +280,35 @@ impl Slack {
             .await
     }
 
+    /// Post exactly one Markdown message, retaining a host's optional stable ID.
+    /// A definite formatting refusal permits one full plain replacement only
+    /// when it also fits one message; no fallback silently splits or truncates.
+    pub async fn post_markdown_single(
+        &self,
+        target: &ConversationKey,
+        text: &str,
+        options: &SlackPostOptions,
+        client_message_id: Option<&str>,
+    ) -> Result<Receipt> {
+        self.check_scope(target)?;
+        options.validate()?;
+        if client_message_id.is_some_and(|id| {
+            id.is_empty()
+                || id.len() > 128
+                || !id
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+        }) {
+            return Err(Error::InvalidInput("Slack client message identifier"));
+        }
+        let payloads = markdown_payloads(text)?;
+        if payloads.len() != 1 {
+            return Err(Error::Capacity("Slack single message"));
+        }
+        self.post_payloads_policy(target, payloads, options, None, true, client_message_id)
+            .await
+    }
+
     pub async fn post_card(
         &self,
         target: &ConversationKey,
@@ -299,6 +328,19 @@ impl Slack {
         options: &SlackPostOptions,
         observer: Option<&dyn ReceiptObserver>,
     ) -> Result<Receipt> {
+        self.post_payloads_policy(target, payloads, options, observer, false, None)
+            .await
+    }
+
+    async fn post_payloads_policy(
+        &self,
+        target: &ConversationKey,
+        payloads: Vec<Value>,
+        options: &SlackPostOptions,
+        observer: Option<&dyn ReceiptObserver>,
+        single_message: bool,
+        client_message_id: Option<&str>,
+    ) -> Result<Receipt> {
         let mut messages = vec![];
         let mut pending = payloads
             .into_iter()
@@ -306,6 +348,9 @@ impl Slack {
             .collect::<VecDeque<_>>();
         while let Some((mut payload, allow_fallback)) = pending.pop_front() {
             set_destination(&mut payload, target);
+            if let Some(id) = client_message_id {
+                payload["client_msg_id"] = json!(id);
+            }
             if let Some(metadata) = &options.metadata {
                 payload["metadata"] = json!(metadata);
             }
@@ -317,6 +362,9 @@ impl Slack {
                     // A definite formatting refusal permits one plain-text alternative.
                     // Cards must never lose actions, and unknown acceptance never falls back.
                     if let Some(fallbacks) = markdown_fallback(payload) {
+                        if single_message && fallbacks.len() != 1 {
+                            return Err(Error::Rejected { code });
+                        }
                         for fallback in fallbacks.into_iter().rev() {
                             pending.push_front((fallback, false));
                         }

@@ -12,6 +12,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod history;
+pub use history::{SlackHistoryMessage, SlackHistoryPage};
 mod identity;
 pub use identity::{SlackIdentity, inspect_token};
 mod media;
@@ -801,48 +803,19 @@ impl Adapter for Slack {
         cursor: Option<&str>,
         limit: usize,
     ) -> Result<HistoryPage> {
-        self.check_scope(target)?;
-        if limit == 0 || limit > 100 {
-            return Err(Error::InvalidInput("history limit"));
-        }
-        let method = if target.thread.is_some() {
-            "conversations.replies"
-        } else {
-            "conversations.history"
-        };
-        // Slack rejects JSON null for optional cursor/ts arguments.
-        let mut payload = json!({"channel":target.channel,"limit":limit});
-        if let Some(thread) = &target.thread {
-            payload["ts"] = json!(thread);
-        }
-        if let Some(cursor) = cursor {
-            payload["cursor"] = json!(cursor);
-        }
-        let response = self.api_call(method, payload, false).await?;
-        let mut messages = Vec::new();
-        for value in response["messages"].as_array().into_iter().flatten() {
-            let mut value = value.clone();
-            let object = value.as_object_mut().ok_or(Error::InvalidResponse)?;
-            object.insert("channel".into(), json!(target.channel));
-            object.insert("subtype".into(), Value::Null);
-            if value["user"].is_null() {
-                value["user"] = value["bot_id"].clone();
-            }
-            if let Some(message) = self.parse_message(&value, false)? {
-                messages.push(message);
-            }
-        }
-        let next_cursor = response["response_metadata"]["next_cursor"]
-            .as_str()
-            .filter(|v| !v.is_empty())
-            .map(str::to_owned);
+        let page = self.history_with_context(target, cursor, limit).await?;
         Ok(HistoryPage {
-            messages,
-            complete: next_cursor.is_none(),
-            next_cursor,
+            messages: page
+                .messages
+                .into_iter()
+                .map(|entry| entry.message)
+                .collect(),
+            next_cursor: page.next_cursor,
+            complete: page.complete,
             native: true,
         })
     }
+
     async fn stream(
         &self,
         target: &ConversationKey,

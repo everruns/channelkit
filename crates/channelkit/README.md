@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit = "=0.1.0-alpha.3"
+channelkit = "=0.1.0-alpha.4"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit/0.1.0-alpha.3/channelkit/)
+[Versioned API and guide](https://docs.rs/channelkit/0.1.0-alpha.4/channelkit/)
 · [Packaged guide](docs/getting-started.md)
 
 The core coordinates adapters with `Channels::builder()`, thread subscriptions,
@@ -23,7 +23,7 @@ message/reaction/action handlers, typed application data, and optional host stat
 Provider crates: `channelkit-slack`, `channelkit-whatsapp`, `channelkit-discord`,
 `channelkit-github`, `channelkit-linear`, and `channelkit-web`.
 
-[Agent integration skill](https://docs.rs/crate/channelkit/0.1.0-alpha.3/source/skills/channelkit/SKILL.md)
+[Agent integration skill](https://docs.rs/crate/channelkit/0.1.0-alpha.4/source/skills/channelkit/SKILL.md)
 is included in the package with its references; no maintainer checkout is required.
 
 ## Sources of inspiration

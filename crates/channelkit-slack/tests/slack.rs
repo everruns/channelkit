@@ -1201,3 +1201,40 @@ async fn ingress_only_verifies_before_oauth_and_cannot_transmit_a_placeholder_to
     assert!(Slack::new_ingress("install", "T1", "").is_err());
     assert!(transport.requests.lock().unwrap().is_empty());
 }
+
+#[tokio::test]
+async fn native_history_retains_host_policy_context_without_private_urls() {
+    let server = Server::start(vec![(200, json!({"ok":true,"messages":[
+        {"ts":"1.0","user":"U1","text":"joined","subtype":"channel_join"},
+        {"ts":"2.0","user":"U2","text":"file","subtype":"file_share","files":[{"id":"F1","name":"one.png","url_private":"https://files.slack.com/private-secret"}]},
+        {"ts":"3.0","user":"U3","text":"reply","subtype":"thread_broadcast"}
+    ],"response_metadata":{"next_cursor":"next"}}))]).await;
+    let slack = adapter().api_origin(&server.origin).unwrap();
+    let history = slack.history_with_context(&key(), None, 100).await.unwrap();
+    assert_eq!(history.messages.len(), 3);
+    assert_eq!(history.next_cursor.as_deref(), Some("next"));
+    assert!(!history.complete);
+    assert_eq!(
+        history.messages[0].context.subtype.as_deref(),
+        Some("channel_join")
+    );
+    assert_eq!(
+        history.messages[1].context.subtype.as_deref(),
+        Some("file_share")
+    );
+    assert_eq!(
+        history.messages[2].context.subtype.as_deref(),
+        Some("thread_broadcast")
+    );
+    assert_eq!(history.messages[1].message.author.id, "U2");
+    assert_eq!(
+        history.messages[1].context.files[0].id.as_deref(),
+        Some("F1")
+    );
+    assert!(
+        !serde_json::to_string(&history.messages[1].context)
+            .unwrap()
+            .contains("private-secret")
+    );
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+}

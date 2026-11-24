@@ -252,3 +252,18 @@ construct a credentialed adapter with the same stable installation identity.
 when a host must authenticate an installation challenge before resolving its team.
 Pass the host's trusted UTC clock, never a timestamp chosen by the requester.
 Neither operation acknowledges durable application acceptance.
+
+### Native history policy
+
+Use `Slack::history_with_context` when a host needs Slack subtypes, files or legacy
+unfurls to decide which records belong in a conversation's backfill. Each record
+pairs its normalized message with `SlackEventContext`; private download URLs are
+omitted. The host still owns page limits, truncation notices, bot/subtype filtering
+and exclusion of the input that triggered backfill. `Adapter::history` uses this
+same parser and returns neutral messages.
+
+Use `post_markdown_single` for an explicit action whose outcome must be one message.
+It accepts the same metadata options and an optional stable `client_msg_id` selected
+by the host. A plain fallback is sent only if the full content fits one post. This
+identifier is correlation data, not a guarantee of provider-side exactly-once delivery;
+the host must still reconcile unknown acceptance.

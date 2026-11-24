@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-github = "=0.1.0-alpha.3"
+channelkit-github = "=0.1.0-alpha.4"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-github/0.1.0-alpha.3/channelkit_github/)
+[Versioned API and guide](https://docs.rs/channelkit-github/0.1.0-alpha.4/channelkit_github/)
 · [Packaged guide](docs/github.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

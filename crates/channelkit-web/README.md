@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-web = "=0.1.0-alpha.3"
+channelkit-web = "=0.1.0-alpha.4"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-web/0.1.0-alpha.3/channelkit_web/)
+[Versioned API and guide](https://docs.rs/channelkit-web/0.1.0-alpha.4/channelkit_web/)
 · [Packaged guide](docs/web.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

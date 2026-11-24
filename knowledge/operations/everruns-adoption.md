@@ -89,3 +89,13 @@ Everruns migration. See [Slack contracts](../providers/slack.md),
 [verification layers](testing.md), [current evidence](status.md), and
 [release process](release.md). Other providers need separate consumer qualifications;
 their presence in the source tree is not an Everruns support claim.
+
+## Native history policy increment
+
+The server cutover identified a remaining policy gap: neutral messages do not carry
+Slack subtypes, so they cannot preserve Everruns' exclusion of system/file-share
+backfill entries. A native history extension now pairs normalized messages with
+the same safe typed context as authenticated ingress. Requests, pagination response
+parsing and private URL omission remain in Channelkit; the host retains filtering,
+its history window and truncation notice. Loopback regression covers subtype and
+file context; publication and consumer qualification are separate gates.

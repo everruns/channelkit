@@ -132,18 +132,6 @@ impl Slack {
         } else {
             &value
         };
-        let parse_list =
-            |field: &str| -> Vec<Value> { event[field].as_array().cloned().unwrap_or_default() };
-        let files = parse_list("files")
-            .into_iter()
-            .map(serde_json::from_value)
-            .collect::<std::result::Result<_, _>>()
-            .map_err(|_| Error::InvalidInput("Slack file context"))?;
-        let attachments = parse_list("attachments")
-            .into_iter()
-            .map(serde_json::from_value)
-            .collect::<std::result::Result<_, _>>()
-            .map_err(|_| Error::InvalidInput("Slack attachment context"))?;
         let interaction = (value["type"] == "block_actions").then(|| SlackInteractionContext {
             is_ephemeral: value["container"]["is_ephemeral"]
                 .as_bool()
@@ -162,14 +150,33 @@ impl Slack {
             envelope_id,
             interaction_response,
             context: SlackEventContext {
-                channel_type: event["channel_type"].as_str().map(str::to_owned),
-                subtype: event["subtype"].as_str().map(str::to_owned),
-                files,
-                attachments,
                 interaction,
+                ..message_context(event)?
             },
         })
     }
+}
+
+pub(super) fn message_context(event: &Value) -> Result<SlackEventContext> {
+    let parse_list =
+        |field: &str| -> Vec<Value> { event[field].as_array().cloned().unwrap_or_default() };
+    let files = parse_list("files")
+        .into_iter()
+        .map(serde_json::from_value)
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|_| Error::InvalidInput("Slack file context"))?;
+    let attachments = parse_list("attachments")
+        .into_iter()
+        .map(serde_json::from_value)
+        .collect::<std::result::Result<_, _>>()
+        .map_err(|_| Error::InvalidInput("Slack attachment context"))?;
+    Ok(SlackEventContext {
+        channel_type: event["channel_type"].as_str().map(str::to_owned),
+        subtype: event["subtype"].as_str().map(str::to_owned),
+        files,
+        attachments,
+        interaction: None,
+    })
 }
 
 pub(super) fn has_display_attachments(event: &Value) -> bool {

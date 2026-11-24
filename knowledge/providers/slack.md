@@ -25,7 +25,10 @@ encoded file ID. Live testing caught JSON upload-parameter rejection, null-threa
 completion rejection, and POST file-lookup rejection; regression tests cover these
 request contracts, threaded uploads, Unicode filenames, and query encoding.
 History requests likewise omit absent cursor/thread arguments; explicit values are
-preserved. Native binding live verification caught Slack rejecting null history
+preserved. Native history additionally retains each message's subtype, file and
+unfurl context for host backfill policy, through the same context parser used by
+signed ingress; private download URLs remain omitted. Neutral history projects
+these parsed records without inventing host policy. Native binding live verification caught Slack rejecting null history
 arguments. The CI smoke now reads its sent message through Adapter.history as well
 as the narrowly scoped provider endpoint.
 Hosts that already drive a delivery loop can open, append and stop native streams
@@ -77,3 +80,8 @@ unchanged. Upload options retain native/Markdown comments and an optional permal
 OAuth provisioning, socket supervision, and stream rotation stay outside this increment.
 
 See [verification status](../operations/status.md) and [threat model](../security/threat-model.md).
+
+Explicit one-message posts retain a bounded host client message identifier. Their
+formatting fallback must also fit one message; otherwise the definite refusal is
+returned without splitting or truncation. Ordinary grouped delivery retains its
+per-part observed receipts and full multi-message fallback.
