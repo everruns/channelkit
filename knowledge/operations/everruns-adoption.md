@@ -98,4 +98,7 @@ backfill entries. A native history extension now pairs normalized messages with
 the same safe typed context as authenticated ingress. Requests, pagination response
 parsing and private URL omission remain in Channelkit; the host retains filtering,
 its history window and truncation notice. Loopback regression covers subtype and
-file context; publication and consumer qualification are separate gates.
+file context. These primitives and single-message Markdown posting are published
+in Rust alpha.4; exact registry/source/docs and isolated consumption are verified.
+Full server migration, native interactions and deployed-host qualification remain
+consumer gates.

@@ -51,6 +51,30 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
+## Rust alpha.4 publication: November 24, 2026
+
+Rust `0.1.0-alpha.4` is published from clean immutable source
+`49577a20b701ff35ef2bb20134df2c90451553b7`, with the same seven Rust packages.
+Native Slack history retains safe provider context for host subtype/file policy;
+actorless system entries do not discard later messages. Explicit single-message
+Markdown posts retain host metadata/client IDs without splitting or uncertain retry.
+
+Exact-main [quality](https://github.com/everruns/channelkit/actions/runs/45470366502),
+[five-provider live API](https://github.com/everruns/channelkit/actions/runs/45470366507)
+and [native bindings](https://github.com/everruns/channelkit/actions/runs/45470366666)
+passed. Local production coverage was 98.32%, host coverage 95.67%; examples,
+probes, staged registry packaging, guides/skill and the disposable adopter contract
+passed at that source. The [publisher](https://github.com/everruns/channelkit/actions/runs/45473451634)
+succeeded; all seven immutable versions/checksums/source, packaged documentation and
+skill, versioned public Rustdoc and a fresh registry-only consumer/no-SQL boundary
+were read back successfully. The
+[prerelease](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.4)
+contains candidate/published evidence and archive checksums.
+
+The Everruns server migration is being qualified separately. Native provider-origin
+messages/clicks and deployed-host evidence remain open. This is not a stable/full
+v0.1 claim and does not publish the Python/npm bindings.
+
 ## Rust alpha.3 publication: November 24, 2026
 
 Rust `0.1.0-alpha.3` is published with the unchanged seven-package alpha scope.

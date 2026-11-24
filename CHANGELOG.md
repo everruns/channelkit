@@ -11,7 +11,9 @@
 - Keep explicit Markdown posts within one accepted message, including formatting
   fallback, and retain a host-selected stable client message identifier.
 
-Candidate; registry publication and exact-source qualification are pending.
+Published Rust alpha. Exact registry artifacts, packaged guides/skill, versioned
+Rustdoc and fresh registry-only consumption are verified. Everruns deployment and
+provider-origin interactions remain separate qualification gates.
 
 ## 0.1.0-alpha.3 — 2026-11-24
 
