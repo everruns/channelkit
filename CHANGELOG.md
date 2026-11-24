@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.1.0-alpha.3 — candidate
+## 0.1.0-alpha.3 — 2026-11-24
 
 - Discover a bot token's workspace/user through the host transport before creating
   a scoped Slack adapter. Preserve typed failures and redact credential echoes.
@@ -12,6 +12,10 @@
 - Replace Slack Markdown in bounded blocks and explicitly clear old blocks during
   plain edits. Definite Markdown refusal can fall back in place without truncating
   text or dropping card actions. Qualify plain replacement through live readback.
+
+Rust registry artifacts, packaged guides/skill, versioned Rustdoc and fresh
+registry-only consumption are verified. Everruns integration and provider-origin
+gates remain separate. Python/npm publication is not implied.
 
 ## 0.1.0-alpha.2 — 2026-11-24
 

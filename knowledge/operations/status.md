@@ -51,14 +51,27 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
-## Rust alpha.3 candidate
+## Rust alpha.3 publication: November 24, 2026
 
-The next candidate adds typed bot identity discovery, bounded Markdown edits, explicit block removal during plain
-retraction, full in-place fallback and replayable known-handle stream closure. The
-live Slack suite checks the provider's normalized plain replacement readback. It
-retains the seven-package alpha scope. Exact-source main and registry qualification
-are required before adoption; no alpha.3 publication or completed Everruns migration
-is claimed yet. See [Slack contracts](../providers/slack.md) and
+Rust `0.1.0-alpha.3` is published with the unchanged seven-package alpha scope.
+It adds typed bot identity discovery, bounded Markdown edits that remove stale
+blocks during plain retraction, replayable known-handle stream closure and typed
+first-append refusal advice. The immutable source is
+[`b8308a5`](https://github.com/everruns/channelkit/commit/b8308a5dcf02293ff0a6a371cd549a23be6719cf).
+Exact-main [quality, coverage and packaging](https://github.com/everruns/channelkit/actions/runs/45445825714),
+[five-provider live APIs](https://github.com/everruns/channelkit/actions/runs/45445825815),
+[native builds](https://github.com/everruns/channelkit/actions/runs/45445825640) and
+[OIDC publication](https://github.com/everruns/channelkit/actions/runs/45449355679) passed.
+Registry readback verified every exact checksum/source revision, packaged guide and
+skill, versioned Rustdoc and fresh registry-only consumption without SQL dependencies.
+The [prerelease](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.3)
+contains the candidate evidence, archive checksums, adopter contract and published
+readback evidence. Local library and host-example line coverage also passed the
+unchanged independent thresholds at 98.31% and 95.67% respectively.
+
+These results qualify the Rust library primitives. Provider-origin user messages,
+native approval clicks, the complete Everruns migration and native-registry
+publication remain separate gates. See [Slack contracts](../providers/slack.md) and
 [release process](release.md).
 
 ## Rust alpha.2 publication: November 24, 2026

@@ -57,6 +57,14 @@ file receipts are also explicit typed options. Hosts retain mention authorizatio
 notification policy, encrypted private interaction credentials, and reconciliation.
 See the [Slack guide](../../crates/channelkit-slack/docs/slack.md).
 
+## Published consumer primitives
+
+Rust alpha.3 includes typed token identity discovery, bounded retraction edits and
+honest first-append retry advice. The consuming host keeps its own installation
+identity and verifies the actual token workspace before output, including during
+credential rotation. Known-stream cleanup can be replayed without repeating content.
+See the owning [publication evidence](status.md#rust-alpha3-publication-november-24-2026).
+
 ## Remaining consumer migration work
 
 - Integrate the typed provider primitives while retaining consumer formatting,
