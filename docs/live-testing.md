@@ -26,6 +26,12 @@ removes only its own test message. Its output distinguishes the operations execu
 Provider-origin inbound webhook/button evidence must be collected by the consuming
 application; locally signed fixtures are not that evidence.
 
+The full Slack host uses a unique filename and gives its just-created file a bounded
+eight-read availability budget for `file_deleted`/`file_not_found` metadata responses.
+It reports every pending read, keeps the same file ID, and still requires byte equality
+and cleanup. Upload, completion, message sends and permission errors are never retried.
+This consumer-only read policy does not add automatic retries to the library.
+
 WhatsApp requires the four adapter environment variables, `WHATSAPP_TEST_RECIPIENT`,
 `WHATSAPP_TEST_TEMPLATE`, and `WHATSAPP_TEMPLATE_LANGUAGE`. Populate them through
 Doppler's dashboard for an opted-in test recipient and approved template; do not

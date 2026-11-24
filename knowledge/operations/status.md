@@ -34,6 +34,12 @@ follow at most three redirects validated against the unchanged Slack file-host
 allowlist. Regression tests reject credential-bearing, downgraded and off-host
 locations before forwarding credentials and bound redirect cycles. Exact-candidate
 live requalification remains required after that fix.
+The next run also observed `file_deleted` at metadata lookup immediately after an
+accepted upload, before downloading. The live host now uses unique filenames and
+a bounded read-only availability budget for only its newly created file. This does
+not assume a cause or weaken byte-equality/cleanup gates; expiry still fails, and
+permission failures and sends are never retried. Tests cover settling, exhaustion
+and permission refusal. Exact-candidate live results remain the deciding evidence.
 
 ## Initial alpha candidate: November 2, 2026
 

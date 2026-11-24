@@ -142,8 +142,9 @@ async fn live_slack(reactions: bool) -> Result<()> {
         if reactions {
             live_slack_cards(&slack, &target).await?;
             let bytes = b"Synthetic Channelkit integration fixture\n";
-            let file_id = live_slack_step("file upload",slack.upload(&target, "channelkit-live.txt", bytes)).await?;
-            let media_result = live_slack_step("file download",slack.download(&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) }, 1024)).await;
+            let filename=format!("channelkit-live-{}-{}.txt",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_|Error::InvalidInput("system clock"))?.as_nanos());
+            let file_id = live_slack_step("file upload",slack.upload(&target, &filename, bytes)).await?;
+            let media_result = live_slack_step("file download",new_upload_bytes(&slack,&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) })).await;
             let file_cleanup = live_slack_step("file cleanup",slack.api_call("files.delete", json!({"file": file_id}), false)).await;
             if media_result? != bytes { return Err(Error::InvalidResponse); }
             file_cleanup?;
@@ -157,6 +158,25 @@ async fn live_slack(reactions: bool) -> Result<()> {
         "Live Slack: auth, markdown post, readback, edit, and cleanup PASS; reactions and media tested: {reactions}"
     );
     Ok(())
+}
+// Only the host's known-new upload gets this bounded read-availability budget.
+// Never repeat upload/completion or reinterpret auth/scope/unknown-send failures.
+async fn new_upload_bytes(slack: &Slack, attachment: &Attachment) -> Result<Vec<u8>> {
+    let mut reads = 0;
+    loop {
+        reads += 1;
+        match slack.download(attachment, 1024).await {
+            Err(Error::Rejected { code })
+                if matches!(code.as_str(), "file_deleted" | "file_not_found") && reads < 8 =>
+            {
+                println!(
+                    "Live Slack newly-uploaded file visibility: {code}, read {reads}/8; retrying GET only"
+                );
+                tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+            }
+            result => return result,
+        }
+    }
 }
 async fn live_slack_cards(slack: &Slack, target: &ConversationKey) -> Result<()> {
     let card = SlackCard {
@@ -283,5 +303,80 @@ mod tests {
         assert!(!formatted_readback(
             &json!({"blocks":[{"type":"markdown","text":"wrong"}]})
         ));
+    }
+
+    struct FileReads {
+        calls: std::sync::atomic::AtomicUsize,
+        permanent: Option<&'static str>,
+    }
+    #[async_trait]
+    impl Transport for FileReads {
+        async fn execute(&self, request: Request) -> Result<Response> {
+            assert_eq!(
+                request.method, "GET",
+                "readiness polling must never send or complete an upload"
+            );
+            let count = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let body = if let Some(error) = self.permanent {
+                json!({"ok":false,"error":error}).to_string().into_bytes()
+            } else if count == 0 {
+                json!({"ok":false,"error":"file_deleted"})
+                    .to_string()
+                    .into_bytes()
+            } else if request.url.contains("/files.info?") {
+                json!({"ok":true,"file":{"url_private":"https://files.slack.com/file"}})
+                    .to_string()
+                    .into_bytes()
+            } else {
+                b"synthetic".to_vec()
+            };
+            Ok(Response {
+                status: 200,
+                headers: BTreeMap::new(),
+                body,
+            })
+        }
+    }
+    #[tokio::test]
+    async fn new_upload_visibility_can_settle_without_retrying_a_send() {
+        let transport = Arc::new(FileReads {
+            calls: std::sync::atomic::AtomicUsize::new(0),
+            permanent: None,
+        });
+        let slack = Slack::new("test", "T1", "synthetic-token", "synthetic-secret")
+            .unwrap()
+            .transport(transport.clone());
+        let bytes = new_upload_bytes(
+            &slack,
+            &Attachment {
+                id: "F1".into(),
+                name: None,
+                media_type: None,
+                size: None,
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(bytes, b"synthetic");
+        assert_eq!(transport.calls.load(std::sync::atomic::Ordering::SeqCst), 3);
+    }
+    #[tokio::test]
+    async fn new_upload_visibility_budget_fails_closed_and_never_retries_permission_errors() {
+        for (code, expected_reads) in [("file_deleted", 8), ("missing_scope", 1)] {
+            let transport = Arc::new(FileReads {
+                calls: std::sync::atomic::AtomicUsize::new(0),
+                permanent: Some(code),
+            });
+            let slack = Slack::new("test", "T1", "synthetic-token", "synthetic-secret")
+                .unwrap()
+                .transport(transport.clone());
+            assert!(
+                matches!(new_upload_bytes(&slack,&Attachment{id:"F1".into(),name:None,media_type:None,size:None}).await,Err(Error::Rejected{code:actual}) if actual==code)
+            );
+            assert_eq!(
+                transport.calls.load(std::sync::atomic::Ordering::SeqCst),
+                expected_reads
+            );
+        }
     }
 }
