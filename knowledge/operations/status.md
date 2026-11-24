@@ -26,6 +26,15 @@ failure did not reproduce and its cause remains unconfirmed. That run tested
 `0ed9e021d83783b6d7d0d7aae42f93a8c701da6e`; it is not evidence for later source,
 new native agent controls or provider-origin interactions.
 
+The next candidate's full live matrix passed WhatsApp, Discord, GitHub and Linear,
+and Slack's new card/metadata acceptance, readback, edit and cleanup. Its media
+failure retained `media_http_302`, establishing a redirect rather than a generic
+unavailable result. Downloads now prefer the native download URL and explicitly
+follow at most three redirects validated against the unchanged Slack file-host
+allowlist. Regression tests reject credential-bearing, downgraded and off-host
+locations before forwarding credentials and bound redirect cycles. Exact-candidate
+live requalification remains required after that fix.
+
 ## Initial alpha candidate: November 2, 2026
 
 The maintainer requested registry publication and deferred Teams. The selected

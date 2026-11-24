@@ -404,6 +404,104 @@ fn queue(values: Vec<Result<(u16, Value)>>) -> Arc<QueueTransport> {
         requests: std::sync::Mutex::new(vec![]),
     })
 }
+
+#[tokio::test]
+async fn media_redirects_validate_every_hop_before_forwarding_credentials() {
+    let metadata = json!({"ok":true,"file":{"url_private":"https://files-pri.slack.com/file"}});
+    let attachment = Attachment {
+        id: "F1".into(),
+        name: None,
+        media_type: None,
+        size: None,
+    };
+    let transport = queue(vec![
+        Ok((200, metadata.clone())),
+        Ok((302, json!({}))),
+        Ok((200, json!({"synthetic":"content"}))),
+    ]);
+    transport.responses.lock().unwrap()[1]
+        .as_mut()
+        .unwrap()
+        .headers
+        .insert(
+            "location".into(),
+            "https://files.slack.com/download/file".into(),
+        );
+    let bytes = adapter()
+        .transport(transport.clone())
+        .download(&attachment, 1024)
+        .await
+        .unwrap();
+    assert_eq!(
+        bytes,
+        json!({"synthetic":"content"}).to_string().into_bytes()
+    );
+    {
+        let requests = transport.requests.lock().unwrap();
+        assert_eq!(requests.len(), 3);
+        assert_eq!(requests[2].url, "https://files.slack.com/download/file");
+        assert_eq!(
+            requests[2].headers["authorization"],
+            "Bearer synthetic-token"
+        );
+        assert_eq!(requests[2].max_response_bytes, 1024);
+    }
+    for destination in [
+        "http://files.slack.com/file",
+        "https://evil.invalid/file",
+        "https://files.slack.com:444/file",
+        "https://token@files.slack.com/file",
+        "https://files.slack.com/file#fragment",
+    ] {
+        let transport = queue(vec![Ok((200, metadata.clone())), Ok((302, json!({})))]);
+        transport.responses.lock().unwrap()[1]
+            .as_mut()
+            .unwrap()
+            .headers
+            .insert("location".into(), destination.into());
+        assert!(
+            adapter()
+                .transport(transport.clone())
+                .download(&attachment, 1024)
+                .await
+                .is_err()
+        );
+        assert_eq!(transport.requests.lock().unwrap().len(), 2);
+    }
+}
+
+#[tokio::test]
+async fn media_redirect_cycles_are_bounded_and_relative_locations_are_validated() {
+    let metadata = json!({"ok":true,"file":{"url_private":"https://files.slack.com/file"}});
+    let attachment = Attachment {
+        id: "F1".into(),
+        name: None,
+        media_type: None,
+        size: None,
+    };
+    let transport = queue(vec![
+        Ok((200, metadata)),
+        Ok((302, json!({}))),
+        Ok((302, json!({}))),
+        Ok((302, json!({}))),
+        Ok((302, json!({}))),
+    ]);
+    for response in transport.responses.lock().unwrap().iter_mut().skip(1) {
+        response
+            .as_mut()
+            .unwrap()
+            .headers
+            .insert("Location".into(), "/file".into());
+    }
+    assert!(matches!(
+        adapter()
+            .transport(transport.clone())
+            .download(&attachment, 1024)
+            .await,
+        Err(Error::Capacity("Slack media redirects"))
+    ));
+    assert_eq!(transport.requests.lock().unwrap().len(), 5);
+}
 #[tokio::test]
 async fn external_upload_uses_form_parameters_and_omits_absent_thread() {
     for thread in [None, Some("1000.001".to_owned())] {
@@ -480,6 +578,36 @@ async fn download_uses_get_lookup_with_encoded_file_id() {
         requests[1].headers["authorization"],
         "Bearer synthetic-token"
     );
+}
+
+#[tokio::test]
+async fn download_prefers_the_native_download_url() {
+    for file in [
+        json!({"url_private_download":"https://files.slack.com/download"}),
+        json!({"url_private_download":"https://files.slack.com/download","url_private":"https://files.slack.com/view"}),
+    ] {
+        let transport = queue(vec![
+            Ok((200, json!({"ok":true,"file":file}))),
+            Ok((200, json!({"content":"synthetic"}))),
+        ]);
+        adapter()
+            .transport(transport.clone())
+            .download(
+                &Attachment {
+                    id: "F1".into(),
+                    name: None,
+                    media_type: None,
+                    size: None,
+                },
+                1024,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            transport.paths.lock().unwrap()[1],
+            "https://files.slack.com/download"
+        );
+    }
 }
 #[tokio::test]
 async fn media_contract_and_agent_surface_operations() {

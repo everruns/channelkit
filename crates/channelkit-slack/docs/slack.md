@@ -47,6 +47,11 @@ history, modern external file uploads, and bounded authenticated downloads are s
 External uploads send form-encoded filename/length parameters and omit `thread_ts`
 for channel-level files. Downloads look up file metadata with `GET files.info`, then
 fetch the validated private URL with a bounded authenticated request.
+Downloads prefer `url_private_download` when supplied. The Slack adapter can follow
+up to three explicit file redirects, including relative locations, but validates
+HTTPS, port, userinfo and the same two approved Slack file hosts before every hop.
+Credentials never reach an unapproved origin. The shared transport still follows no
+implicit redirects; response URLs and unrelated provider calls gain no redirect mode.
 Text and Markdown differ explicitly. Cards map to Block Kit with notification fallback.
 History requires matching channel-history scopes; commercially distributed non-Marketplace
 apps can have tighter history rate limits. Pages/cursors are returned to the caller.

@@ -11,7 +11,10 @@ Mention/message duplicates share a semantic ID. Sender names are untrusted input
 Replies use the endpoint's token. Normal text and Markdown/card payloads are explicit.
 Native stream support is conditional on a DM thread; other targets buffer. Reactions,
 user lookup, modern upload/download, history, status/title, edit/delete are explicit
-operations. Media hosts are restricted; redirects are never followed by default.
+operations. Media hosts are restricted; the shared transport never follows redirects.
+Downloads prefer Slack's explicit download URL and follow at most three explicit
+redirects, revalidating the unchanged Slack file-host allowlist before every request.
+Off-host, credential-bearing, downgraded and over-limit redirects fail before I/O.
 External upload parameters use form encoding; channel-level completion omits the
 optional thread timestamp rather than sending null. File metadata uses GET with an
 encoded file ID. Live testing caught JSON upload-parameter rejection, null-thread

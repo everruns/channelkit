@@ -671,28 +671,54 @@ impl Slack {
                 false,
             )
             .await?;
-        let url = required(&result["file"], "url_private")?;
-        validate_slack_media_url(url)?;
-        let response = self
-            .transport
-            .execute(Request {
-                method: "GET".into(),
-                url: url.into(),
-                headers: std::collections::BTreeMap::from([(
-                    "authorization".into(),
-                    format!("Bearer {}", self.token),
-                )]),
-                body: vec![],
-                max_response_bytes: max_bytes,
-            })
-            .await?;
-        if response.status / 100 != 2 {
-            return Err(Error::Rejected {
-                // Preserve the safe status without exposing private URLs, headers or bodies.
-                code: format!("media_http_{}", response.status),
-            });
+        let file = &result["file"];
+        let source = file["url_private_download"]
+            .as_str()
+            .filter(|url| !url.is_empty())
+            .or_else(|| file["url_private"].as_str().filter(|url| !url.is_empty()))
+            .ok_or(Error::InvalidResponse)?;
+        let mut url = url::Url::parse(source).map_err(|_| Error::InvalidResponse)?;
+        let mut redirects = 0;
+        loop {
+            validate_slack_media_url(url.as_str())?;
+            let response = self
+                .transport
+                .execute(Request {
+                    method: "GET".into(),
+                    url: url.to_string(),
+                    headers: std::collections::BTreeMap::from([(
+                        "authorization".into(),
+                        format!("Bearer {}", self.token),
+                    )]),
+                    body: vec![],
+                    max_response_bytes: max_bytes,
+                })
+                .await?;
+            if matches!(response.status, 301 | 302 | 303 | 307 | 308) {
+                if redirects >= 3 {
+                    return Err(Error::Capacity("Slack media redirects"));
+                }
+                let destination = response
+                    .headers
+                    .iter()
+                    .find(|(name, _)| name.eq_ignore_ascii_case("location"))
+                    .map(|(_, value)| value)
+                    .ok_or(Error::InvalidResponse)?;
+                url = url.join(destination).map_err(|_| Error::InvalidResponse)?;
+                // Explicit provider redirects retain credentials only within the original
+                // Slack file-host allowlist. The shared transport never follows redirects.
+                validate_slack_media_url(url.as_str())?;
+                redirects += 1;
+                continue;
+            }
+            if response.status / 100 != 2 {
+                return Err(Error::Rejected {
+                    // Preserve the safe status without exposing private URLs, headers or bodies.
+                    code: format!("media_http_{}", response.status),
+                });
+            }
+            return Ok(response.body);
         }
-        Ok(response.body)
     }
 }
 fn validate_slack_media_url(value: &str) -> Result<()> {

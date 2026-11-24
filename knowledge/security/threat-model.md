@@ -10,7 +10,7 @@ title: Messaging trust boundaries
 | TM-INGRESS-001 | Forged/replayed requests | Raw-byte HMAC; timestamp checks; missing/invalid/tampered/bounded-body cases. |
 | TM-SCOPE-001 | Cross-installation operations | Structured provider/installation keys; mismatched event and target cases. |
 | TM-LOOP-001 | Self-response loops | Bot filtering and semantic message deduplication. |
-| TM-MEDIA-001 | Credential-bearing arbitrary fetch | Lazy handles, approved origins, no redirects, bounded streaming HTTP; private interaction responses pin the Slack hooks origin and never carry bot Authorization. |
+| TM-MEDIA-001 | Credential-bearing arbitrary fetch | Lazy handles, approved origins, no implicit redirects, bounded streaming HTTP; Slack media follows at most three redirects revalidated against its unchanged file-host allowlist; private interaction responses pin the Slack hooks origin and never carry bot Authorization. |
 | TM-OUTPUT-001 | Unbounded retained data/work | State/history/output/dispatch bounds and capacity failure cases. |
 | TM-SEND-001 | Duplicate ambiguous sends | Typed unknown/partial results; no implicit side-effect retries. |
 | TM-ACTION-001 | Reaction or button treated as permission | Separate event routes; control actor retention; feedback requires a host-correlated reply; application-owned pending-action authorization. |
