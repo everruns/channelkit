@@ -82,4 +82,4 @@ Sources: [Chat SDK Teams semantics](https://chat-sdk.dev/adapters/official/teams
 [Microsoft Bot Connector authentication](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-authentication),
 [Teams reactions](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/agent-reactions),
 and [Microsoft's reaction client](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/clients/reaction/reaction.ts).
-See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.2/channelkit/guide/).
+See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.3/channelkit/guide/).

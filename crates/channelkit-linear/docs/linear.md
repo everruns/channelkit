@@ -76,4 +76,4 @@ Sources: [Chat SDK Linear semantics](https://chat-sdk.dev/adapters/official/line
 [Linear webhooks](https://linear.app/developers/webhooks),
 [Agent interaction](https://linear.app/developers/agent-interaction), and the
 [official GraphQL schema](https://raw.githubusercontent.com/linear/linear/refs/heads/master/packages/sdk/src/schema.graphql).
-See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.2/channelkit/guide/).
+See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.3/channelkit/guide/).

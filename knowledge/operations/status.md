@@ -51,6 +51,16 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
+## Rust alpha.3 candidate
+
+The next candidate adds bounded Markdown edits, explicit block removal during plain
+retraction, full in-place fallback and replayable known-handle stream closure. The
+live Slack suite checks the provider's normalized plain replacement readback. It
+retains the seven-package alpha scope. Exact-source main and registry qualification
+are required before adoption; no alpha.3 publication or completed Everruns migration
+is claimed yet. See [Slack contracts](../providers/slack.md) and
+[release process](release.md).
+
 ## Rust alpha.2 publication: November 24, 2026
 
 Rust `0.1.0-alpha.2` is published, with the same seven-package publication
