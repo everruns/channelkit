@@ -12,6 +12,8 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod identity;
+pub use identity::{SlackIdentity, inspect_token};
 mod media;
 pub use media::{SlackUploadOptions, SlackUploadedFile};
 mod streaming;
@@ -441,44 +443,7 @@ impl Slack {
         .await
     }
     async fn execute_api_request(&self, request: Request, side_effect: bool) -> Result<Value> {
-        let result = self.transport.execute(request).await;
-        let response = match result {
-            Err(Error::Transport | Error::Capacity(_) | Error::InvalidResponse) if side_effect => {
-                return Err(Error::DeliveryUnknown);
-            }
-            other => other?,
-        };
-        if let Some(error) = response.rate_limit() {
-            return Err(error);
-        }
-        if response.status >= 500 && side_effect {
-            return Err(Error::DeliveryUnknown);
-        }
-        let value = response.json().map_err(|error| {
-            if side_effect {
-                Error::DeliveryUnknown
-            } else {
-                error
-            }
-        })?;
-        if response.status / 100 != 2 || value["ok"] != true {
-            let code = safe_code(value["error"].as_str().unwrap_or("http_error"));
-            if side_effect
-                && matches!(
-                    code.as_str(),
-                    "fatal_error" | "internal_error" | "request_timeout"
-                )
-            {
-                return Err(Error::DeliveryUnknown);
-            }
-            if code == "ratelimited" {
-                return Err(Error::RateLimited {
-                    retry_after: std::time::Duration::from_secs(1),
-                });
-            }
-            return Err(Error::Rejected { code });
-        }
-        Ok(value)
+        identity::execute(&self.transport, request, side_effect).await
     }
     pub async fn lookup_user(&self, id: &str) -> Result<User> {
         let response = self

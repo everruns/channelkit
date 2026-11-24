@@ -7,6 +7,10 @@ title: Slack adapter
 HMAC verifies original bytes and bounded timestamp skew. JSON events and signed forms
 share verification. The installation's workspace is checked before normalization.
 Mention/message duplicates share a semantic ID. Sender names are untrusted input.
+Typed token inspection discovers the actual workspace and bot user before an adapter
+has a configured team. It uses the host's transport and API origin with no invented
+identity, signing credential, cache or retry. The host binds the result to its own
+installation; inbound data never chooses which credential to inspect.
 
 Replies use the endpoint's token. Normal text and Markdown/card payloads are explicit.
 Native stream support is conditional on a DM thread; other targets buffer. Reactions,
@@ -42,6 +46,9 @@ stale or additional block contents; empty blocks alone are not the provider's fo
 Known-handle closure treats an already closed or removed message as settled, allowing
 host recovery after a remote close/local-checkpoint gap. Permission failures and
 ambiguous acceptance remain errors, with no automatic retry.
+A definite first-chunk append refusal preserves its retry advice/rejection directly.
+Only accepted-prefix or unknown append failures carry a partial marker; an open
+stream reference alone is not evidence that an append was accepted.
 Signed HTTP and host-authenticated Socket Mode envelopes share normalization. The
 host owns the socket and ACK policy; public HTTP cannot select the trusted path.
 Socket-only construction requires no HTTP signing secret and explicitly disables

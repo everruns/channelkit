@@ -47,21 +47,26 @@ impl Slack {
     /// Append Markdown, splitting at Slack's 12,000-character limit without truncation.
     ///
     /// Empty text is a no-op. Input is bounded by `MAX_OUTPUT_BYTES` per call.
-    /// Failures retain the already-open message reference as `PartialDelivery`;
-    /// the host must not replay the full append after partial or unknown acceptance.
+    /// A definite refusal before the first chunk preserves its typed cause;
+    /// partial or unknown acceptance retains the open reference as `PartialDelivery`.
+    /// The host must not replay the full append after partial or unknown acceptance.
     pub async fn append_stream(&self, stream: &MessageRef, text: &str) -> Result<()> {
         self.check_stream_reference(stream)?;
-        for part in split_text(text, 12000)? {
-            self.api_call(
+        for (index, part) in split_text(text, 12000)?.into_iter().enumerate() {
+            if let Err(source) = self.api_call(
                 "chat.appendStream",
                 json!({"channel":stream.conversation.channel,"ts":stream.id,"markdown_text":part}),
                 true,
             )
-            .await
-            .map_err(|source| Error::PartialDelivery {
-                confirmed: vec![stream.clone()],
-                source: Box::new(source),
-            })?;
+            .await {
+                if index == 0 && matches!(&source, Error::RateLimited { .. } | Error::Rejected { .. }) {
+                    return Err(source);
+                }
+                return Err(Error::PartialDelivery {
+                    confirmed: vec![stream.clone()],
+                    source: Box::new(source),
+                });
+            }
         }
         Ok(())
     }

@@ -53,7 +53,7 @@ passed; a passing run does not establish the cause of earlier failures.
 
 ## Rust alpha.3 candidate
 
-The next candidate adds bounded Markdown edits, explicit block removal during plain
+The next candidate adds typed bot identity discovery, bounded Markdown edits, explicit block removal during plain
 retraction, full in-place fallback and replayable known-handle stream closure. The
 live Slack suite checks the provider's normalized plain replacement readback. It
 retains the seven-package alpha scope. Exact-source main and registry qualification

@@ -42,6 +42,12 @@ routes. Unknown event types are no-ops.
 
 ## Operations and capabilities
 
+`inspect_token(token, api_origin, transport)` returns the workspace and bot user
+for an application-owned credential before constructing a scoped adapter. Use it
+when setup has no workspace ID yet; bind the returned identity to your own
+installation. This read performs no retry and does not authenticate inbound requests.
+Provider failures use the same bounded, credential-redacting envelope parser.
+
 Posting, editing/deleting bot-owned messages, reactions, user lookup, native paginated
 history, modern external file uploads, and bounded authenticated downloads are supported.
 External uploads send form-encoded filename/length parameters and omit `thread_ts`
@@ -60,6 +66,10 @@ or an extra post. Unrepresentable replacements return an error; a host retractin
 unsafe output must choose a bounded replacement notice. Card actions are preserved.
 Stopping a known stream that Slack reports already closed or removed is successful
 cleanup. Permission and unknown-acceptance failures remain errors; no retry is started.
+An append rejected before its first chunk is accepted returns the rate limit or
+rejection directly. After an accepted prefix, or on unknown acceptance, it returns
+partial delivery with the known stream reference. The host retains that handle and
+must not replay a partially accepted append.
 History requires matching channel-history scopes; commercially distributed non-Marketplace
 apps can have tighter history rate limits. Pages/cursors are returned to the caller.
 

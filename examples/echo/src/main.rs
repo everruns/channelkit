@@ -203,21 +203,28 @@ async fn live_slack_step<T>(
     result
 }
 async fn live_slack(reactions: bool) -> Result<()> {
-    let slack = Slack::from_env("live-slack")?.transport(Arc::new(LiveMediaTransport(
+    let transport: channelkit::http::SharedTransport = Arc::new(LiveMediaTransport(
         channelkit::http::ReqwestTransport::new()?,
-    )));
+    ));
+    let token =
+        std::env::var("SLACK_BOT_TOKEN").map_err(|_| Error::InvalidInput("SLACK_BOT_TOKEN"))?;
     let channel = std::env::var("SLACK_TEST_CHANNEL")
         .map_err(|_| Error::InvalidInput("SLACK_TEST_CHANNEL"))?;
     let auth = live_slack_step(
         "authentication",
-        slack.api_call("auth.test", json!({}), false),
+        channelkit_slack::inspect_token(&token, "https://slack.com/api", transport.clone()),
     )
     .await?;
     let expected =
         std::env::var("SLACK_TEAM_ID").map_err(|_| Error::InvalidInput("SLACK_TEAM_ID"))?;
-    if auth["team_id"] != expected {
+    if auth.team_id != expected {
         return Err(Error::Scope);
     }
+    let secret = std::env::var("SLACK_SIGNING_SECRET")
+        .map_err(|_| Error::InvalidInput("SLACK_SIGNING_SECRET"))?;
+    let slack = Slack::new("live-slack", auth.team_id, token, secret)?
+        .transport(transport)
+        .bot_user(auth.user_id);
     let target = ConversationKey::new(Provider::Slack, "live-slack", channel, None)?;
     let receipt=live_slack_step("message API acceptance",slack.post(&target,Content::Markdown("**Channelkit live integration**\nRust adapter → Slack API → readback → reaction → cleanup.".into()))).await?;
     let reference = &receipt.messages[0];

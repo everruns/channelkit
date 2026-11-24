@@ -253,3 +253,23 @@ async fn failed_append_preserves_the_open_reference_and_failure_kind() {
         assert_eq!(server.requests.lock().unwrap().len(), 2);
     }
 }
+
+#[tokio::test]
+async fn first_append_refusal_preserves_retry_advice_without_claiming_an_accepted_prefix() {
+    for (status, body) in [
+        (429, json!({})),
+        (200, json!({"ok":false,"error":"missing_scope"})),
+    ] {
+        let server = Server::start(vec![(status, body)]).await;
+        let error = adapter(&server)
+            .append_stream(&handle(), "no accepted prefix")
+            .await
+            .unwrap_err();
+        if status == 429 {
+            assert!(matches!(error, Error::RateLimited { .. }));
+        } else {
+            assert!(matches!(error, Error::Rejected { code } if code == "missing_scope"));
+        }
+        assert_eq!(server.requests.lock().unwrap().len(), 1);
+    }
+}

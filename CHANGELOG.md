@@ -4,6 +4,11 @@
 
 ## 0.1.0-alpha.3 — candidate
 
+- Discover a bot token's workspace/user through the host transport before creating
+  a scoped Slack adapter. Preserve typed failures and redact credential echoes.
+- Preserve retry advice for definite first-chunk stream refusals; retain partial
+  markers for accepted-prefix and unknown append failures.
+
 - Replace Slack Markdown in bounded blocks and explicitly clear old blocks during
   plain edits. Definite Markdown refusal can fall back in place without truncating
   text or dropping card actions. Qualify plain replacement through live readback.
