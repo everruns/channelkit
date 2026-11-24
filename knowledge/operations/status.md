@@ -51,14 +51,23 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
-## Rust adoption candidate: November 24, 2026
+## Rust alpha.2 publication: November 24, 2026
 
-The next Rust candidate is `0.1.0-alpha.2`, with the same seven-package publication
+Rust `0.1.0-alpha.2` is published, with the same seven-package publication
 scope and Teams/X deferrals. It contains the host-driven Slack primitives, per-part
 receipt callbacks, grouped Markdown and upload options required by the consuming
-Everruns bridge. The candidate must pass exact-source quality, live API, packaging,
-public-doc and registry verification before it is a usable public dependency.
-No new registry publication or completed Everruns migration is claimed here.
+Everruns bridge. The immutable source is
+[`0c9e7c7`](https://github.com/everruns/channelkit/commit/0c9e7c7ea3ec8a3e316f5f6f0926b369575f1906).
+Exact-main [quality/packaging](https://github.com/everruns/channelkit/actions/runs/45421499977),
+[five-provider live API](https://github.com/everruns/channelkit/actions/runs/45421500059),
+[native builds](https://github.com/everruns/channelkit/actions/runs/45421500357), and
+[OIDC publication](https://github.com/everruns/channelkit/actions/runs/45425422501) passed.
+Registry readback verified all seven checksums and source revisions, packaged guides
+and skill bytes, versioned Rustdoc and a fresh registry-only consumer without SQL
+dependencies. The [prerelease evidence](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.2)
+records these checks. Its verification harness now declares the echo example's URL
+dependency explicitly; this tooling correction does not change the published crates.
+Everruns migration and provider-origin qualification remain separate consumer work.
 The separately staged npm guide release is unchanged.
 
 ## Initial alpha candidate: November 2, 2026

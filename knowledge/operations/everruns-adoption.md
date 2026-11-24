@@ -75,8 +75,9 @@ It exercises Slack/WhatsApp actor/message/routing mappings and leaves that check
 unchanged. It does not exercise the new stream API, real agent turns, tenant storage,
 native Slack events or deployment. Run it again for the frozen adoption candidate.
 
-The source-only incremental API is not a published alpha feature until a later
-qualified release contains it. See [Slack contracts](../providers/slack.md),
+The incremental API and receipt seam are available in the qualified Rust
+`0.1.0-alpha.2` registry release. This publication does not complete the consuming
+Everruns migration. See [Slack contracts](../providers/slack.md),
 [verification layers](testing.md), [current evidence](status.md), and
 [release process](release.md). Other providers need separate consumer qualifications;
 their presence in the source tree is not an Everruns support claim.

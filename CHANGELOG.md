@@ -4,7 +4,8 @@
 
 ## 0.1.0-alpha.2 — 2026-11-24
 
-Rust adoption candidate; publication is qualified separately from source checks.
+Published Rust alpha; registry artifacts, versioned documentation and fresh
+registry-only consumption are verified separately from source checks.
 
 - Expose host-driven Slack start/append/stop streams and preserve ambiguous/partial
   acceptance without spawning a worker or automatically repeating sends.
@@ -19,7 +20,7 @@ Rust adoption candidate; publication is qualified separately from source checks.
 - Retain upload comments and file receipts. Validate media redirects against the
   existing file hosts and report sanitized HTTP status without private URLs.
 
-This candidate does not complete Everruns integration or provider-origin gates.
+This release does not complete Everruns integration or provider-origin gates.
 Python and npm publication remain separate from this Rust alpha release.
 
 - Omit absent Slack history cursor/thread arguments instead of sending JSON null,

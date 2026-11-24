@@ -51,7 +51,7 @@ def consumer(packages, version):
         (root / 'Cargo.toml').write_text(
             '[package]\nname = "channelkit-public-consumer"\nversion = "0.0.0"\nedition = "2024"\n'
             '[dependencies]\n' + '\n'.join(f'{name} = "={version}"' for name in packages)
-            + '\ntokio = { version = "1", features = ["rt-multi-thread", "net"] }\nserde_json = "1"\n')
+            + '\ntokio = { version = "1", features = ["rt-multi-thread", "net"] }\nserde_json = "1"\nurl = "2"\n')
         (root / 'src/main.rs').write_bytes((ROOT / 'examples/echo/src/main.rs').read_bytes())
         (root / 'src/bin').mkdir()
         (root / 'src/bin/adapters.rs').write_text('fn adapter<T: channelkit::Adapter>() {}\nfn main() {\n' +
