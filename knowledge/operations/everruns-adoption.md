@@ -28,18 +28,26 @@ automatic retries. These are synthetic loopback tests, not provider-origin or
 production-adopter proof. The existing one-shot stream remains available and retains
 its existing consumption/lifetime policy.
 
-## Remaining migration work
+## Provider prerequisites added
 
-- A bounded explicitly host-authenticated Slack event projection for Socket Mode,
-  sharing normalization with signed HTTP without an HTTP verification bypass.
-  Socket connection ownership remains in the host.
-- Preserve Slack-native attachment/unfurl descriptions, source/surface context and
-  private interaction container references where the neutral model loses information.
-- Qualify typed message options for correlation metadata, independent action values,
-  links and private/ephemeral cards. Host policies and session IDs stay outside the
-  provider API. The current raw API escape hatch alone does not prove integration.
-- Preserve actual consumer formatting, mention safety, target authorization,
-  status/title compatibility, reaction mapping, media boundaries and permissions.
+- Bounded host-authenticated Socket Mode and signed HTTP share normalization;
+  socket supervision stays with the host. Native context retains file/unfurl,
+  surface/subtype and private interaction references.
+- Bounded message metadata, independent action values, HTTPS link buttons,
+  private cards and resolved-card replacement use typed Slack extensions. Private
+  response credentials stay separate from neutral events and display context.
+- Current agent status/title APIs fall back only on definite unknown-method refusal.
+  Download failures retain sanitized HTTP status for diagnosis.
+
+The [ingress tests](../../crates/channelkit-slack/tests/ingress_context.rs) and
+[message-option tests](../../crates/channelkit-slack/tests/message_options.rs) cover
+these contracts through signed fixtures and actual loopback HTTP. Provider-native
+clicks, Socket Mode reconnects and an Everruns deployment remain consumer qualification.
+
+## Remaining consumer migration work
+
+- Integrate the typed provider primitives while retaining consumer formatting,
+  mention safety, destination authorization, reaction mapping and media limits.
 - Extend the consumer's delivery outcomes/checkpoints before adopting writes:
   retain all accepted references, rate-limit advice and unknown acceptance. Never
   translate `DeliveryUnknown` into an automatically retryable transport error.

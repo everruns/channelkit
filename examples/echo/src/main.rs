@@ -2,7 +2,7 @@ use channelkit::{
     http::{Request, Response, Transport},
     *,
 };
-use channelkit_slack::Slack;
+use channelkit_slack::{Slack, SlackButton, SlackCard, SlackMessageMetadata, SlackPostOptions};
 use channelkit_whatsapp::WhatsApp;
 use serde_json::{Value, json};
 use std::{
@@ -140,6 +140,7 @@ async fn live_slack(reactions: bool) -> Result<()> {
         if matches.is_empty(){println!("Live Slack readback: no matching test message; result count {}",result["messages"].as_array().map_or(0,Vec::len));return Err(Error::InvalidResponse);}
         if !formatted_readback(matches[0]) { return Err(Error::InvalidResponse); }
         if reactions {
+            live_slack_cards(&slack, &target).await?;
             let bytes = b"Synthetic Channelkit integration fixture\n";
             let file_id = live_slack_step("file upload",slack.upload(&target, "channelkit-live.txt", bytes)).await?;
             let media_result = live_slack_step("file download",slack.download(&Attachment { id: file_id.clone(), name: None, media_type: None, size: Some(bytes.len() as u64) }, 1024)).await;
@@ -155,6 +156,55 @@ async fn live_slack(reactions: bool) -> Result<()> {
     println!(
         "Live Slack: auth, markdown post, readback, edit, and cleanup PASS; reactions and media tested: {reactions}"
     );
+    Ok(())
+}
+async fn live_slack_cards(slack: &Slack, target: &ConversationKey) -> Result<()> {
+    let card = SlackCard {
+        title: Some("Channelkit synthetic card".into()),
+        text: "Synthetic API test; no operation is authorized by this card.".into(),
+        actions: vec![
+            SlackButton {
+                action_id: "synthetic_choice".into(),
+                label: "Synthetic choice".into(),
+                value: Some("synthetic-pending-key".into()),
+                url: None,
+            },
+            SlackButton {
+                action_id: "synthetic_link".into(),
+                label: "Example link".into(),
+                value: None,
+                url: Some("https://example.com/".into()),
+            },
+        ],
+    };
+    let options = SlackPostOptions {
+        metadata: Some(SlackMessageMetadata {
+            event_type: "channelkit_live_card".into(),
+            event_payload: BTreeMap::from([("correlation".into(), json!("synthetic-only"))]),
+        }),
+    };
+    let receipt = live_slack_step(
+        "native card acceptance",
+        slack.post_card(target, &card, &options),
+    )
+    .await?;
+    let reference = &receipt.messages[0];
+    let check=async {
+        let history=live_slack_step("native card readback",slack.api_call("conversations.history",json!({
+            "channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1,"include_all_metadata":true,
+        }),false)).await?;
+        let message=history["messages"].as_array().and_then(|messages|messages.iter().find(|message|message["ts"]==reference.id)).ok_or(Error::InvalidResponse)?;
+        if message["blocks"][2]["elements"][0]["value"]!="synthetic-pending-key"
+            || message["blocks"][2]["elements"][1]["url"]!="https://example.com/"
+            || message["metadata"]["event_payload"]["correlation"]!="synthetic-only" {
+            return Err(Error::InvalidResponse);
+        }
+        live_slack_step("native card edit",slack.edit_card(reference,&SlackCard {title:None,text:"Synthetic card test completed.".into(),actions:vec![]})).await?;
+        Ok(())
+    }.await;
+    let cleanup = live_slack_step("native card cleanup", slack.delete(reference)).await;
+    check?;
+    cleanup?;
     Ok(())
 }
 async fn live_whatsapp() -> Result<()> {

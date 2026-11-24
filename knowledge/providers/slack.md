@@ -28,6 +28,21 @@ truncation; failures retain the open reference and unknown/partial acceptance.
 These operations start no worker, retry or cleanup task. The host owns authorization,
 cumulative limits, closure on every terminal path and reconciliation after a crash;
 closing then editing the same message permits guardrail retraction.
-Socket Mode, OAuth provisioning, and stream rotation are not in this development snapshot.
+Signed HTTP and host-authenticated Socket Mode envelopes share normalization. The
+host owns the socket and ACK policy; public HTTP cannot select the trusted path.
+Typed context preserves files, legacy unfurls, surface/subtype and ephemeral source
+references without retaining private download URLs. Semantic message IDs include the
+channel while folding mention/message duplicates.
+Native card actions have independent values and HTTPS links; bounded host metadata
+is stamped on every split post. Private cards use an explicit requester. Their
+verified response handles stay outside neutral events/context, redact diagnostics,
+expire, and can only reach the pinned Slack hooks origin without bot Authorization.
+Hosts encrypt persisted handles and own authorization and use-count limits.
+Agent status/title use current methods and only fall back after `unknown_method`.
+Markdown can fall back once after definite `invalid_blocks` refusal, preserving full
+text and metadata; native cards never silently drop their buttons.
+Download HTTP statuses are preserved as sanitized rejection codes. A transient live
+failure was followed by a passing dedicated suite; no unproved cause is asserted.
+OAuth provisioning, socket supervision, and stream rotation stay outside this increment.
 
 See [verification status](../operations/status.md) and [threat model](../security/threat-model.md).

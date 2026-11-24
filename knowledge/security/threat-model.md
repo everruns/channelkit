@@ -10,10 +10,16 @@ title: Messaging trust boundaries
 | TM-INGRESS-001 | Forged/replayed requests | Raw-byte HMAC; timestamp checks; missing/invalid/tampered/bounded-body cases. |
 | TM-SCOPE-001 | Cross-installation operations | Structured provider/installation keys; mismatched event and target cases. |
 | TM-LOOP-001 | Self-response loops | Bot filtering and semantic message deduplication. |
-| TM-MEDIA-001 | Credential-bearing arbitrary fetch | Lazy handles, approved origins, no redirects, bounded streaming HTTP. |
+| TM-MEDIA-001 | Credential-bearing arbitrary fetch | Lazy handles, approved origins, no redirects, bounded streaming HTTP; private interaction responses pin the Slack hooks origin and never carry bot Authorization. |
 | TM-OUTPUT-001 | Unbounded retained data/work | State/history/output/dispatch bounds and capacity failure cases. |
 | TM-SEND-001 | Duplicate ambiguous sends | Typed unknown/partial results; no implicit side-effect retries. |
 | TM-ACTION-001 | Reaction or button treated as permission | Separate event routes; control actor retention; feedback requires a host-correlated reply; application-owned pending-action authorization. |
 | TM-SECRET-001 | Token disclosure | No credential Debug implementation; sanitized API failures; secrets absent in git. |
+
+Slack's trusted Socket Mode normalizer accepts only host-authenticated envelopes,
+with the same workspace and body bounds as signed HTTP. It is not an unsigned HTTP
+verification mode. Response URL credentials are separated from serializable display
+context and neutral events; scoped expiring handles redact Debug and must be encrypted
+if hosts persist them. Forged hosts, expiry and cross-installation use fail before I/O.
 
 See [library ownership](../foundations/library.md) and [testing](../operations/testing.md).

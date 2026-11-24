@@ -10,6 +10,22 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
+## Everruns preparation: November 23, 2026
+
+Slack now has host-driven incremental streams, typed signed/Socket Mode context,
+correlation metadata, native/private cards and expiring private-response handles.
+These source APIs are not a registry publication or completed Everruns migration.
+See [adoption prerequisites](everruns-adoption.md).
+
+The first branch live run failed file download with the former opaque
+`media_unavailable` error; upload and both cleanup steps passed. The provider now
+retains sanitized HTTP status on download failure. The subsequent dedicated
+[Slack live run](https://github.com/everruns/channelkit/actions/runs/45323288100)
+passed the full suite, including file byte equality and cleanup. The original
+failure did not reproduce and its cause remains unconfirmed. That run tested
+`0ed9e021d83783b6d7d0d7aae42f93a8c701da6e`; it is not evidence for later source,
+new native agent controls or provider-origin interactions.
+
 ## Initial alpha candidate: November 2, 2026
 
 The maintainer requested registry publication and deferred Teams. The selected
@@ -161,7 +177,7 @@ is currently internal, so repository-hosted guides are not yet public documentat
 
 ## Open target features
 
-Socket Mode, OAuth install/refresh helpers, stream rotation, typed-actions derive,
+Socket connection supervision, OAuth install/refresh helpers, stream rotation, typed-actions derive,
 general progress rendering, and a complete Everruns migration are not implemented yet.
 These are open target requirements rather than shipped features. Keep current evidence
 and limitations updated; never weaken a required gate to mark the target complete.

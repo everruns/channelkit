@@ -302,6 +302,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hmac",
+ "serde",
  "serde_json",
  "sha2",
  "tokio",

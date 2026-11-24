@@ -60,9 +60,74 @@ Native streaming is available for a DM thread with the required scopes. Other ta
 use throttled post/edit Markdown output, returning all confirmed split-message references. Status/title operations are explicit Slack extensions
 and conditional on the installation/agent surface. The application owns status policy,
 progress narration, and stop authorization. Stop controls retain the native actor,
-and missing stop actors are rejected. This snapshot does not include Socket Mode,
-OAuth provisioning, stream rotation, or a general rich-progress DSL; see the capability
-inventory before relying on them.
+and missing stop actors are rejected. Status/title use `agents.sessions.*`, with
+compatibility fallback only after Slack explicitly rejects an unknown method.
+Unknown acceptance, permissions and rate limits do not trigger that fallback.
+OAuth provisioning, a socket connection manager, stream rotation and a general
+rich-progress DSL remain host or future concerns.
+
+### Provider context and Socket Mode
+
+`receive_with_context` verifies signed HTTP exactly like `Adapter::receive`, and
+also returns typed `SlackEventContext`: channel kind, subtype, file descriptions,
+legacy attachment/unfurl fields, and private interaction container references.
+Attachment-only unfurls and external-file descriptions are retained. Private file
+download URLs and interaction response credentials do not enter this serializable
+context or neutral events. Treat all display data and URLs as untrusted input.
+
+For an already authenticated host-owned Socket Mode connection, pass the original
+envelope bytes to `receive_socket_mode`. It validates bounds, envelope shape and the
+installation's workspace, and uses the same normalization as HTTP. The returned
+envelope ID lets the host apply its own acceptance policy before ACK. This trusted
+entry point must never be mounted as an unsigned public HTTP endpoint. Connection
+opening, heartbeats, reconnects, durable intake and actor authorization stay in the host.
+Message/mention semantic IDs include channel and timestamp, so duplicate delivery
+folds without conflating equal timestamps in different channels.
+
+### Host correlation and native cards
+
+`post_with_options` adds bounded `SlackMessageMetadata` to every split part and
+retains all confirmed receipt references on failure. `SlackCard`/`SlackButton` add
+independent action IDs and values plus HTTPS link buttons without changing generic
+Channelkit cards. Native bounds are enforced before sending. An explicit
+`invalid_blocks` refusal of Markdown permits one complete plain-text alternative
+with its correlation metadata retained. Cards never lose actions to this fallback,
+and unknown acceptance never triggers a second post. `post_card` returns a
+receipt; `edit_card` rewrites that message. Cards retain notification fallback text.
+
+```rust,no_run
+use channelkit::ConversationKey;
+use channelkit_slack::{Slack, SlackButton, SlackCard, SlackPostOptions};
+# async fn example(slack: &Slack, target: &ConversationKey) -> channelkit::Result<()> {
+let card = SlackCard {
+    title: Some("Approval needed".into()),
+    text: "May I apply the requested change?".into(),
+    actions: vec![SlackButton {
+        action_id: "approve".into(), label: "Approve".into(),
+        value: Some("host-owned-pending-action-key".into()), url: None,
+    }],
+};
+let receipt = slack.post_card(target, &card, &SlackPostOptions::default()).await?;
+slack.edit_card(&receipt.messages[0], &SlackCard {
+    title: None, text: "Decision recorded.".into(), actions: vec![],
+}).await?;
+# Ok(()) }
+```
+
+`post_ephemeral` addresses a host-authorized requester in the scoped conversation.
+Slack cannot edit an ephemeral post with `chat.update`: on a later verified private
+interaction, `SlackIngress.interaction_response` supplies a separate `SlackResponseUrl`
+for `replace_ephemeral`. The handle is installation-scoped, expires after thirty
+minutes, redacts Debug output, and validates Slack's exact HTTPS hooks host on use.
+The request contains no bot Authorization header and follows no implicit redirects.
+If persisted, serialize this credential **only into encrypted host storage**, never
+model input, logs, ordinary event context or client state. The host enforces Slack's
+response-use limit and requester/pending-action authorization before replacing a card.
+No helper converts a button or response URL into an approval grant.
+
+Download failures retain the HTTP status as a sanitized `media_http_STATUS` rejection
+code, without logging private URLs, headers or bodies. Reads still enforce the
+same byte/origin bounds and redirect policy.
 
 ### Host-driven incremental streams
 
@@ -97,6 +162,10 @@ must be reconciled instead of blindly repeated. These methods do not provide an
 exactly-once delivery guarantee or stream rotation.
 
 ## Verifying an integration
+
+The full designated Slack smoke also posts a native card, reads back its independent
+action value, HTTPS link and correlation metadata, edits it, and cleans it up. This
+is API acceptance/readback evidence, not a real user's click or private-card proof.
 
 Use a dedicated test channel and exercise authentication, formatted post/readback,
 edit, reaction add/removal, and file upload/download with byte equality. Remove only
