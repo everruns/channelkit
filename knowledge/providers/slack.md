@@ -21,6 +21,13 @@ History requests likewise omit absent cursor/thread arguments; explicit values a
 preserved. Native binding live verification caught Slack rejecting null history
 arguments. The CI smoke now reads its sent message through Adapter.history as well
 as the narrowly scoped provider endpoint.
+Hosts that already drive a delivery loop can open, append and stop native streams
+explicitly, retaining the serializable scoped message reference between calls.
+Optional recipient context is sent only when supplied. Appends split without
+truncation; failures retain the open reference and unknown/partial acceptance.
+These operations start no worker, retry or cleanup task. The host owns authorization,
+cumulative limits, closure on every terminal path and reconciliation after a crash;
+closing then editing the same message permits guardrail retraction.
 Socket Mode, OAuth provisioning, and stream rotation are not in this development snapshot.
 
 See [verification status](../operations/status.md) and [threat model](../security/threat-model.md).

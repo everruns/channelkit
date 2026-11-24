@@ -12,6 +12,9 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
+mod streaming;
+pub use streaming::StreamRecipient;
+
 pub trait Clock: Send + Sync {
     fn now(&self) -> u64;
 }

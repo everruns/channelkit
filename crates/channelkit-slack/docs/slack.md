@@ -64,6 +64,38 @@ and missing stop actors are rejected. This snapshot does not include Socket Mode
 OAuth provisioning, stream rotation, or a general rich-progress DSL; see the capability
 inventory before relying on them.
 
+### Host-driven incremental streams
+
+Use `start_stream`, `append_stream` and `stop_stream` when your application already
+drives its own event loop. `start_stream` returns a serializable `MessageRef`, scoped
+to this adapter's installation and DM thread. Supply optional `StreamRecipient`
+user/team context where the installation requires it. These methods have no automatic
+fallback; unsupported targets fail before sending. Keep `Adapter::stream` for a single
+bounded source with library-owned stream consumption.
+
+```rust,no_run
+use channelkit::{Adapter, Content, ConversationKey};
+use channelkit_slack::{Slack, StreamRecipient};
+# async fn example(slack: &Slack, target: &ConversationKey) -> channelkit::Result<()> {
+let recipient = StreamRecipient { user_id: "U123".into(), team_id: Some("T123".into()) };
+let stream = slack.start_stream(target, Some(&recipient)).await?;
+// Persist this reference in your own delivery checkpoint before continuing.
+slack.append_stream(&stream, "Working on the answer.").await?;
+slack.stop_stream(&stream).await?;
+// Closing before editing lets a host replace text retracted by its own guardrail.
+slack.edit(&stream, Content::Markdown("The reviewed answer.".into())).await?;
+# Ok(()) }
+```
+
+The host owns lifetime, cumulative output bounds, cancellation, and closure on every
+terminal path. Dropping a reference performs no I/O. Each append is bounded by
+`MAX_OUTPUT_BYTES` and split at 12,000 Unicode characters without dropping text;
+empty appends make no request. A failed append returns `PartialDelivery` with the
+open reference and underlying cause. The reference proves the stream was opened,
+not that every appended byte was accepted. Unknown starts/stops and partial appends
+must be reconciled instead of blindly repeated. These methods do not provide an
+exactly-once delivery guarantee or stream rotation.
+
 ## Verifying an integration
 
 Use a dedicated test channel and exercise authentication, formatted post/readback,
