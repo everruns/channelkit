@@ -157,3 +157,44 @@ async fn lookup_queries_bound_and_omit_parameters_before_io() {
     assert!(requests[0].path.contains("limit=1"));
     assert!(!requests[0].path.contains("unused"));
 }
+
+#[tokio::test]
+async fn thread_history_uses_the_legacy_get_query_contract() {
+    let server = Server::start(vec![(
+        200,
+        json!({"ok":true,"messages":[{"user":"U1","ts":"1.0","text":"root"}]}),
+    )])
+    .await;
+    let slack =
+        channelkit_slack::Slack::new("install", "T1", "synthetic-token", "synthetic-secret")
+            .unwrap()
+            .api_origin(&server.origin)
+            .unwrap();
+    let target = channelkit::ConversationKey::new(
+        channelkit::Provider::Slack,
+        "install",
+        "C1",
+        Some("1.0".into()),
+    )
+    .unwrap();
+    assert_eq!(
+        slack
+            .history_with_context(&target, None, 1)
+            .await
+            .unwrap()
+            .messages
+            .len(),
+        1
+    );
+    let requests = server.requests.lock().unwrap();
+    assert!(requests[0].headers.starts_with("GET "));
+    let url = url::Url::parse(&format!("http://fixture{}", requests[0].path)).unwrap();
+    let query = url
+        .query_pairs()
+        .collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(query["channel"], "C1");
+    assert_eq!(query["ts"], "1.0");
+    assert_eq!(query["limit"], "1");
+    assert!(!query.contains_key("cursor"));
+    assert!(requests[0].body.is_empty());
+}

@@ -24,9 +24,11 @@ optional thread timestamp rather than sending null. File metadata uses GET with 
 encoded file ID. Live testing caught JSON upload-parameter rejection, null-thread
 completion rejection, and POST file-lookup rejection; regression tests cover these
 request contracts, threaded uploads, Unicode filenames, and query encoding.
-User and bot lookups use bounded GET query parameters, including trusted raw-profile
-calls. A live adopter read found Slack ignoring JSON parameters on these endpoints;
-URL-encoded reads returned the requested bot/profile. The live Slack gate now
+User/bot lookups and thread replies use bounded GET query parameters, including
+trusted provider calls. A live adopter read found Slack ignoring JSON parameters on these endpoints;
+URL-encoded reads returned the requested bot/profile. A separate own-message probe
+confirmed JSON thread reads fail with `invalid_arguments` while GET returns the
+root; the live gate now checks that same thread through native history. The live Slack gate now
 requires native bot-user lookup before posting. Query values are percent-encoded,
 optional null values are omitted, and complex/oversized parameters fail before I/O.
 History requests likewise omit absent cursor/thread arguments; explicit values are

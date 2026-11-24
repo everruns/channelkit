@@ -441,12 +441,12 @@ impl Slack {
         let mut request = Request::json(format!("{}/{method}", self.api), self.token()?, &payload);
         // Slack ignores JSON parameters on these legacy reads. Keep encoding in
         // the provider adapter, including the trusted raw-profile escape hatch.
-        if matches!(method, "users.info" | "bots.info") {
+        if matches!(method, "users.info" | "bots.info" | "conversations.replies") {
             let parameters = payload
                 .as_object()
-                .ok_or(Error::InvalidInput("Slack lookup parameters"))?;
+                .ok_or(Error::InvalidInput("Slack read parameters"))?;
             if parameters.len() > 16 {
-                return Err(Error::InvalidInput("Slack lookup parameters"));
+                return Err(Error::InvalidInput("Slack read parameters"));
             }
             let mut query = url::form_urlencoded::Serializer::new(String::new());
             for (key, value) in parameters {
@@ -458,12 +458,12 @@ impl Slack {
                     Value::Bool(_) | Value::Number(_) => {
                         query.append_pair(key, &value.to_string());
                     }
-                    _ => return Err(Error::InvalidInput("Slack lookup parameters")),
+                    _ => return Err(Error::InvalidInput("Slack read parameters")),
                 }
             }
             let query = query.finish();
             if query.len() > 8192 {
-                return Err(Error::InvalidInput("Slack lookup parameters"));
+                return Err(Error::InvalidInput("Slack read parameters"));
             }
             request.method = "GET".into();
             request.url.push('?');

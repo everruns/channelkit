@@ -270,7 +270,7 @@ by the host. A plain fallback is sent only if the full content fits one post. Th
 identifier is correlation data, not a guarantee of provider-side exactly-once delivery;
 the host must still reconcile unknown acceptance.
 
-User and bot lookup parameters are encoded in bounded GET queries. This also applies
-to trusted `api_call("users.info", ...)` and `api_call("bots.info", ...)` reads;
+User/bot lookup and thread-history parameters are encoded in bounded GET queries. This also applies
+to trusted `api_call("users.info", ...)` and `api_call("bots.info", ...)` and `api_call("conversations.replies", ...)` reads;
 Slack ignores JSON parameters for these endpoints. Scalar values are supported,
 absent null options are omitted, and nested or oversized parameters fail before I/O.

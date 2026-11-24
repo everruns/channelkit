@@ -4,10 +4,10 @@
 
 ## 0.1.0-alpha.5 — 2026-11-24
 
-- Encode Slack user and bot lookups as bounded GET queries. Slack ignores their
+- Encode Slack user/bot lookups and thread history as bounded GET queries. Slack ignores their
   JSON parameters; hosts now receive the requested profile through native lookup
   and trusted provider calls. Query values are encoded and credentials stay headers.
-- Exercise native bot-user lookup in the live Slack gate.
+- Exercise native bot-user lookup and the posted root’s thread history in the live Slack gate.
 
 Candidate; exact-source qualification and registry publication are pending.
 

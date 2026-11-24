@@ -21,7 +21,8 @@ must not be reported as the full suite. The full command reports each operation 
 cleanup separately so failures identify the stage actually reached.
 
 The Slack command verifies the authenticated bot through native user lookup before
-posting, so a wire encoding regression cannot hide behind JSON-only fixtures.
+posting and reads its posted root through native thread history, so request encoding
+regressions cannot hide behind JSON-only fixtures.
 The full Slack command also checks reaction add/removal and upload/download/cleanup
 of its own small synthetic text file. The messaging smoke authenticates, posts Markdown, reads it back, edits it, and
 removes only its own test message. Its output distinguishes the operations executed.

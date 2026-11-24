@@ -234,6 +234,12 @@ async fn live_slack(reactions: bool) -> Result<()> {
     let receipt=live_slack_step("message API acceptance",slack.post(&target,Content::Markdown("**Channelkit live integration**\nRust adapter → Slack API → readback → reaction → cleanup.".into()))).await?;
     let reference = &receipt.messages[0];
     let check=async{
+        let mut thread = target.clone();
+        thread.thread = Some(reference.id.clone());
+        let page = live_slack_step("native thread history API", slack.history_with_context(&thread, None, 1)).await?;
+        if !page.messages.iter().any(|entry| entry.message.reference.id == reference.id) {
+            return Err(Error::InvalidResponse);
+        }
         if reactions { live_slack_step("reaction add",slack.react(reference,Some("eyes"))).await?; live_slack_step("reaction removal",slack.remove_reaction(reference,"eyes")).await?; }
         live_slack_step("message edit",slack.edit(reference,Content::Markdown("**Channelkit live integration passed**".into()))).await?;
         let history = live_slack_step("adapter history API", slack.history(&target, None, 15)).await?;

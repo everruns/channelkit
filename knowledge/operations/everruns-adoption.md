@@ -103,11 +103,12 @@ in Rust alpha.4; exact registry/source/docs and isolated consumption are verifie
 Full server migration, native interactions and deployed-host qualification remain
 consumer gates.
 
-## User identity read encoding
+## Legacy read encoding
 
 Live adopter inspection found that Slack ignores JSON parameters on user and bot
-identity reads. Native lookup and trusted raw-profile calls now use bounded GET
+identity reads and rejects JSON thread reads. Native lookup, thread history and
+trusted provider calls now use bounded GET
 queries; form/query reads returned the requested identity while the previous JSON
-read did not. The live gate requires bot-user lookup before posting. Signed fixtures
+read did not. The live gate requires bot-user lookup and native history of its own posted root. Signed fixtures
 and unrelated message API checks had not exercised this contract. Publication and
 final consumer parity remain separate gates for this correction.

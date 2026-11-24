@@ -1071,12 +1071,17 @@ async fn history_omits_absent_arguments_and_preserves_explicit_thread_and_cursor
     let first: Value = serde_json::from_slice(&requests[0].body).unwrap();
     assert!(requests[0].path.ends_with("conversations.history"));
     assert_eq!(first, json!({"channel":"C1","limit":5}));
-    let second: Value = serde_json::from_slice(&requests[1].body).unwrap();
-    assert!(requests[1].path.ends_with("conversations.replies"));
-    assert_eq!(
-        second,
-        json!({"channel":"C1","limit":10,"cursor":"page-2","ts":"1000.001"})
-    );
+    assert!(requests[1].headers.starts_with("GET "));
+    assert!(requests[1].body.is_empty());
+    let url = url::Url::parse(&format!("http://fixture{}", requests[1].path)).unwrap();
+    assert_eq!(url.path(), "/conversations.replies");
+    let query = url
+        .query_pairs()
+        .collect::<std::collections::BTreeMap<_, _>>();
+    assert_eq!(query["channel"], "C1");
+    assert_eq!(query["limit"], "10");
+    assert_eq!(query["cursor"], "page-2");
+    assert_eq!(query["ts"], "1000.001");
 }
 
 #[tokio::test]
