@@ -28,7 +28,9 @@ History requests likewise omit absent cursor/thread arguments; explicit values a
 preserved. Native history additionally retains each message's subtype, file and
 unfurl context for host backfill policy, through the same context parser used by
 signed ingress; private download URLs remain omitted. Neutral history projects
-these parsed records without inventing host policy. Native binding live verification caught Slack rejecting null history
+these parsed records without inventing host policy. Actorless system entries,
+such as retention tombstones, are omitted without inventing an author or discarding
+the rest of the page. Native binding live verification caught Slack rejecting null history
 arguments. The CI smoke now reads its sent message through Adapter.history as well
 as the narrowly scoped provider endpoint.
 Hosts that already drive a delivery loop can open, append and stop native streams

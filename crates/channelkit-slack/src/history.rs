@@ -45,6 +45,11 @@ impl Slack {
         for value in response["messages"].as_array().into_iter().flatten() {
             let mut value = value.clone();
             let context = crate::ingress::message_context(&value)?;
+            // Retention tombstones and other actorless native system entries
+            // cannot become messages. Do not invent an author or lose the page.
+            if context.subtype.is_some() && value["user"].is_null() && value["bot_id"].is_null() {
+                continue;
+            }
             let object = value.as_object_mut().ok_or(Error::InvalidResponse)?;
             object.insert("channel".into(), json!(target.channel));
             object.insert("subtype".into(), Value::Null);

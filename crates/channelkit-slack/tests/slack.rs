@@ -1238,3 +1238,24 @@ async fn native_history_retains_host_policy_context_without_private_urls() {
     );
     assert_eq!(server.requests.lock().unwrap().len(), 1);
 }
+
+#[tokio::test]
+async fn actorless_system_history_does_not_discard_a_page_of_real_messages() {
+    let server = Server::start(vec![(
+        200,
+        json!({"ok":true,"messages":[
+            {"ts":"1.0","text":"Message removed","subtype":"tombstone"},
+            {"ts":"2.0","user":"U1","text":"actual message"}
+        ]}),
+    )])
+    .await;
+    let history = adapter()
+        .api_origin(&server.origin)
+        .unwrap()
+        .history_with_context(&key(), None, 100)
+        .await
+        .unwrap();
+    assert_eq!(history.messages.len(), 1);
+    assert_eq!(history.messages[0].message.author.id, "U1");
+    assert_eq!(history.messages[0].message.text, "actual message");
+}

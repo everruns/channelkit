@@ -260,7 +260,9 @@ unfurls to decide which records belong in a conversation's backfill. Each record
 pairs its normalized message with `SlackEventContext`; private download URLs are
 omitted. The host still owns page limits, truncation notices, bot/subtype filtering
 and exclusion of the input that triggered backfill. `Adapter::history` uses this
-same parser and returns neutral messages.
+same parser and returns neutral messages. Actorless system entries such as Slack
+retention tombstones are omitted without inventing an author; they do not discard
+the rest of the page.
 
 Use `post_markdown_single` for an explicit action whose outcome must be one message.
 It accepts the same metadata options and an optional stable `client_msg_id` selected
