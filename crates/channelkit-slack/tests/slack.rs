@@ -539,13 +539,10 @@ async fn media_contract_and_agent_surface_operations() {
         )),
         Ok((403, json!({}))),
     ]);
-    assert!(
-        adapter()
-            .transport(transport)
-            .download(&attachment, 1024)
-            .await
-            .is_err()
-    );
+    assert!(matches!(
+        adapter().transport(transport).download(&attachment, 1024).await,
+        Err(Error::Rejected {code}) if code == "media_http_403"
+    ));
     let transport = queue(vec![
         Ok((
             200,

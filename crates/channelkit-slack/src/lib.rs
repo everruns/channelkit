@@ -638,7 +638,8 @@ impl Slack {
             .await?;
         if response.status / 100 != 2 {
             return Err(Error::Rejected {
-                code: "media_unavailable".into(),
+                // Preserve the safe status without exposing private URLs, headers or bodies.
+                code: format!("media_http_{}", response.status),
             });
         }
         Ok(response.body)
