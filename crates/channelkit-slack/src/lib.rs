@@ -42,7 +42,7 @@ pub struct Slack {
     installation: String,
     team: String,
     token: String,
-    secret: String,
+    secret: Option<String>,
     api: String,
     transport: SharedTransport,
     clock: Arc<dyn Clock>,
@@ -55,11 +55,33 @@ impl Slack {
         token: impl Into<String>,
         signing_secret: impl Into<String>,
     ) -> Result<Self> {
+        Self::configured(
+            installation.into(),
+            team.into(),
+            token.into(),
+            Some(signing_secret.into()),
+        )
+    }
+    /// Outbound operations and normalization for a host-authenticated Socket Mode
+    /// connection. Signed HTTP ingress is explicitly disabled, not given a fake secret.
+    pub fn new_socket_mode(
+        installation: impl Into<String>,
+        team: impl Into<String>,
+        token: impl Into<String>,
+    ) -> Result<Self> {
+        Self::configured(installation.into(), team.into(), token.into(), None)
+    }
+    fn configured(
+        installation: String,
+        team: String,
+        token: String,
+        secret: Option<String>,
+    ) -> Result<Self> {
         let adapter = Self {
-            installation: installation.into(),
-            team: team.into(),
-            token: token.into(),
-            secret: signing_secret.into(),
+            installation,
+            team,
+            token,
+            secret,
             api: "https://slack.com/api".into(),
             transport: Arc::new(ReqwestTransport::new()?),
             clock: Arc::new(SystemClock),
@@ -68,14 +90,13 @@ impl Slack {
         if adapter.installation.len() > 256 || adapter.team.len() > 256 {
             return Err(Error::InvalidInput("Slack installation or team identifier"));
         }
-        if [
-            &adapter.installation,
-            &adapter.team,
-            &adapter.token,
-            &adapter.secret,
-        ]
-        .iter()
-        .any(|v| v.is_empty() || v.len() > 4096)
+        if [&adapter.installation, &adapter.team, &adapter.token]
+            .iter()
+            .any(|v| v.is_empty() || v.len() > 4096)
+            || adapter
+                .secret
+                .as_ref()
+                .is_some_and(|secret| secret.is_empty() || secret.len() > 4096)
         {
             return Err(Error::InvalidInput("Slack credentials and installation"));
         }
@@ -108,6 +129,10 @@ impl Slack {
         self
     }
     fn verify(&self, request: &WebhookRequest) -> Result<()> {
+        let secret = self
+            .secret
+            .as_deref()
+            .ok_or(Error::Unsupported("Slack signed HTTP ingress"))?;
         request.validate()?;
         if request.method != "POST" {
             return Err(Error::InvalidInput("Slack webhook method"));
@@ -127,8 +152,8 @@ impl Slack {
             .filter(|v| v.len() == 64)
             .ok_or(Error::Authentication)?;
         let signature = hex::decode(signature).map_err(|_| Error::Authentication)?;
-        let mut mac = Hmac::<Sha256>::new_from_slice(self.secret.as_bytes())
-            .map_err(|_| Error::Authentication)?;
+        let mut mac =
+            Hmac::<Sha256>::new_from_slice(secret.as_bytes()).map_err(|_| Error::Authentication)?;
         mac.update(format!("v0:{timestamp}:").as_bytes());
         mac.update(&request.body);
         mac.verify_slice(&signature)

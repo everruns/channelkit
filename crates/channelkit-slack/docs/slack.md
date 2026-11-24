@@ -86,6 +86,10 @@ installation's workspace, and uses the same normalization as HTTP. The returned
 envelope ID lets the host apply its own acceptance policy before ACK. This trusted
 entry point must never be mounted as an unsigned public HTTP endpoint. Connection
 opening, heartbeats, reconnects, durable intake and actor authorization stay in the host.
+Construct a socket-only installation with `Slack::new_socket_mode(installation,
+team, bot_token)` when no HTTP signing secret is configured. It supports outbound
+operations and trusted envelopes while refusing both signed HTTP entry points.
+No app token, fake signing secret or connection worker enters the library.
 Message/mention semantic IDs include channel and timestamp, so duplicate delivery
 folds without conflating equal timestamps in different channels.
 

@@ -33,6 +33,8 @@ cumulative limits, closure on every terminal path and reconciliation after a cra
 closing then editing the same message permits guardrail retraction.
 Signed HTTP and host-authenticated Socket Mode envelopes share normalization. The
 host owns the socket and ACK policy; public HTTP cannot select the trusted path.
+Socket-only construction requires no HTTP signing secret and explicitly disables
+both HTTP entry points; the host still owns the authenticated connection.
 Typed context preserves files, legacy unfurls, surface/subtype and ephemeral source
 references without retaining private download URLs. Semantic message IDs include the
 channel while folding mention/message duplicates.

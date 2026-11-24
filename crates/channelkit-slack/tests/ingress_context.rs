@@ -174,3 +174,34 @@ fn semantic_message_ids_include_channel_but_fold_mention_duplicates() {
     assert_eq!(parse("message", "C1"), parse("app_mention", "C1"));
     assert_ne!(parse("message", "C1"), parse("message", "C2"));
 }
+
+#[test]
+fn socket_only_installations_require_no_http_secret_and_cannot_verify_http() {
+    let slack = Slack::new_socket_mode("install", "T1", "synthetic-token").unwrap();
+    let payload =
+        callback(json!({"type":"message","channel":"C1","user":"U1","ts":"1","text":"hello"}));
+    assert_eq!(
+        slack
+            .receive_socket_mode(&socket(payload.clone()))
+            .unwrap()
+            .ingress
+            .events
+            .len(),
+        1
+    );
+    assert!(matches!(
+        slack.receive(&signed(&payload)),
+        Err(Error::Unsupported("Slack signed HTTP ingress"))
+    ));
+    assert!(matches!(
+        slack.receive_with_context(&signed(&payload)),
+        Err(Error::Unsupported("Slack signed HTTP ingress"))
+    ));
+    for (installation, team, token) in [
+        ("", "T1", "token"),
+        ("install", "", "token"),
+        ("install", "T1", ""),
+    ] {
+        assert!(Slack::new_socket_mode(installation, team, token).is_err());
+    }
+}
