@@ -51,7 +51,7 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
-## Rust alpha.6 candidate: November 24, 2026
+## Rust alpha.6 publication: November 24, 2026
 
 A real Everruns private-file fixture failed before download because its default
 25 MiB intake ceiling exceeded Slack's former 20 MiB argument bound, even for a
@@ -61,9 +61,19 @@ an unbounded host ceiling with a small response. The live gate uses the adopter'
 25 MiB budget and still checks exact file bytes and cleanup. Upload limits,
 validated media hosts, redirects and host egress ownership are unchanged.
 
-Exact-source branch/main quality and live qualification, Rust registry publication
-and independent package/docs/consumer readback are pending. This does not satisfy
-Everruns' provider-origin message/approval or production adoption gates.
+Rust `0.1.0-alpha.6` is published from immutable clean source
+`6a582246ac2f36e7d799d05dbea683bdab35e713` with the same seven-package scope.
+Exact-main [quality/coverage/packaging](https://github.com/everruns/channelkit/actions/runs/45540526987)
+and [five-provider live API](https://github.com/everruns/channelkit/actions/runs/45540526898)
+passed; the exact source also passed all four native platforms. The
+[OIDC publisher](https://github.com/everruns/channelkit/actions/runs/45541906604)
+succeeded. All seven registry checksums/source, packaged guides/skill, versioned
+Rustdoc and fresh registry-only consumption/no-SQL boundary were independently
+verified. Actual archives, checksums and candidate/published evidence are attached
+to the [prerelease](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.6).
+
+This does not satisfy Everruns' provider-origin message/approval or production
+adoption gates, and does not publish Python/npm packages or the stable/full target.
 
 ## Rust alpha.5 publication: November 24, 2026
 

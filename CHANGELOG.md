@@ -9,7 +9,8 @@
   preserving Everruns' default intake ceiling and bounded allocation/transport reads.
 - Exercise the 25 MiB adopter budget against a real newly uploaded Slack file.
 
-Candidate; exact-source qualification and Rust registry publication are pending.
+Published Rust alpha; all seven exact registry artifacts, packaged guides/skill,
+versioned public Rustdoc and fresh registry-only/no-SQL consumption are verified.
 
 ## 0.1.0-alpha.5 — 2026-11-24
 
