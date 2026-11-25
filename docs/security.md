@@ -8,7 +8,10 @@ rejected. Tokens remain in adapters and credential-owning hosts, outside model i
 Webhook bodies are bounded at 1 MiB. Output/stream buffers are bounded at 512 KiB. Streams accept at most 4096 chunks
 and five minutes of source time; HTTP operations and cleanup can add their bounded
 request duration.
-Downloads/uploads are limited to 20 MiB and have timeout/response-size limits.
+Slack downloads read at most the smaller of the host ceiling and 25 MiB; Slack
+uploads retain their separate 20 MiB cap. Larger host ceilings do not allocate that
+budget. Other adapters retain their declared media bounds. HTTP operations also
+have timeout/response-size limits.
 State entries, local history, deduplication, pending work, and active conversations
 are bounded. Applications may configure lower limits and provide narrower hooks.
 
