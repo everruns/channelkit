@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-slack = "=0.1.0-alpha.5"
+channelkit-slack = "=0.1.0-alpha.6"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-slack/0.1.0-alpha.5/channelkit_slack/)
+[Versioned API and guide](https://docs.rs/channelkit-slack/0.1.0-alpha.6/channelkit_slack/)
 · [Packaged guide](docs/slack.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

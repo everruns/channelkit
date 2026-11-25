@@ -16,6 +16,9 @@ Replies use the endpoint's token. Normal text and Markdown/card payloads are exp
 Native stream support is conditional on a DM thread; other targets buffer. Reactions,
 user lookup, modern upload/download, history, status/title, edit/delete are explicit
 operations. Media hosts are restricted; the shared transport never follows redirects.
+Downloads cap the caller ceiling at 25 MiB instead of rejecting a larger host
+budget; this preserves Everruns' default 25 MiB intake policy for small files and
+keeps response reads bounded. Uploads retain their separate 20 MiB bound.
 Downloads prefer Slack's explicit download URL and follow at most three explicit
 redirects, revalidating the unchanged Slack file-host allowlist before every request.
 Off-host, credential-bearing, downgraded and over-limit redirects fail before I/O.

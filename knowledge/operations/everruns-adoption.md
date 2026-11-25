@@ -11,6 +11,14 @@ agents, storage, OAuth consent, installation lifecycle and recovery in the consu
 See [library ownership](../foundations/library.md) and
 [Everruns' channel architecture](https://github.com/everruns/everruns/blob/81a8f6922cd21b5495d3e322e1338e22ce0f4eba/knowledge/integrations/channels.md).
 
+## Native file intake budget
+
+Everruns passes a 25 MiB per-file intake ceiling. Slack download treats its argument
+as a ceiling, capped by the library at 25 MiB, rather than rejecting a larger host
+budget before reading even a tiny file. The live adopter flow exposed that
+mismatch; a focused regression and the live Slack upload/readback check exercise
+the host's budget. This does not change upload limits or host egress ownership.
+
 ## Initial upstream increment
 
 Everruns consumes one event at a time and owns delivery cadence, cancellation,

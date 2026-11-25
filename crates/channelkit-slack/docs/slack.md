@@ -53,6 +53,9 @@ history, modern external file uploads, and bounded authenticated downloads are s
 External uploads send form-encoded filename/length parameters and omit `thread_ts`
 for channel-level files. Downloads look up file metadata with `GET files.info`, then
 fetch the validated private URL with a bounded authenticated request.
+Downloads accept a nonzero caller ceiling and read at most the smaller of that
+ceiling and `MAX_DOWNLOAD_BYTES` (25 MiB). A larger host ceiling does not reject a
+small file or allocate that ceiling. Uploads retain their separate 20 MiB bound.
 Downloads prefer `url_private_download` when supplied. The Slack adapter can follow
 up to three explicit file redirects, including relative locations, but validates
 HTTPS, port, userinfo and the same two approved Slack file hosts before every hop.

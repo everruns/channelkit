@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-whatsapp = "=0.1.0-alpha.5"
+channelkit-whatsapp = "=0.1.0-alpha.6"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-whatsapp/0.1.0-alpha.5/channelkit_whatsapp/)
+[Versioned API and guide](https://docs.rs/channelkit-whatsapp/0.1.0-alpha.6/channelkit_whatsapp/)
 · [Packaged guide](docs/whatsapp.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

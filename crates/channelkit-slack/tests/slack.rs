@@ -581,6 +581,41 @@ async fn download_uses_get_lookup_with_encoded_file_id() {
 }
 
 #[tokio::test]
+async fn download_accepts_host_budgets_without_allocating_the_budget() {
+    // Everruns' default intake budget is 25 MiB. A ceiling is not a request
+    // to allocate that many bytes, and must not reject an otherwise small file.
+    for budget in [25 * 1024 * 1024, usize::MAX] {
+        let transport = queue(vec![
+            Ok((
+                200,
+                json!({"ok":true,"file":{"url_private_download":"https://files.slack.com/download"}}),
+            )),
+            Ok((200, json!({"small":"file"}))),
+        ]);
+        let bytes = adapter()
+            .transport(transport.clone())
+            .download(
+                &Attachment {
+                    id: "F1".into(),
+                    name: None,
+                    media_type: None,
+                    size: None,
+                },
+                budget,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&bytes).unwrap(),
+            json!({"small":"file"})
+        );
+        let requests = transport.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests[1].max_response_bytes, 25 * 1024 * 1024);
+    }
+}
+
+#[tokio::test]
 async fn download_prefers_the_native_download_url() {
     for file in [
         json!({"url_private_download":"https://files.slack.com/download"}),

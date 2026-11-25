@@ -66,4 +66,4 @@ Sources: [Chat SDK X semantics](https://chat-sdk.dev/adapters/official/x),
 [X Account Activity](https://docs.x.com/x-api/account-activity/introduction),
 [X webhook setup](https://docs.x.com/x-api/account-activity/quickstart), and
 [X API reference](https://docs.x.com/x-api/overview).
-See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.5/channelkit/guide/).
+See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.6/channelkit/guide/).

@@ -95,6 +95,6 @@ X distinguishes public replies from private peer conversations; it uses user-con
 OAuth tokens. Web authenticates ownership through the host and emits to a scoped Sink;
 it neither trusts body user IDs nor serves browser connections.
 
-The initial `0.1.0-alpha.5` registry scope excludes Teams and X. Those source-only
+The initial `0.1.0-alpha.6` registry scope excludes Teams and X. Those source-only
 adapters have incomplete live messaging setup; do not recommend adding their
 crate names from crates.io until a published version exists.

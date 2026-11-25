@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 0.1.0-alpha.6 — 2026-11-24
+
+- Accept host download ceilings above the library limit instead of refusing even tiny
+  files. Slack downloads use the smaller of the caller budget and a 25 MiB hard cap,
+  preserving Everruns' default intake ceiling and bounded allocation/transport reads.
+- Exercise the 25 MiB adopter budget against a real newly uploaded Slack file.
+
+Candidate; exact-source qualification and Rust registry publication are pending.
+
 ## 0.1.0-alpha.5 — 2026-11-24
 
 - Encode Slack user/bot lookups and thread history as bounded GET queries. Slack ignores their
@@ -9,7 +18,8 @@
   and trusted provider calls. Query values are encoded and credentials stay headers.
 - Exercise native bot-user lookup and the posted root’s thread history in the live Slack gate.
 
-Candidate; exact-source qualification and registry publication are pending.
+Published Rust alpha; exact registry artifacts, versioned guides/skill and fresh
+registry-only consumption are independently verified.
 
 ## 0.1.0-alpha.4 — 2026-11-24
 

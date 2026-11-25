@@ -51,6 +51,20 @@ library credential access. Tests cover malformed reads settling and exhausting.
 The diagnostic candidate's five-provider suite and an independent Slack-only run
 passed; a passing run does not establish the cause of earlier failures.
 
+## Rust alpha.6 candidate: November 24, 2026
+
+A real Everruns private-file fixture failed before download because its default
+25 MiB intake ceiling exceeded Slack's former 20 MiB argument bound, even for a
+tiny file. Slack now treats the argument as a ceiling and caps reads at 25 MiB.
+A regression reproduced the rejection and now covers the 25 MiB host ceiling and
+an unbounded host ceiling with a small response. The live gate uses the adopter's
+25 MiB budget and still checks exact file bytes and cleanup. Upload limits,
+validated media hosts, redirects and host egress ownership are unchanged.
+
+Exact-source branch/main quality and live qualification, Rust registry publication
+and independent package/docs/consumer readback are pending. This does not satisfy
+Everruns' provider-origin message/approval or production adoption gates.
+
 ## Rust alpha.5 publication: November 24, 2026
 
 Rust `0.1.0-alpha.5` is published from clean immutable source

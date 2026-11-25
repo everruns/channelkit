@@ -30,6 +30,9 @@ pub use ingress::{
     SlackAttachment, SlackEventContext, SlackFile, SlackIngress, SlackInteractionContext,
 };
 
+/// Maximum bytes returned by one authenticated Slack file download.
+pub const MAX_DOWNLOAD_BYTES: usize = 25 * 1024 * 1024;
+
 pub trait Clock: Send + Sync {
     fn now(&self) -> u64;
 }
@@ -616,11 +619,13 @@ impl Slack {
         }
         Ok(())
     }
-    /// Modern external upload. The upload URL is provider-origin validated before use.
+    /// Download a private file within the caller ceiling and [`MAX_DOWNLOAD_BYTES`].
+    /// Larger host budgets are capped; they do not reject a smaller file.
     pub async fn download(&self, attachment: &Attachment, max_bytes: usize) -> Result<Vec<u8>> {
-        if max_bytes == 0 || max_bytes > 20 * 1024 * 1024 {
+        if max_bytes == 0 {
             return Err(Error::InvalidInput("download limit"));
         }
+        let max_bytes = max_bytes.min(MAX_DOWNLOAD_BYTES);
         let query = url::form_urlencoded::Serializer::new(String::new())
             .append_pair("file", &attachment.id)
             .finish();

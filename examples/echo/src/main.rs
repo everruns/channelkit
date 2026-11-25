@@ -280,7 +280,7 @@ async fn new_upload_bytes(slack: &Slack, attachment: &Attachment) -> Result<Vec<
     let mut reads = 0;
     loop {
         reads += 1;
-        match slack.download(attachment, 1024).await {
+        match slack.download(attachment, 25 * 1024 * 1024).await {
             Err(error)
                 if reads < 8
                     && (matches!(error, Error::InvalidResponse)
