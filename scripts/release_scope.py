@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LIBRARIES = {'channelkit'} | {
     f'channelkit-{name}' for name in
-    ('slack', 'whatsapp', 'discord', 'teams', 'github', 'linear', 'x', 'web')}
+    ('slack', 'whatsapp', 'discord', 'teams', 'github', 'linear', 'x', 'web', 'agentmail')}
 
 
 def load_scope(root=ROOT):

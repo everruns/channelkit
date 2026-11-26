@@ -2,12 +2,22 @@ import copy
 import json
 from pathlib import Path
 import tempfile
+import tomllib
 import unittest
 from release_check import ALPHA_GATES, FULL_GATES, validate
 from release_scope import load_scope
 
 
 class ReleaseChecks(unittest.TestCase):
+    def test_agentmail_is_source_only_until_explicit_release_inclusion(self):
+        root = Path(__file__).resolve().parents[1]
+        scope = load_scope(root)
+        self.assertIn('channelkit-agentmail', scope['deferred'])
+        self.assertNotIn('channelkit-agentmail', scope['packages'])
+        manifest = tomllib.loads((root / 'crates/channelkit-agentmail/Cargo.toml').read_text())
+        self.assertIs(manifest['package']['publish'], False)
+        self.assertIn('agentmail_provider_origin_e2e', FULL_GATES)
+
     def setUp(self):
         self.scope = load_scope()
         self.packages = set(self.scope['packages'])

@@ -41,6 +41,7 @@ wider release target.
 | [GitHub](crates/channelkit-github/docs/github.md) | Signed issue/PR comments and review threads | Markdown comments, reactions, edit/delete and history |
 | [Linear](crates/channelkit-linear/docs/linear.md) | Signed comments and issue-bound Agent Sessions | Comment replies/reactions; thought, response, elicitation and error activities |
 | [X — source-only](crates/channelkit-x/docs/x.md) | Signed public mentions/replies, DMs and likes | Public replies, private messages, likes and public deletion |
+| [AgentMail — source-only](crates/channelkit-agentmail/docs/agentmail.md) | Signed incoming email, bounded previews and progressive reads | Text/HTML, explicit recipients, idempotent sends and replies |
 | [Web](crates/channelkit-web/docs/web.md) | Host-authenticated AI SDK/AG-UI user input and explicit actions | Native bounded streaming through a host-owned SSE sink |
 
 Capabilities are operation-specific. All adapters have authenticated fixtures and real

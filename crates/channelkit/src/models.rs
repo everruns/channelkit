@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Provider {
+    Agentmail,
     Slack,
     Whatsapp,
     Discord,
@@ -18,6 +19,7 @@ pub enum Provider {
 impl Provider {
     pub fn as_str(self) -> &'static str {
         match self {
+            Self::Agentmail => "agentmail",
             Self::Slack => "slack",
             Self::Whatsapp => "whatsapp",
             Self::Discord => "discord",
@@ -33,6 +35,7 @@ impl std::str::FromStr for Provider {
     type Err = Error;
     fn from_str(value: &str) -> Result<Self> {
         match value {
+            "agentmail" => Ok(Self::Agentmail),
             "slack" => Ok(Self::Slack),
             "whatsapp" => Ok(Self::Whatsapp),
             "discord" => Ok(Self::Discord),

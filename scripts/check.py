@@ -45,12 +45,13 @@ for package in lock['package']:
     require(not re.search(r'(telegram|teloxide|grammers|vk-api|vk-bot|vkontakte|odnoklassniki|tamtam|icq-bot|max-bot-api)', name), f'excluded provider dependency: {name}')
 
 providers = re.search(r'pub enum Provider\s*\{([^}]+)', (ROOT / 'crates/channelkit/src/models.rs').read_text())
-require(providers is not None and set(re.findall(r'^\s*(\w+),', providers[1], re.M)) == {'Teams', 'Github', 'Discord', 'Whatsapp', 'Slack', 'Web', 'Linear', 'X'}, 'official Provider set must match the approved eight-provider registry')
-for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web'):
+require(providers is not None and set(re.findall(r'^\s*(\w+),', providers[1], re.M)) == {'Teams', 'Github', 'Discord', 'Whatsapp', 'Slack', 'Web', 'Linear', 'X', 'Agentmail'}, 'official Provider set must match the approved nine-provider registry')
+for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web', 'channelkit-agentmail'):
     manifest = tomllib.loads((ROOT / f'crates/{crate}/Cargo.toml').read_text())
     require('description' in manifest['package'], f'{crate}: missing description')
     require((ROOT / f'crates/{crate}/docs').is_dir(), f'{crate}: missing packaged guide')
 library_roots = [tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('crates/*/Cargo.toml') if tomllib.loads(path.read_text())['package'].get('publish') is not False]
+library_roots.append('channelkit-agentmail')
 library_roots.extend(tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('bindings/*/Cargo.toml'))
 for name in sorted(database_dependencies(lock['package'], library_roots)):
     require(False, f'database dependency reachable from library: {name}')

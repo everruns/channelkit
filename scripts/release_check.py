@@ -12,7 +12,8 @@ FULL_GATES = {
     'everruns_candidate_integration', 'target_feature_completion',
     'fuzz_and_mutation', 'public_docs', 'main_ci',
     'teams_provider_origin_e2e', 'linear_provider_origin_e2e', 'web_host_e2e',
-    'x_provider_origin_e2e', 'discord_provider_origin_e2e', 'github_provider_origin_e2e'}
+    'x_provider_origin_e2e', 'discord_provider_origin_e2e', 'github_provider_origin_e2e',
+    'agentmail_provider_origin_e2e'}
 ALPHA_GATES = {
     'quality', 'coverage', 'coverage_host', 'offline_examples', 'parser_probes',
     'packaging', 'public_docs_build', 'consumer_contract', 'main_ci'}

@@ -53,6 +53,10 @@
     "web_host_e2e": {
       "status": "pending",
       "reason": "Deployed host authentication, authorization, streaming and disconnect evidence required"
+    },
+    "agentmail_provider_origin_e2e": {
+      "status": "pending",
+      "reason": "Source-only adapter; polling and synthetic signatures do not establish provider-origin webhook delivery"
     }
   }
 }

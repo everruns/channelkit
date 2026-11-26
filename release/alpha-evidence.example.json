@@ -15,7 +15,8 @@
     ],
     "deferred": {
       "channelkit-teams": "Deferred by the maintainer until a licensed Microsoft 365 test tenant is available.",
-      "channelkit-x": "Live messaging requires an opted-in recipient and an approved bounded spending cap."
+      "channelkit-x": "Live messaging requires an opted-in recipient and an approved bounded spending cap.",
+      "channelkit-agentmail": "Source-only AgentMail email adapter; registry inclusion and provider-origin webhook qualification remain separate release work."
     }
   },
   "gates": {

@@ -21,7 +21,7 @@ from dependency_policy import database_dependencies
 
 ROOT = Path(__file__).resolve().parents[1]
 CARGO_HOME = Path(os.environ.get('CARGO_HOME', Path.home() / '.cargo'))
-CRATES = ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web')
+CRATES = ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web', 'channelkit-agentmail')
 VERSION = tomllib.loads((ROOT / 'Cargo.toml').read_text())['workspace']['package']['version']
 local_index = {}
 local_archives = {}
@@ -123,6 +123,8 @@ fn main() -> channelkit::Result<()> {
     x_is_adapter::<channelkit_x::X>();
     fn web_is_adapter<T: channelkit::Adapter>() {}
     web_is_adapter::<channelkit_web::Web>();
+    let _email = channelkit_agentmail::AgentMail::new("synthetic".into(), "test@agentmail.to".into(), std::sync::Arc::new(channelkit::http::ReqwestTransport::new()?))?;
+    assert_eq!(channelkit_agentmail::recipient_tag("test@agentmail.to", "test+one@agentmail.to"), Some("one"));
     let slack = Slack::new("slack", "T1", "synthetic", "synthetic")?;
     let whatsapp = WhatsApp::new("whatsapp", "P1", "synthetic", "synthetic", "verify")?;
     let _channels = Channels::builder().adapter(slack).adapter(whatsapp).on_message(|ctx| async move { let _ = ctx.message(); Ok(()) }).build()?;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the source-only AgentMail email transport: verified incoming events, scoped
+  bounded reads, plus addressing, multipart bodies and explicit send outcomes.
+- Require the patched `url` 2.5.9 dependency (RUSTSEC-2026-0592).
+
 ## 0.1.0-alpha.6 — 2026-11-24
 
 - Accept host download ceilings above the library limit instead of refusing even tiny
