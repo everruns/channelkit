@@ -10,6 +10,17 @@ service/DB infrastructure. Source and executable local tests are the evidence fo
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
+## AgentMail email qualification: November 26, 2026
+
+The source-only `channelkit-agentmail` crate adds scoped inbox reads, signed Svix
+webhooks, plus-address routing and threaded text/HTML sends. `just check` and the
+workspace 95% coverage gate pass (97.92% line coverage). A live run using only the
+designated testing inbox passed UTC polling, plus-address delivery, both body alternatives,
+threaded reply readback, and duplicate suppression for sends and replies. Actual
+provider-origin webhook delivery and deployed Everruns/real-model processing are
+separate qualification steps; these runs do not establish them. No registry
+publication has occurred. See [AgentMail](../providers/agentmail.md).
+
 ## Everruns preparation: November 23, 2026
 
 Slack now has host-driven incremental streams, typed signed/Socket Mode context,

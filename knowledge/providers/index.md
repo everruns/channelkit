@@ -13,3 +13,5 @@ title: Providers
 - [Linear](linear.md) - Provider identity, authentication and boundaries.
 - [X](x.md) - Provider identity, authentication and boundaries.
 - [Web](web.md) - Provider identity, authentication and boundaries.
+
+- [AgentMail](agentmail.md) — typed email, verified intake, bounded reads and sends.

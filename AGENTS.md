@@ -5,7 +5,7 @@ driver, migrations, durable queue or recovery worker. The host owns servers,
 authorization, persistence and agents. Unpublished consuming examples may own HTTP
 and SQL dependencies; these must never enter a library dependency subtree.
 Official providers are Slack, WhatsApp, Discord, Microsoft Teams, GitHub, Linear, X,
-and Web. Telegram and other Russian messaging
+Web, and AgentMail. Telegram and other Russian messaging
 channels are permanently excluded, including optional dependencies and examples.
 
 ## Workflow

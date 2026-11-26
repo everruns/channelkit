@@ -66,6 +66,12 @@ standalone site deployment and full Everruns adoption remain open.
 
 ## OIDC after bootstrap
 
+The AgentMail email adapter is source-only: `publish = false`, explicitly deferred
+in the alpha scope, and still included in local archive/registry-consumer checks.
+Adding it to a future published alpha requires an explicit scope change and exact
+candidate live evidence. The full v0.1 gate also requires its provider-origin
+webhook proof; synthetic signatures and polling readback do not satisfy that gate.
+
 crates.io requires an API token for a crate's first publication. After the seven
 initial packages exist, bind each crate's GitHub trusted publisher to owner
 `everruns`, repository `channelkit`, workflow `publish.yml`, environment

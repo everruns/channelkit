@@ -23,4 +23,16 @@ verification mode. Response URL credentials are separated from serializable disp
 context and neutral events; scoped expiring handles redact Debug and must be encrypted
 if hosts persist them. Forged hosts, expiry and cross-installation use fail before I/O.
 
+AgentMail verifies Svix signatures over bounded raw bytes and checks a five-minute
+timestamp window before parsing. A valid signature authenticates provider delivery,
+not the sender. Inbox/message/thread scope is checked on both summary and full reads;
+plus tags confer no authority. The HTTPS origin is fixed, replies disable reply-all,
+and unknown send outcomes are never retried internally. Contract tests cover tampering,
+replay, wrong inbox/message/thread, header injection, escaped path IDs and rate limits.
+The opt-in live test sends only to the designated testing inbox and its plus variants.
+See [AgentMail](../providers/agentmail.md).
+
+The shared URL dependency requires at least 2.5.9 (RUSTSEC-2026-0592), preventing
+recursive origin evaluation of nested `blob:` URLs for downstream consumers too.
+
 See [library ownership](../foundations/library.md) and [testing](../operations/testing.md).
