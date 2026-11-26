@@ -12,14 +12,23 @@ implemented feature inventory.
 
 ## AgentMail email qualification: November 26, 2026
 
-The alpha.7 candidate includes `channelkit-agentmail`. The crate adds scoped inbox reads, signed Svix
+Rust `0.1.0-alpha.7` is published from immutable clean source
+`c24f799115efb1939c60d849c9cfee052287dddd`, including `channelkit-agentmail`. The crate adds scoped inbox reads, signed Svix
 webhooks, plus-address routing and threaded text/HTML sends. `just check` and the
 workspace 95% coverage gate pass (97.92% line coverage). A live run using only the
 designated testing inbox passed UTC polling, plus-address delivery, both body alternatives,
 threaded reply readback, and duplicate suppression for sends and replies. Actual
 provider-origin webhook delivery and deployed Everruns/real-model processing are
-separate qualification steps; these runs do not establish them. No registry
-publication has occurred. See [AgentMail](../providers/agentmail.md).
+separate qualification steps; these runs do not establish them. All eight scoped
+Rust crates passed exact registry checksum/source, packaged guide/skill, versioned
+Rustdoc and isolated registry-only consumer checks. Archives, checksums and
+candidate/published evidence are attached to the
+[release](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.7).
+The AgentMail trusted publisher is configured for the repository's `publish.yml`
+and `channelkit-publish` environment; the subsequent
+[OIDC publication](https://github.com/everruns/channelkit/actions/runs/45765174365)
+passed. This Rust release does not claim native Python/npm publication.
+See [AgentMail](../providers/agentmail.md).
 
 ## Everruns preparation: November 23, 2026
 

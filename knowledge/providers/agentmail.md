@@ -15,7 +15,7 @@ Plus recipients share one inbox identity and never constitute user identity.
 Definite rate limits and unknown acceptance have distinct outcomes; there is no
 automatic send retry. Replies disable reply-all and keep the provider subject.
 
-The ninth provider is included in the alpha.7 release candidate. Live self-inbox plus
+The ninth provider is published in the Rust alpha.7 release. Live self-inbox plus
 delivery, multipart alternatives and duplicate-send protection passed; actual
 provider-origin signed webhooks remain a separate qualification gate. See
 [release status](../operations/status.md).
