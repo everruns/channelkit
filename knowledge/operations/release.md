@@ -45,8 +45,8 @@ complete. `just release-check` still requires every original full-target gate.
 `just release-check-alpha` additionally requires a `0.1.0-alpha.N` version, matching
 Cargo publication flags, exact recorded scope, clean source equal to `origin/main`,
 quality, both 95% coverage gates, examples/probes, staged registry-only consumption,
-consumer contract validation, documentation/skill build, exact-main CI and the five
-included providers' live API evidence. Copy `release/alpha-evidence.example.json`
+consumer contract validation, documentation/skill build, exact-main CI and all scoped
+external providers' live API evidence. Copy `release/alpha-evidence.example.json`
 to ignored `release/evidence.json` after the candidate commit; never fabricate passing
 provider-origin, deployed-host, adopter or delivery evidence.
 
@@ -66,10 +66,9 @@ standalone site deployment and full Everruns adoption remain open.
 
 ## OIDC after bootstrap
 
-The AgentMail email adapter is source-only: `publish = false`, explicitly deferred
-in the alpha scope, and still included in local archive/registry-consumer checks.
-Adding it to a future published alpha requires an explicit scope change and exact
-candidate live evidence. The full v0.1 gate also requires its provider-origin
+The maintainer authorized AgentMail publication in alpha.7. It is included in
+`release/scope.json`, archive/registry-consumer checks, and the exact-candidate
+`live_agentmail` gate. The new crate requires first-publication bootstrap credentials. The full v0.1 gate also requires its provider-origin
 webhook proof; synthetic signatures and polling readback do not satisfy that gate.
 
 crates.io requires an API token for a crate's first publication. After the seven

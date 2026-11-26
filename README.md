@@ -5,7 +5,7 @@
 [![Rust 1.95+](https://img.shields.io/badge/Rust-1.95%2B-dc6b35?logo=rust)](Cargo.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3c9c51)](LICENSE)
 [![crates.io](https://img.shields.io/crates/v/channelkit?include_prereleases)](https://crates.io/crates/channelkit)
-[![docs.rs](https://img.shields.io/docsrs/channelkit/0.1.0-alpha.6)](https://docs.rs/channelkit/0.1.0-alpha.6/channelkit/)
+[![docs.rs](https://img.shields.io/docsrs/channelkit/0.1.0-alpha.7)](https://docs.rs/channelkit/0.1.0-alpha.7/channelkit/)
 
 **Async Rust messaging for application-owned agents.**
 
@@ -23,8 +23,8 @@ Channelkit runs inside your application. It includes no hosted service, database
 database driver, migrations, or durable job system. Your application owns its server,
 persistence, queues, and recovery policy.
 
-**Rust alpha: `0.1.0-alpha.6`.** The registry scope covers the core, Slack, WhatsApp,
-Discord, GitHub, Linear and Web. Teams and X remain source-only and are excluded
+**Rust alpha: `0.1.0-alpha.7`.** The registry scope covers the core, Slack, WhatsApp,
+Discord, GitHub, Linear, Web and AgentMail. Teams and X remain source-only and are excluded
 from this publication. API compatibility is not yet stable; provider-origin inbound,
 delivery/read and deployed-adopter proof remain pending. The [verification status](knowledge/operations/status.md) records
 the evidence and remaining gates; the [implementation plan](PLAN.md) describes the
@@ -41,7 +41,7 @@ wider release target.
 | [GitHub](crates/channelkit-github/docs/github.md) | Signed issue/PR comments and review threads | Markdown comments, reactions, edit/delete and history |
 | [Linear](crates/channelkit-linear/docs/linear.md) | Signed comments and issue-bound Agent Sessions | Comment replies/reactions; thought, response, elicitation and error activities |
 | [X — source-only](crates/channelkit-x/docs/x.md) | Signed public mentions/replies, DMs and likes | Public replies, private messages, likes and public deletion |
-| [AgentMail — source-only](crates/channelkit-agentmail/docs/agentmail.md) | Signed incoming email, bounded previews and progressive reads | Text/HTML, explicit recipients, idempotent sends and replies |
+| [AgentMail](crates/channelkit-agentmail/docs/agentmail.md) | Signed incoming email, bounded previews and progressive reads | Text/HTML, explicit recipients, idempotent sends and replies |
 | [Web](crates/channelkit-web/docs/web.md) | Host-authenticated AI SDK/AG-UI user input and explicit actions | Native bounded streaming through a host-owned SSE sink |
 
 Capabilities are operation-specific. All adapters have authenticated fixtures and real
@@ -56,13 +56,13 @@ Add only the published providers your application needs (Rust 1.95 or newer):
 
 ```toml
 [dependencies]
-channelkit = "=0.1.0-alpha.6"
-channelkit-slack = "=0.1.0-alpha.6"
-channelkit-whatsapp = "=0.1.0-alpha.6"
+channelkit = "=0.1.0-alpha.7"
+channelkit-slack = "=0.1.0-alpha.7"
+channelkit-whatsapp = "=0.1.0-alpha.7"
 ```
 
-[Versioned public guide](https://docs.rs/channelkit/0.1.0-alpha.6/channelkit/guide/) ·
-[Portable agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.6/source/skills/channelkit/SKILL.md).
+[Versioned public guide](https://docs.rs/channelkit/0.1.0-alpha.7/channelkit/guide/) ·
+[Portable agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.7/source/skills/channelkit/SKILL.md).
 
 With repository access, try the offline examples without credentials:
 

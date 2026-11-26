@@ -44,7 +44,7 @@ class LiveCI(unittest.TestCase):
     def test_push_scope_reports_deferrals_without_weakening_manual_checks(self):
         with patch('live_ci.changed_paths', return_value=['Cargo.toml']):
             self.assertEqual(select('push', {'before': 'a' * 40, 'after': 'b' * 40}),
-                             ['slack', 'whatsapp', 'discord', 'github', 'linear'])
+                             ['slack', 'whatsapp', 'discord', 'github', 'linear', 'agentmail'])
         with patch('live_ci.changed_paths', return_value=['crates/channelkit-teams/src/lib.rs']):
             self.assertEqual(select('push', {'before': 'a' * 40, 'after': 'b' * 40}), [])
         self.assertEqual(select('workflow_dispatch', {'inputs': {'providers': 'teams,x'}}), ['teams', 'x'])
@@ -116,6 +116,29 @@ sys.exit(7)
             self.assertEqual(run('discord', config, root, dict(os.environ, DOPPLER_TOKEN='synthetic')), 7)
             with self.assertRaises(ValueError):
                 run('discord', {}, root)
+            self.assertEqual((root / 'attempts').read_text(), 'attempt\n')
+
+    def test_agentmail_runner_is_scoped_and_never_retries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary = root / 'target/debug/channelkit-agentmail-live'
+            binary.parent.mkdir(parents=True)
+            binary.write_text("""#!/usr/bin/env python3
+import os, pathlib, sys
+assert sys.argv[1:] == ['--ignored', '--nocapture']
+assert os.environ['AGENTMAIL_TEST_INBOX'] == 'everruns-testing@agentmail.to'
+assert os.environ['AGENTMAIL_API_KEY'] == 'synthetic'
+assert not any(key in os.environ for key in ('SLACK_BOT_TOKEN', 'DOPPLER_TOKEN', 'CHANNELKIT_LIVE_CONFIG'))
+with pathlib.Path('attempts').open('a') as output:
+    output.write('attempt\\n')
+sys.exit(7)
+""")
+            binary.chmod(0o700)
+            config = dict(AGENTMAIL_API_KEY='synthetic', AGENTMAIL_TEST_INBOX='everruns-testing@agentmail.to', SLACK_BOT_TOKEN='synthetic')
+            self.assertEqual(run('agentmail', config, root, dict(os.environ, DOPPLER_TOKEN='synthetic')), 7)
+            for inbox in ('someone@agentmail.to', 'everruns-testing+alias@agentmail.to'):
+                with self.assertRaisesRegex(ValueError, 'designated testing inbox'):
+                    run('agentmail', dict(config, AGENTMAIL_TEST_INBOX=inbox), root)
             self.assertEqual((root / 'attempts').read_text(), 'attempt\n')
 
     def test_entrypoint_outputs_matrix_and_sanitizes_invalid_configuration(self):

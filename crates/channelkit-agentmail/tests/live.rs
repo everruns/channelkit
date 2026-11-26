@@ -11,6 +11,10 @@ use std::{
 async fn live_plus_delivery_alternatives_and_idempotency() {
     let key = std::env::var("AGENTMAIL_API_KEY").expect("AGENTMAIL_API_KEY");
     let inbox = std::env::var("AGENTMAIL_TEST_INBOX").expect("designated AGENTMAIL_TEST_INBOX");
+    assert_eq!(
+        inbox, "everruns-testing@agentmail.to",
+        "designated testing inbox only"
+    );
     let (local, domain) = inbox.split_once('@').unwrap();
     let nonce = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

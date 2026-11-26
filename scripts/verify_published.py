@@ -57,7 +57,10 @@ def consumer(packages, version):
         (root / 'src/bin/adapters.rs').write_text('fn adapter<T: channelkit::Adapter>() {}\nfn main() {\n' +
             '\n'.join(f'adapter::<{name.replace("-", "_")}::{kind}>();' for name, kind in
                       [('channelkit-discord', 'Discord'), ('channelkit-github', 'GitHub'),
-                       ('channelkit-linear', 'Linear'), ('channelkit-web', 'Web')] if name in packages) + '\n}\n')
+                       ('channelkit-linear', 'Linear'), ('channelkit-web', 'Web')] if name in packages) + ('''
+    let _email = channelkit_agentmail::AgentMail::new("synthetic".into(), "test@agentmail.to".into(), std::sync::Arc::new(channelkit::http::ReqwestTransport::new().unwrap())).unwrap();
+    assert_eq!(channelkit_agentmail::recipient_tag("test@agentmail.to", "test+one@agentmail.to"), Some("one"));
+''' if 'channelkit-agentmail' in packages else '') + '\n}\n')
         # A fresh Cargo home excludes workstation source replacements and path patches.
         home = root / 'cargo-home'
         home.mkdir()

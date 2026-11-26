@@ -4,6 +4,9 @@
 
 #![doc = include_str!("../docs/agentmail.md")]
 
+#[doc = include_str!("../docs/agentmail.md")]
+pub mod guide {}
+
 use base64::{Engine, engine::general_purpose::STANDARD};
 use channelkit::http::{Request, SharedTransport};
 use channelkit::{Error, Result, WebhookRequest};

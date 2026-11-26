@@ -24,6 +24,7 @@ REQUIRED = {
     'linear': ('LINEAR_ORGANIZATION_ID', 'LINEAR_APP_USER_ID', 'LINEAR_ACCESS_TOKEN',
                'LINEAR_WEBHOOK_SECRET', 'LINEAR_TEST_ISSUE'),
     'x': ('X_USER_ID', 'X_CONSUMER_SECRET', 'X_TEST_DM_PEER', 'X_LIVE_SPENDING_APPROVED'),
+    'agentmail': ('AGENTMAIL_API_KEY', 'AGENTMAIL_TEST_INBOX'),
 }
 PROVIDERS = tuple(REQUIRED)
 ECHO = ('slack', 'whatsapp')
@@ -91,6 +92,8 @@ def child_environment(provider, config, inherited):
         raise ValueError('teams: missing TEAMS_CLIENT_SECRET or TEAMS_ACCESS_TOKEN')
     if provider == 'x' and config['X_LIVE_SPENDING_APPROVED'] != 'true':
         raise ValueError('x: paid live calls require X_LIVE_SPENDING_APPROVED=true and an approved provider spending cap')
+    if provider == 'agentmail' and config['AGENTMAIL_TEST_INBOX'] != 'everruns-testing@agentmail.to':
+        raise ValueError('agentmail: only the designated testing inbox is permitted')
     # Do not leak other provider credentials or Doppler authentication to the binary.
     private = set(config) | {name for names in REQUIRED.values() for name in names}
     private.update(('CHANNELKIT_LIVE_CONFIG', 'DOPPLER_TOKEN', 'TEAMS_CLIENT_SECRET', 'TEAMS_ACCESS_TOKEN',
@@ -112,6 +115,8 @@ def run(provider, config, root=ROOT, inherited=None):
         env['X_ACCESS_TOKEN'] = x_token(config, (os.environ if inherited is None else inherited).get('DOPPLER_X_ROTATION_TOKEN'))
     if provider in ECHO:
         command = [str(root / 'target/debug/channelkit-echo'), f'--live-{provider}']
+    elif provider == 'agentmail':
+        command = [str(root / 'target/debug/channelkit-agentmail-live'), '--ignored', '--nocapture']
     else:
         command = [str(root / 'target/debug/channelkit-providers'), '--live', provider]
     try:

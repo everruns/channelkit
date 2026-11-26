@@ -1,6 +1,6 @@
 # AgentMail email transport
 
-Source-only adapter; not part of the published alpha. The host supplies its API
+Typed email adapter in the Rust alpha. The host supplies its API
 key, an exact inbox identity and a bounded HTTP transport. Credentials have no
 Debug representation. All requests use the fixed AgentMail HTTPS origin.
 

@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "async-trait",
  "futures-util",
@@ -180,7 +180,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-agentmail"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "async-trait",
  "base64",
@@ -195,7 +195,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-binding-core"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "channelkit",
  "channelkit-slack",
@@ -208,7 +208,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-discord"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "aws-lc-rs",
  "channelkit",
@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-github"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "channelkit",
  "channelkit-test-support",
@@ -261,7 +261,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-linear"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "channelkit",
  "channelkit-test-support",
@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-node"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "channelkit-binding-core",
  "napi",
@@ -301,7 +301,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-python"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "channelkit-binding-core",
  "pyo3",
@@ -310,7 +310,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-slack"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "async-trait",
  "channelkit",
@@ -327,7 +327,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-teams"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "aws-lc-rs",
  "base64",
@@ -348,7 +348,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-web"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "aws-lc-rs",
  "channelkit",
@@ -382,7 +382,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-whatsapp"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "async-trait",
  "channelkit",
@@ -411,7 +411,7 @@ dependencies = [
 
 [[package]]
 name = "channelkit-x"
-version = "0.1.0-alpha.6"
+version = "0.1.0-alpha.7"
 dependencies = [
  "base64",
  "channelkit",

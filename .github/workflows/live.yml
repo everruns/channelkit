@@ -62,6 +62,7 @@ jobs:
         run: |
           case "$LIVE_PROVIDER" in
             slack|whatsapp) cargo build --locked -p channelkit-echo ;;
+            agentmail) python3 scripts/build_agentmail_live.py ;;
             *) cargo build --locked -p channelkit-providers ;;
           esac
       - name: Fetch masked designated test configuration

@@ -5,14 +5,14 @@ title: Verification status
 # Verification status
 
 The development snapshot implements the coordinator and Slack, WhatsApp, Discord,
-Teams, GitHub, Linear, X, and Web adapters without
+Teams, GitHub, Linear, X, Web, and AgentMail adapters without
 service/DB infrastructure. Source and executable local tests are the evidence for
 individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
 implemented feature inventory.
 
 ## AgentMail email qualification: November 26, 2026
 
-The source-only `channelkit-agentmail` crate adds scoped inbox reads, signed Svix
+The alpha.7 candidate includes `channelkit-agentmail`. The crate adds scoped inbox reads, signed Svix
 webhooks, plus-address routing and threaded text/HTML sends. `just check` and the
 workspace 95% coverage gate pass (97.92% line coverage). A live run using only the
 designated testing inbox passed UTC polling, plus-address delivery, both body alternatives,

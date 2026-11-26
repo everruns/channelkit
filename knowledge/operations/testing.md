@@ -38,7 +38,7 @@ remains gated on both providers' live evidence and adopter verification.
 
 Trusted `main`/`codex/**` pushes select affected external providers for live CI.
 Provider paths select that provider; shared core/test-support/dependency changes
-select the alpha publication scope's five external providers. Teams/X source-only
+select the alpha publication scope's six external providers. Teams/X source-only
 deferrals are reported explicitly; their offline contracts still run. Manual selections
 remain fail-closed for every provider. Web host contracts stay in ordinary CI.
 Manual dispatch verifies workflow-only changes. The protected live environment uses

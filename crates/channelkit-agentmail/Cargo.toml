@@ -5,11 +5,11 @@ edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 readme = "README.md"
+documentation = "https://docs.rs/channelkit-agentmail/0.1.0-alpha.7"
 exclude = ["tests/**"]
 license.workspace = true
 repository.workspace = true
 description = "Bounded AgentMail email transport and verified webhook normalization"
-publish = false
 
 [dependencies]
 channelkit = { workspace = true, features = ["http"] }

@@ -147,9 +147,9 @@ renamed paths; a new branch compares against its merge base with `origin/main`.
 | Changed path | External live tests selected |
 | --- | --- |
 | `crates/channelkit-<provider>/**` | That external provider if in the alpha publication scope; otherwise an explicit source-only deferral |
-| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | All five alpha external providers |
+| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | All six alpha external providers |
 | `examples/echo/**` | Slack and WhatsApp |
-| `examples/providers/**` | Discord, GitHub and Linear; Teams/X reported source-only |
+| `examples/providers/**` | Discord, GitHub, Linear and AgentMail; Teams/X reported source-only |
 | Other paths, including Web | No external send; ordinary CI still runs all contracts |
 
 The Web adapter has no hosted provider account. Its authenticated host/SSE contracts
@@ -198,3 +198,13 @@ runner may leave acceptance/cleanup unknown: inspect the designated account befo
 manually rerunning; never blindly retry a send. Keep test scopes/destinations narrow
 and maintain credential expiry in Doppler. These are maintainer CI requirements,
 not requirements for applications consuming the library.
+
+## AgentMail designated inbox
+
+The alpha.7 live gate requires `AGENTMAIL_API_KEY` and `AGENTMAIL_TEST_INBOX`
+in the scoped Channelkit test configuration. The runner permits only
+`everruns-testing@agentmail.to`, with plus aliases created by the test. It compiles
+the opt-in test before fetching credentials, then runs its executable once with
+only the selected provider's secrets. Polling, plus delivery, text/HTML, threaded
+replies and send/reply idempotency are checked. This is API delivery evidence;
+provider-origin signed webhook qualification remains a separate full-release gate.

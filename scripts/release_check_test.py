@@ -9,14 +9,17 @@ from release_scope import load_scope
 
 
 class ReleaseChecks(unittest.TestCase):
-    def test_agentmail_is_source_only_until_explicit_release_inclusion(self):
+    def test_agentmail_release_requires_explicit_scope_and_live_evidence(self):
         root = Path(__file__).resolve().parents[1]
         scope = load_scope(root)
-        self.assertIn('channelkit-agentmail', scope['deferred'])
-        self.assertNotIn('channelkit-agentmail', scope['packages'])
+        self.assertNotIn('channelkit-agentmail', scope['deferred'])
+        self.assertIn('channelkit-agentmail', scope['packages'])
         manifest = tomllib.loads((root / 'crates/channelkit-agentmail/Cargo.toml').read_text())
-        self.assertIs(manifest['package']['publish'], False)
+        self.assertIsNot(manifest['package'].get('publish'), False)
         self.assertIn('agentmail_provider_origin_e2e', FULL_GATES)
+        evidence = copy.deepcopy(self.evidence)
+        del evidence['gates']['live_agentmail']
+        self.assertTrue(self.check(evidence=evidence))
 
     def setUp(self):
         self.scope = load_scope()
