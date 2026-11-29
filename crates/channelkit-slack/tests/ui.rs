@@ -95,11 +95,8 @@ fn report_renders_as_native_blocks() {
             "header", "context", "section", "divider", "table", "markdown", "actions", "image"
         ]
     );
-    // Context escapes raw angle brackets: mentions are the host's to build.
-    assert_eq!(
-        blocks[1]["elements"][0]["text"],
-        "&lt;@U1&gt; 2 items need you"
-    );
+    // User references survive so the host mention still notifies.
+    assert_eq!(blocks[1]["elements"][0]["text"], "<@U1> 2 items need you");
     assert_eq!(blocks[2]["fields"][1]["text"], "*Cost*\nabout $0.35");
     let table = &blocks[4];
     assert_eq!(table["column_settings"][1]["align"], "right");

@@ -99,10 +99,41 @@ fn inlines(source: &str) -> Vec<Inline> {
     out
 }
 
+/// Escape control characters, keeping user and channel references (`<@U1>`,
+/// `<#C1>`) so a host's mentions still notify. `<!…>` broadcasts are escaped.
 fn escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(ch) = rest.chars().next() {
+        if ch == '<'
+            && let Some(end) = rest.find('>')
+            && reference(&rest[1..end])
+        {
+            out.push_str(&rest[..=end]);
+            rest = &rest[end + 1..];
+            continue;
+        }
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            _ => out.push(ch),
+        }
+        rest = &rest[ch.len_utf8()..];
+    }
+    out
+}
+
+fn reference(inner: &str) -> bool {
+    let id = inner.split('|').next().unwrap_or_default();
+    let Some(id) = id.strip_prefix('@').or_else(|| id.strip_prefix('#')) else {
+        return false;
+    };
+    (2..=32).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        && !inner.contains(['<', '>'])
 }
 
 /// Slack `mrkdwn` from the shared inline Markdown subset.
@@ -384,5 +415,9 @@ mod tests {
             "*Shipped* <https://github.com/x/y/pull/197|tuika#197> `a&lt;b` &amp; co"
         );
         assert_eq!(mrkdwn("[bad](http://x) **"), "[bad](http://x) ");
+        assert_eq!(
+            mrkdwn("<@U0B2B53JJMC> <#C1|ops> <!channel> <@lower> a<b>c"),
+            "<@U0B2B53JJMC> <#C1|ops> &lt;!channel&gt; &lt;@lower&gt; a&lt;b&gt;c"
+        );
     }
 }
