@@ -268,7 +268,9 @@ impl Teams {
 fn payload(content: Content) -> Result<Value> {
     content.validate()?;
     Ok(match content {
-        Content::Text(text) | Content::Markdown(text) => {
+        Content::Text(text)
+        | Content::Markdown(text)
+        | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
             json!({"type":"message","text":text,"textFormat":"markdown"})
         }
         Content::Card(card) => {

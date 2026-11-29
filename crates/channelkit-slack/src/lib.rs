@@ -21,10 +21,12 @@ pub use media::{SlackUploadOptions, SlackUploadedFile};
 mod streaming;
 pub use streaming::StreamRecipient;
 mod messages;
+mod ui;
 pub use messages::{
     MAX_MARKDOWN_CHARS, SlackButton, SlackCard, SlackMessageMetadata, SlackPostOptions,
     SlackResponseUrl, markdown_payloads,
 };
+pub use ui::ui_payloads;
 mod ingress;
 pub use ingress::{
     SlackAttachment, SlackEventContext, SlackFile, SlackIngress, SlackInteractionContext,
@@ -730,6 +732,13 @@ fn render(content: &Content) -> Result<Value> {
         Content::Markdown(text) => Ok(
             json!({"text":text.chars().take(4000).collect::<String>(),"blocks":[{"type":"markdown","text":text}]}),
         ),
+        Content::Ui(ui) => {
+            let mut payloads = ui::ui_payloads(ui)?;
+            if payloads.len() != 1 {
+                return Err(Error::Capacity("Slack rich message requires one message"));
+            }
+            Ok(payloads.remove(0))
+        }
         Content::Card(card) => {
             if card.title.chars().count() > 150 || card.body.chars().count() > 3000 {
                 return Err(Error::InvalidInput("Slack card bounds"));

@@ -247,7 +247,9 @@ impl Discord {
 fn payload(content: Content) -> Result<Value> {
     content.validate()?;
     let value = match content {
-        Content::Text(text) | Content::Markdown(text) => {
+        Content::Text(text)
+        | Content::Markdown(text)
+        | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
             if text.chars().count() > 2000 {
                 return Err(Error::InvalidInput("Discord text exceeds 2000 characters"));
             }

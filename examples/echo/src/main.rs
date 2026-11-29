@@ -256,6 +256,7 @@ async fn live_slack(reactions: bool) -> Result<()> {
         if !result["messages"].as_array().into_iter().flatten().any(|message| message["ts"] == reference.id && plain_replacement_readback(message, replacement)) { return Err(Error::InvalidResponse); }
         if reactions {
             live_slack_cards(&slack, &target).await?;
+            live_slack_ui(&slack, &target).await?;
             let bytes = b"Synthetic Channelkit integration fixture\n";
             let filename=format!("channelkit-live-{}-{}.txt",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_|Error::InvalidInput("system clock"))?.as_nanos());
             let file_id = live_slack_step("file upload",async { slack.upload_with_options(&target, &filename, bytes, &SlackUploadOptions { initial_comment: Some("Synthetic Channelkit file fixture".into()), ..Default::default() }).await.map(|file| file.id) }).await?;
@@ -340,6 +341,118 @@ async fn live_slack_cards(slack: &Slack, target: &ConversationKey) -> Result<()>
         Ok(())
     }.await;
     let cleanup = live_slack_step("native card cleanup", slack.delete(reference)).await;
+    check?;
+    cleanup?;
+    Ok(())
+}
+/// Every rich block must be accepted natively: a Markdown fallback fails the gate.
+async fn live_slack_ui(slack: &Slack, target: &ConversationKey) -> Result<()> {
+    use channelkit::{Align, Ui, UiBlock, UiButton, UiColumn, UiField, UiTable};
+    let ui = Ui::new(vec![
+        UiBlock::Heading("Channelkit synthetic report".into()),
+        UiBlock::Context("Synthetic API test; no operation is authorized by this message.".into()),
+        UiBlock::Fields(vec![
+            UiField {
+                label: "Shipped".into(),
+                value: "2".into(),
+            },
+            UiField {
+                label: "Cost".into(),
+                value: "**$0.35**".into(),
+            },
+        ]),
+        UiBlock::Divider,
+        UiBlock::Table(UiTable {
+            columns: vec![
+                UiColumn {
+                    title: "Item".into(),
+                    align: Align::Left,
+                },
+                UiColumn {
+                    title: "Cost".into(),
+                    align: Align::Right,
+                },
+            ],
+            rows: vec![
+                vec![
+                    "[Example](https://example.com/) `code`".into(),
+                    "$0.08".into(),
+                ],
+                vec!["**Plain** row".into()],
+            ],
+        }),
+        UiBlock::Text("**Markdown** paragraph with a [link](https://example.com/).".into()),
+        UiBlock::Actions(vec![
+            UiButton {
+                id: "synthetic_ui_choice".into(),
+                label: "Synthetic choice".into(),
+                value: Some("synthetic".into()),
+                url: None,
+                primary: true,
+                confirm: Some("Synthetic confirmation text".into()),
+            },
+            UiButton {
+                id: "synthetic_ui_link".into(),
+                label: "Example link".into(),
+                value: None,
+                url: Some("https://example.com/".into()),
+                primary: false,
+                confirm: None,
+            },
+        ]),
+    ])?;
+    let receipt = live_slack_step(
+        "native rich message acceptance",
+        slack.post_ui(target, &ui, &SlackPostOptions::default(), None),
+    )
+    .await?;
+    let reference = &receipt.messages[0];
+    let read = || {
+        slack.api_call("conversations.history", json!({"channel":target.channel,"oldest":reference.id,"latest":reference.id,"inclusive":true,"limit":1}), false)
+    };
+    let check = async {
+        let history = live_slack_step("native rich message readback", read()).await?;
+        let message = history["messages"]
+            .as_array()
+            .and_then(|m| m.iter().find(|m| m["ts"] == reference.id))
+            .ok_or(Error::InvalidResponse)?;
+        let kinds = message["blocks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|b| b["type"].as_str())
+            .collect::<Vec<_>>();
+        println!("Live Slack rich blocks: {kinds:?}");
+        if ![
+            "header", "context", "section", "divider", "table", "actions",
+        ]
+        .iter()
+        .all(|k| kinds.contains(k))
+        {
+            return Err(Error::InvalidResponse);
+        }
+        live_slack_step(
+            "rich message settle",
+            slack.settle_actions(reference, "Synthetic choice recorded"),
+        )
+        .await?;
+        let history = live_slack_step("settled readback", read()).await?;
+        let settled = history["messages"]
+            .as_array()
+            .and_then(|m| m.iter().find(|m| m["ts"] == reference.id))
+            .ok_or(Error::InvalidResponse)?;
+        if settled["blocks"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|b| b["type"] == "actions")
+        {
+            return Err(Error::InvalidResponse);
+        }
+        Ok(())
+    }
+    .await;
+    let cleanup = live_slack_step("rich message cleanup", slack.delete(reference)).await;
     check?;
     cleanup?;
     Ok(())

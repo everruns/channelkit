@@ -1,4 +1,4 @@
-use crate::{Error, Result};
+use crate::{Error, Result, Ui};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_OUTPUT_BYTES: usize = 512 * 1024;
@@ -62,6 +62,8 @@ pub enum Content {
     Text(String),
     Markdown(String),
     Card(Card),
+    /// Rich layout; adapters without native layout send [`Ui::fallback`].
+    Ui(Ui),
 }
 impl Content {
     pub fn validate(&self) -> Result<()> {
@@ -70,6 +72,7 @@ impl Content {
                 Err(Error::InvalidInput("message length"))
             }
             Self::Card(c) => c.validate(),
+            Self::Ui(ui) => ui.validate(),
             _ => Ok(()),
         }
     }
@@ -77,6 +80,7 @@ impl Content {
         match self {
             Self::Text(t) | Self::Markdown(t) => t,
             Self::Card(c) => &c.body,
+            Self::Ui(ui) => &ui.fallback,
         }
     }
 }
@@ -88,6 +92,11 @@ impl From<String> for Content {
 impl From<&str> for Content {
     fn from(value: &str) -> Self {
         Self::Text(value.into())
+    }
+}
+impl From<Ui> for Content {
+    fn from(value: Ui) -> Self {
+        Self::Ui(value)
     }
 }
 impl From<Card> for Content {

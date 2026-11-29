@@ -82,6 +82,14 @@ Hosts encrypt persisted handles and own authorization and use-count limits.
 Agent status/title use current methods and only fall back after `unknown_method`.
 Markdown can fall back once after definite `invalid_blocks` refusal, preserving full
 text and metadata; native cards never silently drop their buttons.
+Rich `Content::Ui` messages map block for block to Block Kit (header, context,
+section fields, table, markdown, divider, image, actions with style, value, link and
+confirmation). A message that breaks a Slack rule (50 blocks, one table of 100 rows,
+12,000 Markdown characters, label and text sizes) is sent as its Markdown fallback
+before any write; later tables become Markdown blocks. One native payload refused with
+`invalid_blocks` permits exactly one Markdown send. `settle_actions` reads a posted
+message back and replaces only its actions block with a host note. The live gate posts
+every block type and fails unless Slack keeps them native.
 Download HTTP statuses are preserved as sanitized rejection codes. A transient live
 failure was followed by a passing dedicated suite; no unproved cause is asserted.
 Observed posting invokes the host for every accepted split part before another is

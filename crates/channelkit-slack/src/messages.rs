@@ -215,6 +215,9 @@ impl Slack {
         self.check_scope(target)?;
         options.validate()?;
         content.validate()?;
+        if let Content::Ui(ui) = &content {
+            return self.post_ui(target, ui, options, None).await;
+        }
         let contents = match &content {
             Content::Card(_) => vec![content],
             _ => {
@@ -251,6 +254,9 @@ impl Slack {
         self.check_scope(target)?;
         options.validate()?;
         content.validate()?;
+        if let Content::Ui(ui) = &content {
+            return self.post_ui(target, ui, options, Some(observer)).await;
+        }
         let payloads = match &content {
             Content::Markdown(text) => split_markdown(text, 12000)?
                 .into_iter()
@@ -321,7 +327,7 @@ impl Slack {
             .await
     }
 
-    async fn post_payloads(
+    pub(crate) async fn post_payloads(
         &self,
         target: &ConversationKey,
         payloads: Vec<Value>,

@@ -354,7 +354,9 @@ impl WhatsApp {
                 }
                 return self.send(target, payload).await;
             }
-            Content::Text(text) | Content::Markdown(text) => {
+            Content::Text(text)
+            | Content::Markdown(text)
+            | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
                 for part in split_text(&text, 4096)? {
                     let mut payload = render(&Content::Text(part))?;
                     if let Some(id) = reply_to {
@@ -607,7 +609,9 @@ fn required<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
 fn render(content: &Content) -> Result<Value> {
     content.validate()?;
     match content {
-        Content::Text(text) | Content::Markdown(text) => {
+        Content::Text(text)
+        | Content::Markdown(text)
+        | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
             if text.chars().count() > 4096 {
                 return Err(Error::InvalidInput("WhatsApp single message length"));
             }

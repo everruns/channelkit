@@ -218,7 +218,9 @@ pub fn receipt(target: &ConversationKey, value: &Value) -> Result<Receipt> {
 pub fn text(content: Content) -> Result<String> {
     content.validate()?;
     match content {
-        Content::Text(text) | Content::Markdown(text) => Ok(text),
+        Content::Text(text)
+        | Content::Markdown(text)
+        | Content::Ui(crate::Ui { fallback: text, .. }) => Ok(text),
         Content::Card(card) if card.actions.is_empty() => {
             Ok(format!("## {}\n\n{}", card.title, card.body))
         }
