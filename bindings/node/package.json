@@ -1,6 +1,6 @@
 {
   "name": "@everruns/channelkit",
-  "version": "0.1.0-alpha.7",
+  "version": "0.1.0-alpha.8",
   "description": "Rust-backed Slack and WhatsApp messaging adapters for application-owned agents",
   "main": "index.cjs",
   "types": "index.d.ts",

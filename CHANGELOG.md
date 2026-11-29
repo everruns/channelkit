@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.8 — 2026-11-29
 
 - Add `Content::Ui`, a small channel-neutral rich message (heading, text, context,
   fields, table, divider, image, buttons) with a Markdown fallback derived from the

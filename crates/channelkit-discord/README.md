@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-discord = "=0.1.0-alpha.7"
+channelkit-discord = "=0.1.0-alpha.8"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-discord/0.1.0-alpha.7/channelkit_discord/)
+[Versioned API and guide](https://docs.rs/channelkit-discord/0.1.0-alpha.8/channelkit_discord/)
 · [Packaged guide](docs/discord.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

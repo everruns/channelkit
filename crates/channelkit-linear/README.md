@@ -12,10 +12,10 @@ delivery verification remains incomplete.
 
 ```toml
 [dependencies]
-channelkit-linear = "=0.1.0-alpha.7"
+channelkit-linear = "=0.1.0-alpha.8"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-linear/0.1.0-alpha.7/channelkit_linear/)
+[Versioned API and guide](https://docs.rs/channelkit-linear/0.1.0-alpha.8/channelkit_linear/)
 · [Packaged guide](docs/linear.md)
 
 Use the adapter directly or register it with `channelkit::Channels`. Parsing input

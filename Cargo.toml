@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/*", "examples/echo", "examples/wire-probe", "examples/hitl", "examples/providers", "examples/webhook-service", "bindings/core", "bindings/python", "bindings/node"]
 
 [workspace.package]
-version = "0.1.0-alpha.7"
+version = "0.1.0-alpha.8"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT"
@@ -11,16 +11,16 @@ repository = "https://github.com/everruns/channelkit"
 authors = ["Mykhailo Chalyi <mike@chaliy.name>"]
 
 [workspace.dependencies]
-channelkit-agentmail = { version = "0.1.0-alpha.7", path = "crates/channelkit-agentmail" }
-channelkit = { version = "0.1.0-alpha.7", path = "crates/channelkit" }
-channelkit-slack = { version = "0.1.0-alpha.7", path = "crates/channelkit-slack" }
-channelkit-whatsapp = { version = "0.1.0-alpha.7", path = "crates/channelkit-whatsapp" }
-channelkit-discord = { version = "0.1.0-alpha.7", path = "crates/channelkit-discord" }
-channelkit-teams = { version = "0.1.0-alpha.7", path = "crates/channelkit-teams" }
-channelkit-github = { version = "0.1.0-alpha.7", path = "crates/channelkit-github" }
-channelkit-linear = { version = "0.1.0-alpha.7", path = "crates/channelkit-linear" }
-channelkit-x = { version = "0.1.0-alpha.7", path = "crates/channelkit-x" }
-channelkit-web = { version = "0.1.0-alpha.7", path = "crates/channelkit-web" }
+channelkit-agentmail = { version = "0.1.0-alpha.8", path = "crates/channelkit-agentmail" }
+channelkit = { version = "0.1.0-alpha.8", path = "crates/channelkit" }
+channelkit-slack = { version = "0.1.0-alpha.8", path = "crates/channelkit-slack" }
+channelkit-whatsapp = { version = "0.1.0-alpha.8", path = "crates/channelkit-whatsapp" }
+channelkit-discord = { version = "0.1.0-alpha.8", path = "crates/channelkit-discord" }
+channelkit-teams = { version = "0.1.0-alpha.8", path = "crates/channelkit-teams" }
+channelkit-github = { version = "0.1.0-alpha.8", path = "crates/channelkit-github" }
+channelkit-linear = { version = "0.1.0-alpha.8", path = "crates/channelkit-linear" }
+channelkit-x = { version = "0.1.0-alpha.8", path = "crates/channelkit-x" }
+channelkit-web = { version = "0.1.0-alpha.8", path = "crates/channelkit-web" }
 async-trait = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

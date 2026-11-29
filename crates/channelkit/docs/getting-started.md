@@ -6,14 +6,14 @@ routes, agent code, and any persistence it needs.
 
 ## Installation
 
-The initial registry release is `0.1.0-alpha.7`, requiring Rust 1.95 or newer.
+The initial registry release is `0.1.0-alpha.8`, requiring Rust 1.95 or newer.
 Use exact prerelease dependencies while the API is evolving:
 
 ```toml
 [dependencies]
-channelkit = "=0.1.0-alpha.7"
-channelkit-slack = "=0.1.0-alpha.7"
-channelkit-whatsapp = "=0.1.0-alpha.7"
+channelkit = "=0.1.0-alpha.8"
+channelkit-slack = "=0.1.0-alpha.8"
+channelkit-whatsapp = "=0.1.0-alpha.8"
 ```
 
 Additional published adapters are `channelkit-discord`, `channelkit-github`,
@@ -29,7 +29,7 @@ or deployed-adopter proof. Full v0.1 release requirements remain open. Socket Mo
 OAuth installation helpers, stream rotation, typed-action derive and general progress
 rendering are not implemented. Hosts own durable execution and token refresh.
 
-The portable [agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.7/source/skills/channelkit/SKILL.md)
+The portable [agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.8/source/skills/channelkit/SKILL.md)
 and its references are included under `skills/channelkit/` in the core crate archive.
 They describe integration contracts, without maintainer commands or accounts.
 
