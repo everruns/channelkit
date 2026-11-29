@@ -24,8 +24,8 @@ database driver, migrations, or durable job system. Your application owns its se
 persistence, queues, and recovery policy.
 
 **Rust alpha: `0.1.0-alpha.8`.** The registry scope covers the core, Slack, WhatsApp,
-Discord, GitHub, Linear, Web and AgentMail. Teams and X remain source-only and are excluded
-from this publication. API compatibility is not yet stable; provider-origin inbound,
+Discord, Web and AgentMail. GitHub and Linear stay at their published `0.1.0-alpha.7`;
+Teams and X remain source-only. All are excluded from this publication. API compatibility is not yet stable; provider-origin inbound,
 delivery/read and deployed-adopter proof remain pending. The [verification status](knowledge/operations/status.md) records
 the evidence and remaining gates; the [implementation plan](PLAN.md) describes the
 wider release target.

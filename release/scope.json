@@ -5,13 +5,13 @@
     "channelkit-slack",
     "channelkit-whatsapp",
     "channelkit-discord",
-    "channelkit-github",
-    "channelkit-linear",
     "channelkit-web",
     "channelkit-agentmail"
   ],
   "deferred": {
     "channelkit-teams": "Deferred by the maintainer until a licensed Microsoft 365 test tenant is available.",
-    "channelkit-x": "Live messaging requires an opted-in recipient and an approved bounded spending cap."
+    "channelkit-x": "Live messaging requires an opted-in recipient and an approved bounded spending cap.",
+    "channelkit-github": "Deferred by the maintainer for alpha.8; the published alpha.7 remains current.",
+    "channelkit-linear": "Deferred by the maintainer for alpha.8; the published alpha.7 remains current."
   }
 }

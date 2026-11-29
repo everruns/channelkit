@@ -44,7 +44,7 @@ class LiveCI(unittest.TestCase):
     def test_push_scope_reports_deferrals_without_weakening_manual_checks(self):
         with patch('live_ci.changed_paths', return_value=['Cargo.toml']):
             self.assertEqual(select('push', {'before': 'a' * 40, 'after': 'b' * 40}),
-                             ['slack', 'whatsapp', 'discord', 'github', 'linear', 'agentmail'])
+                             ['slack', 'whatsapp', 'discord', 'agentmail'])
         with patch('live_ci.changed_paths', return_value=['crates/channelkit-teams/src/lib.rs']):
             self.assertEqual(select('push', {'before': 'a' * 40, 'after': 'b' * 40}), [])
         self.assertEqual(select('workflow_dispatch', {'inputs': {'providers': 'teams,x'}}), ['teams', 'x'])
