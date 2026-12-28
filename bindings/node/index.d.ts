@@ -36,7 +36,7 @@ export function splitText(value: string, maxChars: number): string[];
 export const version: string;
 export interface UiButton {id: string; label: string; primary?: boolean; value?: string; url?: string; confirm?: string}
 export interface UiField {label: string; value: string}
-export type UiBlock = 'divider' | {heading:string} | {text:string} | {context:string} | {code:string}
+export type UiBlock = {chart: Chart} | 'divider' | {heading:string} | {text:string} | {context:string} | {code:string}
   | {quote:string} | {callout:string} | {badge:string} | {list:string[]} | {metric:UiField}
   | {fields:UiField[]} | {actions:UiButton[]} | {image:{url:string; alt:string}}
   | {table:{columns:{title:string; align?:'left'|'center'|'right'}[]; rows:string[][]}}
@@ -50,3 +50,11 @@ export function ui(document:UiDocument):Content;
 export function uiSchema(provider?:Provider):Record<string, unknown>;
 export type UiNode = UiDocument['blocks'][number];
 export function patchUi(document:UiDocument, expected:number, changes:({replace:UiNode}|{append:UiNode}|{remove:string})[]):UiDocument;
+export interface Chart {
+  type: 'line'|'area'|'bar'|'stacked_bar'|'donut'|'sparkline'|'gauge';
+  title: string;
+  labels: string[];
+  series: Array<{name: string; values: number[]}>;
+  format?: {type:'number'|'percent'} | {type:'currency'; currency:string} | {type:'unit'; unit:string};
+  threshold?: number | null;
+}

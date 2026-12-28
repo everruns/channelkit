@@ -72,6 +72,7 @@ pub struct UiButton {
 #[serde(rename_all = "snake_case")]
 #[serde(deny_unknown_fields)]
 pub enum UiBlock {
+    Chart(crate::Chart),
     /// Nonnegative integral observations with labels and a text equivalent.
     BarChart {
         title: String,
@@ -139,6 +140,7 @@ impl Ui {
         // Check table dimensions before Markdown expands ragged rows.
         if blocks.len() > MAX_UI_BLOCKS
             || blocks.iter().any(|block| match block {
+                UiBlock::Chart(chart) => chart.validate().is_err(),
                 UiBlock::Table(table) => {
                     table.columns.len() > MAX_UI_TABLE_COLUMNS
                         || table.rows.len() > MAX_UI_TABLE_ROWS
@@ -167,6 +169,7 @@ impl Ui {
         let mut ids = std::collections::HashSet::new();
         for block in &self.blocks {
             match block {
+                UiBlock::Chart(chart) => chart.validate()?,
                 UiBlock::Select {
                     id, label, options, ..
                 } => {
@@ -326,6 +329,7 @@ pub fn markdown(blocks: &[UiBlock]) -> String {
     let mut parts = Vec::new();
     for block in blocks {
         parts.push(match block {
+            UiBlock::Chart(chart) => chart.summary().unwrap_or_default(),
             UiBlock::Code(text) => format!("```\n{text}\n```"),
             UiBlock::Quote(text) => format!("> {}", text.replace('\n', "\n> ")),
             UiBlock::Badge(text) => format!("**[{text}]**"),

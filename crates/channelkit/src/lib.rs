@@ -1,6 +1,8 @@
 //! In-process messaging coordination. No server, database, or durable worker.
 //! Applications own HTTP acknowledgement, authorization, persistence, and agents.
 mod adapter;
+mod chart;
+pub use chart::*;
 mod components;
 mod content;
 pub use components::*;

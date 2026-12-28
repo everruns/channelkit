@@ -160,6 +160,16 @@ class GeneratedUi(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ChannelkitError):
             ui(dict(document, version="2"))
 
+    def test_chart(self):
+        from channelkit import ui
+        chart = {"type": "gauge", "title": "Load", "labels": ["CPU"],
+                 "series": [{"name": "Used", "values": [75]}]}
+        doc = {"version": "1", "blocks": [{"id": "load", "block": {"chart": chart}}]}
+        self.assertIn("75%", ui(doc)["Ui"]["fallback"])
+        chart["series"][0]["values"] = [101]
+        with self.assertRaises(ChannelkitError):
+            ui(doc)
+
     async def test_plan_and_patch(self):
         from channelkit import patch_ui
         slack = Slack("test", "T1", "synthetic-token", "synthetic-secret")

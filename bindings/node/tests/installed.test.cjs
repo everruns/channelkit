@@ -125,3 +125,11 @@ test('UI revisions and strict planning', async () => {
   await assert.rejects(slack.postUi(slack.conversation('C1'), {version:'1',blocks:[form]}),
     error => error.code === 'Unsupported');
 });
+
+test('multi-series charts use the same schema and reject mismatched data', () => {
+  const chart = {type:'line',title:'Requests',labels:['AM','PM'],series:[{name:'Hits',values:[15,20]}]};
+  const doc = {version:'1',blocks:[{id:'requests',block:{chart}}]};
+  assert.match(kit.ui(doc).Ui.fallback, /Hits ▁█/);
+  chart.series[0].values.pop();
+  assert.throws(() => kit.ui(doc), ChannelkitError);
+});

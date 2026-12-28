@@ -35,3 +35,7 @@ async function review() {
   }
 }
 void review;
+const traffic: UiDocument = {version:'1',blocks:[{id:'requests',block:{chart:{
+  type:'area',title:'Traffic',labels:['am','pm'],series:[{name:'Visits',values:[1,2]}]
+}}}]};
+void ui(traffic);
