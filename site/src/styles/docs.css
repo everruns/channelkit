@@ -9,8 +9,8 @@
   font-size: 14px;
   line-height: 1.4;
   position: sticky;
-  top: 76px;
-  max-height: calc(100vh - 76px);
+  top: 66px;
+  max-height: calc(100vh - 66px);
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;

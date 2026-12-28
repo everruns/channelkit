@@ -14,14 +14,14 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #fcfbf7;
-  --fg: #081c3f;
-  --muted: #43516b;
-  --sub: #586781;
-  --line: #dcdedc;
+  --bg: #fcfcfc;
+  --fg: #191919;
+  --muted: #595959;
+  --sub: #686868;
+  --line: #e2e2e2;
   --panel: #fff;
-  --raise: #f1f1ed;
-  --accent: #905e02;
+  --raise: #f3f3f3;
+  --accent: #193f78;
 }
 html {
   font-family: "Inter Variable", sans-serif;
@@ -90,17 +90,17 @@ dialog form {
   align-items: center;
 }
 .top {
-  height: 76px;
-  gap: clamp(30px, 5vw, 76px);
+  height: 66px;
+  gap: 24px;
 }
 .wordmark {
-  font-size: 22px;
-  letter-spacing: -1px;
+  font-size: 18px;
+  letter-spacing: -0.65px;
   gap: 9px;
   font-weight: 700;
 }
 .wordmark .dialogue {
-  width: 36px;
+  width: 31px;
 }
 nav,
 .tools {
@@ -109,13 +109,20 @@ nav,
   color: var(--muted);
 }
 nav {
-  gap: 32px;
+  gap: 22px;
 }
 nav a {
   gap: 4px;
 }
-.tools {
+.byline {
+  font-size: 13px;
+  color: var(--sub);
+  margin-left: -16px;
+}
+#search {
   margin-left: auto;
+}
+.tools {
   gap: 18px;
 }
 #search,
@@ -130,7 +137,7 @@ dialog {
   background: var(--panel);
   font-size: 13px;
   padding: 7px 9px 7px 12px;
-  width: 204px;
+  width: 188px;
 }
 #search:hover {
   border-color: var(--sub);
@@ -221,6 +228,7 @@ dialog button {
   font-size: 18px;
 }
 @media (max-width: 1000px) {
+  .byline,
   #search span,
   kbd {
     display: none;
@@ -268,7 +276,7 @@ dialog button {
     border-bottom: 1px solid var(--line);
   }
   .tools {
-    gap: 9px;
+    gap: 6px;
   }
   footer span {
     width: 100%;
@@ -278,11 +286,10 @@ dialog button {
   }
 }
 .channel-icon.github,
-.secondary svg,
 .tools a.icon svg {
   filter: invert(1);
 }
-[data-theme="light"] :is(.secondary, .tools a.icon) svg {
+[data-theme="light"] .tools a.icon svg {
   filter: none;
 }
 a svg {
@@ -300,17 +307,6 @@ a svg {
 }
 .channel-icon.agentmail {
   color: #ed8253;
-}
-.node span {
-  display: none;
-  position: absolute;
-  top: 114%;
-  font: 12px var(--mono);
-  background: var(--fg);
-  color: var(--bg);
-  padding: 4px 8px;
-  border-radius: 6px;
-  white-space: nowrap;
 }
 .channel-icon.linear {
   filter: brightness(0) saturate(100%) invert(72%) sepia(52%) saturate(3530%)

@@ -60,7 +60,7 @@ speech bubbles use Everruns navy and gold. Run `python3 scripts/readme_visuals.p
 from the root after changing the master to regenerate `logo-dark.svg`,
 `logo-mono.svg` and the README cover. The favicon follows the browser color
 scheme independently of the website theme. The site starts with the system
-preference and remembers manual changes. The homepage map and guide sidebar
+preference and remembers manual changes. The homepage channel links and guide sidebar
 share provider icons in `src/components/ChannelIcon.astro`.
 
 ## Attribution

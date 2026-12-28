@@ -1,91 +1,118 @@
 ---
 import Shell from "../components/Shell.astro";
-import Network from "../components/Network.astro";
+import ChannelIcon from "../components/ChannelIcon.astro";
+import { groups } from "../lib/routes";
 import Brand from "../components/Brand.astro";
 import { Icon } from "astro-icon/components";
 import { Code } from "astro:components";
 import "../styles/home.css";
-const code = `use channelkit::{Content, Ui};
-
-let message = Ui::builder()
+const code = `let message = Ui::builder()
     .heading("Release ready")
     .text("All 36 checks passed.")
-    .approval("Deploy to staging?", "approve", "reject")
-    .build()?;
-
-adapter.post(target, Content::Ui(message)).await?;`;
+    .approval(
+        "Deploy to staging?",
+        "approve", "reject"
+    )
+    .build()?;`;
 const previews = [
   ["Slack", "logos:slack-icon"],
   ["Discord", "logos:discord-icon"],
   ["WhatsApp", "logos:whatsapp-icon"],
   ["Teams", "logos:microsoft-teams"],
 ];
-const features = [
+const version = "0.1.0-alpha.8";
+const install = `cargo add channelkit@=${version}`;
+const links = [
   [
-    "ph:cards",
-    "Generated UI",
-    "Build cards, forms and approvals with channel-specific controls.",
-    "/ui/",
+    "Getting started",
+    "Install Channelkit and send your first message.",
+    "/getting-started/",
   ],
   [
-    "ph:chart-line",
-    "Interactive charts",
-    "Explore nine chart types, from sparklines to stacked areas.",
+    "Channels",
+    "Compare support for threads, files, reactions, and interactive messages.",
+    "/channels/",
+  ],
+  ["Generated UI", "Build cards, forms, and approval buttons.", "/ui/"],
+  [
+    "Charts",
+    "Explore nine chart types in the browser.",
     "/crates/channelkit-web/examples/charts.html",
   ],
   [
-    "ph:git-branch",
     "Webhook service",
-    "Trace a signed request through a queue, restart and reply.",
+    "Trace a signed request through a queue, restart, and reply.",
     "/webhook-service/",
+  ],
+  ["Python", "Use Channelkit from Python.", "/python/"],
+  ["Node.js", "Use Channelkit from JavaScript or TypeScript.", "/node/"],
+  [
+    "Rust API",
+    "Browse types, methods, and module documentation.",
+    "/api/channelkit/index.html",
   ],
 ];
 ---
 
-<Shell title="Messaging for AI agents">
+<Shell title="Rust messaging library for AI agents">
   <main id="main" class="wrap">
-    <section class="hero">
-      <div class="intro">
-        <a class="release" href="/releases/">
-          <Icon name="ph:package" /> v0.1.0-alpha.8{" "}
-          <Icon name="ph:caret-right-bold" />
-        </a>
-        <h1>
-          One API. <em>Nine channels.</em>
-        </h1>
-        <p>
-          Connect AI agents to chat, email, and the web with one Rust library.
-          You control the server, permissions, and storage.
-        </p>
-        <div class="actions">
-          <a class="primary" href="/getting-started/">
-            Get started <Icon name="ph:arrow-right-bold" />
-          </a>
-          <a class="secondary" href="https://github.com/everruns/channelkit">
-            <Icon name="logos:github-icon" />
-            View on GitHub
-          </a>
-        </div>
-        <button class="install" data-copy="cargo add channelkit@=0.1.0-alpha.8">
-          <span>$</span> cargo add channelkit@=0.1.0-alpha.8{" "}
-          <Icon name="ph:copy" />
-        </button>
+    <section class="project">
+      <div>
+        <h1>Channelkit</h1>
+        <p>Rust messaging library for AI agents</p>
       </div>
-      <Network />
+      <dl>
+        <div>
+          <dt>Version</dt>
+          <dd>
+            <a href="/releases/">{version}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Channels</dt>
+          <dd>
+            <a href="/channels/">{groups.Channels.length}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>License</dt>
+          <dd>MIT</dd>
+        </div>
+      </dl>
     </section>
-    <div class="demo-heading">
-      <h2>One message, four previews</h2>
-      <p>
-        Switch channels and try an approval. Everything runs in your browser.
-      </p>
+    <div class="setup">
+      <button
+        class="install"
+        data-copy={install}
+        aria-label="Copy install command"
+      >
+        <span>Install</span>
+        <code>{install}</code>
+        <Icon name="ph:copy" />
+      </button>
+      <div class="channels">
+        {groups.Channels.map(([slug, title]) => (
+          <a href={`/${slug}/`} title={title} aria-label={title + " guide"}>
+            <ChannelIcon slug={slug} />
+          </a>
+        ))}
+        <a href="/channels/">
+          All channels <Icon name="ph:arrow-right" />
+        </a>
+      </div>
+    </div>
+    <div class="section-heading">
+      <h2>Example · Request approval</h2>
+      <a href="https://github.com/everruns/channelkit/blob/main/site/src/pages/index.astro">
+        View source <Icon name="ph:arrow-right" />
+      </a>
     </div>
     <section id="preview" aria-label="Interactive approval example">
       <div class="source">
         <div class="bar">
-          <Icon name="logos:rust" /> Rust{" "}
           <span class="filename">approval.rs</span>
           <button class="icon" data-copy={code} aria-label="Copy example">
-            <Icon name="ph:copy" />
+            Copy
           </button>
         </div>
         <Code code={code} lang="rust" theme="github-dark-default" />
@@ -124,38 +151,25 @@ const features = [
         </div>
       </div>
     </section>
-    <div class="note">
-      Rust example · Source checkout{" "}
-      <a href="/examples/echo/examples/ui.html">
-        Inspect the full example <Icon name="ph:arrow-up-right" />
-      </a>
-    </div>
-    <section class="explore">
-      <h2>Explore the library</h2>
-      <div>
-        {features.map(([icon, title, body, url]) => (
-          <a href={url}>
-            <Icon name={icon} />
-            <h3>
-              {title} <Icon name="ph:arrow-up-right" />
-            </h3>
-            <p>{body}</p>
-          </a>
-        ))}
+
+    <section class="guides">
+      <div class="section-heading">
+        <h2>Guides</h2>
+        <span>Documentation</span>
       </div>
+      {links.map(([title, description, url]) => (
+        <a href={url}>
+          <strong>{title}</strong>
+          <span>{description}</span>
+          <Icon name="ph:arrow-right" />
+        </a>
+      ))}
+      <a href="/examples/echo/examples/ui.html">
+        <strong>Interactive examples</strong>
+        <span>Try the full browser demo from the source checkout.</span>
+        <Icon name="ph:arrow-right" />
+      </a>
     </section>
-    <div class="languages">
-      <span>Language guides</span>
-      <a href="/getting-started/">
-        Rust <Icon name="ph:arrow-right" />
-      </a>
-      <a href="/python/">
-        Python <Icon name="ph:arrow-right" />
-      </a>
-      <a href="/node/">
-        Node.js <Icon name="ph:arrow-right" />
-      </a>
-    </div>
   </main>
   <div id="notice" role="status"></div>
   <script>

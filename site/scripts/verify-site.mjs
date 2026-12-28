@@ -90,7 +90,8 @@ for (const [, path] of read("/logo.svg").matchAll(/ d="([^"]+)"/g)) {
   assert(favicon.includes(path), "favicon must preserve Dialogue geometry");
 }
 for (const path of ["/logo.svg", "/logo-dark.svg", "/logo-mono.svg"]) {
-  assert(read("/index.html").includes(path), "missing homepage mark " + path);
+  if (path !== "/logo-mono.svg")
+    assert(read("/index.html").includes(path), "missing homepage mark " + path);
   assert(read(path).includes("Channelkit — Dialogue"));
 }
 
@@ -98,7 +99,13 @@ const home = read("/index.html");
 for (const [slug, title] of groups.Channels) {
   assert(
     home.includes(`aria-label="${title} guide"`),
-    slug + " missing from channel map",
+    slug + " missing from channel links",
   );
   assert(home.includes(`href="/${slug}/"`), slug + " missing guide link");
+}
+
+assert(home.includes("<h1>Channelkit</h1>"));
+assert(home.includes('data-copy="cargo add channelkit@='));
+for (const channel of ["Slack", "Discord", "WhatsApp", "Teams"]) {
+  assert(home.includes(`data-channel="${channel}"`));
 }

@@ -46,7 +46,7 @@ const path = Astro.url.pathname;
       } catch {}
     </script>
   </head>
-  <body>
+  <body class:list={{ home: path === "/" }}>
     <a class="skip" href="#main">
       Skip to content
     </a>
@@ -56,20 +56,23 @@ const path = Astro.url.pathname;
           <Brand />
           Channelkit
         </a>
+        <a class="byline" href="https://everruns.com">
+          by Everruns
+        </a>
+        <button id="search" aria-label="Search documentation">
+          <Icon name="ph:magnifying-glass" />
+          <span>Search</span>
+          <kbd>⌘ K</kbd>
+        </button>
+
         <nav id="navigation">
           <a href="/getting-started/">Docs</a>
-          <a href="/channels/">Channels</a>
-          <a href="/ui/">Examples</a>
+          <a href="/releases/">Releases</a>
           <a href="/api/channelkit/index.html">
             API <Icon name="ph:arrow-up-right" />
           </a>
         </nav>
         <div class="tools">
-          <button id="search" aria-label="Search documentation">
-            <Icon name="ph:magnifying-glass" />
-            <span>Search docs</span>
-            <kbd>⌘ K</kbd>
-          </button>
           <a
             class="icon"
             href="https://github.com/everruns/channelkit"

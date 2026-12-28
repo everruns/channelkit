@@ -2,7 +2,7 @@ import { OGImageRoute } from "astro-og-canvas";
 import { guides } from "../../lib/routes";
 export const { getStaticPaths, GET } = await OGImageRoute({
   pages: Object.fromEntries([
-    ["home", "One API. Nine channels."],
+    ["home", "Rust messaging library for AI agents"],
     ...guides.map((g) => [g.slug, g.title]),
   ]),
   getSlug: (slug) => slug + ".png",
