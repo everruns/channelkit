@@ -1,6 +1,7 @@
 //! Microsoft Teams Bot Connector activities with mandatory RS256 authentication.
 use aws_lc_rs::signature::{RSA_PKCS1_2048_8192_SHA256, RsaPublicKeyComponents};
 use base64::{Engine, prelude::BASE64_URL_SAFE_NO_PAD};
+mod ui;
 use channelkit::{
     http::{
         Request, SharedTransport,
@@ -268,9 +269,8 @@ impl Teams {
 fn payload(content: Content) -> Result<Value> {
     content.validate()?;
     Ok(match content {
-        Content::Text(text)
-        | Content::Markdown(text)
-        | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
+        Content::Ui(ui) => ui::render(&ui)?,
+        Content::Text(text) | Content::Markdown(text) => {
             json!({"type":"message","text":text,"textFormat":"markdown"})
         }
         Content::Card(card) => {
@@ -280,6 +280,27 @@ fn payload(content: Content) -> Result<Value> {
 }
 #[async_trait]
 impl Adapter for Teams {
+    fn plan_ui(&self, ui: &Ui) -> Result<UiPlan> {
+        ui.validate()?;
+        ui::render(ui)?;
+        UiPlan::new(ui, |b| {
+            if matches!(
+                b,
+                UiBlock::Actions(_)
+                    | UiBlock::Select { .. }
+                    | UiBlock::Form { .. }
+                    | UiBlock::Heading(_)
+                    | UiBlock::Fields(_)
+                    | UiBlock::Image { .. }
+                    | UiBlock::Text(_)
+            ) {
+                UiSupport::Native
+            } else {
+                UiSupport::Emulated
+            }
+        })
+    }
+
     fn provider(&self) -> Provider {
         Provider::Teams
     }
@@ -371,7 +392,7 @@ impl Adapter for Teams {
                         conversation: key,
                         actor,
                         id: action.into(),
-                        value: action.into(),
+                        value: ui::selection(&body["value"], action)?,
                         message_id: body["replyToId"].as_str().map(Into::into),
                     }))
                 }

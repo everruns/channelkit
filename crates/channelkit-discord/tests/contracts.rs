@@ -463,3 +463,37 @@ async fn shared_interaction_store_is_namespaced_by_host_installation() {
         Err(Error::ReplyWindowClosed)
     ));
 }
+
+#[test]
+fn select_round_trip_and_provider_limits() {
+    let pair = new_pair();
+    let discord = adapter(&pair);
+    let choices = |count| {
+        Ui::builder()
+            .heading("Target")
+            .select(
+                "pick",
+                "Choose",
+                (0..count)
+                    .map(|i| Button::new(i.to_string(), format!("Option {i}")))
+                    .collect::<Vec<_>>(),
+                false,
+            )
+            .build()
+            .unwrap()
+    };
+    let ui = choices(25);
+    let plan = discord.plan_ui(&ui).unwrap();
+    assert!(plan.interactions_preserved);
+    assert!(plan.check(UiPolicy::RequireNative).is_err());
+    assert!(discord.plan_ui(&choices(26)).is_err());
+    let mut payload = command();
+    payload["type"] = json!(3);
+    payload["data"] = json!({"custom_id":"pick","component_type":3,"values":["21"]});
+    payload["message"] = json!({"id":"20"});
+    let ingress = discord.receive(&signed(&pair, payload, "1000")).unwrap();
+    let EventKind::Action(action) = &ingress.events[0].kind else {
+        panic!()
+    };
+    assert!(matches!(ui.submission(action),Ok(UiSubmission::Choice{values,..}) if values==["21"]));
+}

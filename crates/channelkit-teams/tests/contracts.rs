@@ -431,3 +431,37 @@ fn signing_key_bound_accepts_the_current_microsoft_keyset_shape() {
             .is_err()
     );
 }
+
+#[test]
+fn submitted_adaptive_card_matches_form_snapshot() {
+    let service = "https://smba.trafficmanager.net/teams";
+    let teams = adapter(service);
+    let ui = Ui::builder()
+        .form(
+            "schedule",
+            "Schedule",
+            [UiInput {
+                id: "day".into(),
+                label: "Date".into(),
+                kind: InputKind::Date,
+                required: true,
+            }],
+        )
+        .build()
+        .unwrap();
+    teams
+        .plan_ui(&ui)
+        .unwrap()
+        .check(UiPolicy::RequireNative)
+        .unwrap();
+    let mut message = body(service);
+    message["replyToId"] = json!("original");
+    message["value"] = json!({"action_id":"schedule","ck_kind":"form","day":"2028-02-29"});
+    let ingress = teams.receive(&signed(message, service)).unwrap();
+    let EventKind::Action(action) = &ingress.events[0].kind else {
+        panic!()
+    };
+    assert!(
+        matches!(ui.submission(action),Ok(UiSubmission::Form{id,values}) if id=="schedule"&&values["day"]=="2028-02-29")
+    );
+}

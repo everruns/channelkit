@@ -1,4 +1,5 @@
 //! WhatsApp Business Cloud API adapter. Applications own persistence and servers.
+mod ui;
 use channelkit::{
     http::{Request, ReqwestTransport, SharedTransport, validate_api_origin},
     *,
@@ -346,34 +347,30 @@ impl WhatsApp {
         self.check_scope(target)?;
         content.validate()?;
         let mut messages = Vec::new();
-        match content {
-            Content::Card(card) => {
-                let mut payload = render(&Content::Card(card))?;
-                if let Some(id) = reply_to {
-                    payload["context"] = json!({"message_id": id});
-                }
-                return self.send(target, payload).await;
+        if matches!(&content, Content::Card(_))
+            || matches!(&content, Content::Ui(ui) if ui.interactive())
+        {
+            let mut payload = render(&content)?;
+            if let Some(id) = reply_to {
+                payload["context"] = json!({"message_id":id});
             }
-            Content::Text(text)
-            | Content::Markdown(text)
-            | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
-                for part in split_text(&text, 4096)? {
-                    let mut payload = render(&Content::Text(part))?;
-                    if let Some(id) = reply_to {
-                        payload["context"] = json!({"message_id": id});
-                    }
-                    let result = self.send(target, payload).await;
-                    match result {
-                        Ok(receipt) => messages.extend(receipt.messages),
-                        Err(error) if !messages.is_empty() => {
-                            return Err(Error::PartialDelivery {
-                                confirmed: messages,
-                                source: Box::new(error),
-                            });
-                        }
-                        Err(error) => return Err(error),
-                    }
+            return self.send(target, payload).await;
+        }
+        for part in split_text(content.text(), 4096)? {
+            let mut payload = render(&Content::Text(part))?;
+            if let Some(id) = reply_to {
+                payload["context"] = json!({"message_id": id});
+            }
+            let result = self.send(target, payload).await;
+            match result {
+                Ok(receipt) => messages.extend(receipt.messages),
+                Err(error) if !messages.is_empty() => {
+                    return Err(Error::PartialDelivery {
+                        confirmed: messages,
+                        source: Box::new(error),
+                    });
                 }
+                Err(error) => return Err(error),
             }
         }
         Ok(Receipt {
@@ -609,6 +606,7 @@ fn required<'a>(value: &'a Value, key: &str) -> Result<&'a str> {
 fn render(content: &Content) -> Result<Value> {
     content.validate()?;
     match content {
+        Content::Ui(ui) if ui.interactive() => ui::render(ui),
         Content::Text(text)
         | Content::Markdown(text)
         | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
@@ -634,6 +632,20 @@ fn render(content: &Content) -> Result<Value> {
 }
 #[channelkit::async_trait]
 impl Adapter for WhatsApp {
+    fn plan_ui(&self, ui: &Ui) -> Result<UiPlan> {
+        ui.validate()?;
+        if !ui.interactive() {
+            return UiPlan::new(ui, |_| UiSupport::TextFallback);
+        }
+        ui::render(ui)?;
+        UiPlan::new(ui, |b| match b {
+            UiBlock::Select { .. } => UiSupport::Native,
+            UiBlock::Actions(a) if a.iter().all(|b| b.url.is_none()) => UiSupport::Native,
+            UiBlock::Actions(_) => UiSupport::Emulated,
+            _ => UiSupport::TextFallback,
+        })
+    }
+
     fn provider(&self) -> Provider {
         Provider::Whatsapp
     }

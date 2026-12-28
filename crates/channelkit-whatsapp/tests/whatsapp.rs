@@ -599,3 +599,44 @@ async fn malformed_success_is_ambiguous_and_configuration_cannot_change_api_path
     assert!(WhatsApp::new("x".repeat(257), "P1", "test", "test", "test").is_err());
     assert!(WhatsApp::new("install", "P1".repeat(130), "test", "test", "test").is_err());
 }
+
+#[tokio::test]
+async fn interactive_ui_posts_one_list_and_maps_the_returned_row() {
+    let server = Server::start(vec![(200, json!({"messages":[{"id":"out1"}]}))]).await;
+    let wa = adapter().api_origin(&server.origin).unwrap();
+    let choose = |multi| {
+        Ui::builder()
+            .heading("Deployment")
+            .select(
+                "target",
+                "Choose",
+                [Button::new("dev", "Development")],
+                multi,
+            )
+            .build()
+            .unwrap()
+    };
+    assert!(wa.plan_ui(&choose(true)).is_err());
+    let ui = choose(false);
+    wa.post_ui_with_policy(&key(), ui.clone(), UiPolicy::RequireInteractive)
+        .await
+        .unwrap();
+    let requests = server.requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    let sent: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    let row = &sent["interactive"]["action"]["sections"][0]["rows"][0];
+    assert_eq!(row["id"], "dev");
+    let mut message = inbound();
+    message["type"] = json!("interactive");
+    message["interactive"] = json!({"type":"list_reply","list_reply":row});
+    message["context"] = json!({"id":"out1"});
+    let ingress = wa
+        .receive(&signed(envelope(json!([message]), json!([]))))
+        .unwrap();
+    let EventKind::Action(action) = &ingress.events[0].kind else {
+        panic!()
+    };
+    assert!(
+        matches!(ui.submission(action),Ok(UiSubmission::Choice{id,values}) if id=="target"&&values==["dev"])
+    );
+}

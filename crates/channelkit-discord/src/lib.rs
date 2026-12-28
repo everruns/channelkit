@@ -1,5 +1,6 @@
 //! Discord signed interactions, host-owned Gateway dispatches, and REST delivery.
 use aws_lc_rs::signature::{ED25519, UnparsedPublicKey};
+mod ui;
 use channelkit::{
     http::{
         SharedTransport,
@@ -247,9 +248,8 @@ impl Discord {
 fn payload(content: Content) -> Result<Value> {
     content.validate()?;
     let value = match content {
-        Content::Text(text)
-        | Content::Markdown(text)
-        | Content::Ui(channelkit::Ui { fallback: text, .. }) => {
+        Content::Ui(ui) => ui::render(&ui)?,
+        Content::Text(text) | Content::Markdown(text) => {
             if text.chars().count() > 2000 {
                 return Err(Error::InvalidInput("Discord text exceeds 2000 characters"));
             }
@@ -284,6 +284,18 @@ fn payload(content: Content) -> Result<Value> {
 }
 #[async_trait]
 impl Adapter for Discord {
+    fn plan_ui(&self, ui: &Ui) -> Result<UiPlan> {
+        ui.validate()?;
+        ui::render(ui)?;
+        UiPlan::new(ui, |b| {
+            if matches!(b, UiBlock::Actions(_) | UiBlock::Select { .. }) {
+                UiSupport::Native
+            } else {
+                UiSupport::Emulated
+            }
+        })
+    }
+
     fn provider(&self) -> Provider {
         Provider::Discord
     }
@@ -491,7 +503,14 @@ impl Adapter for Discord {
         Ok(())
     }
     async fn edit(&self, target: &MessageRef, content: Content) -> Result<()> {
-        let body = payload(content)?;
+        let mut body = payload(content)?;
+        // PATCH retains omitted fields. Clear old controls even for a plain replacement.
+        let fields = body
+            .as_object_mut()
+            .ok_or(Error::InvalidInput("Discord edit payload"))?;
+        fields.entry("components").or_insert(json!([]));
+        fields.entry("embeds").or_insert(json!([]));
+        fields.entry("content").or_insert(json!(""));
         self.channel_scope(&target.conversation).await?;
         provider::decimal(&target.id)?;
         self.client
