@@ -17,7 +17,7 @@ in [release/scope.json](../../release/scope.json) separate from these requiremen
 | Credentials | Explicit constructors and host-supplied tokens | Settle OAuth installation and refresh helpers while keeping storage in the host. |
 | Agent output | Bounded streams, explicit Slack stream controls, cards and feedback | Complete stream rotation and general progress rendering. Preserve confirmed output under cancellation. |
 | Actions | Builders and declarative macros | Prototype typed action IDs with compile-fail tests and parity with ordinary Rust APIs. |
-| Integration | Deterministic echo, provider tour, durable approvals and HTTP/SQLite restart examples | Add runnable walkthroughs for multi-turn threads, templates and receipts, feedback, streaming cancellation, media, state hooks and direct embedding. |
+| Integration | Thread subscriptions, [generated UI](../../docs/ui.md), selective email reads, Web streaming, durable approvals and HTTP/SQLite restarts | Add runnable walkthroughs for templates and receipts, feedback, streaming cancellation, media, state hooks and direct embedding. |
 
 Keep the [design decisions](../foundations/design.md) and [ownership contract](../foundations/library.md)
 intact. A proposal becomes a supported API only after implementation, tests and published guidance.

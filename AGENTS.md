@@ -58,7 +58,8 @@ provider-origin events and deployment. Never infer live proof from a signed fixt
 | Command | What it verifies |
 | --- | --- |
 | `just check` | Formatting, strict Clippy, workspace tests and doctests, docs, knowledge, policy, Python tests and parser probes |
-| `just example` | Offline echo, provider tour, file approval and HTTP/SQLite restart demos |
+| `just example` | Offline UI, threaded echo, provider tour, file approval and HTTP/SQLite restart demos |
+| `just ui` | Generate the standalone browser demo in `target/channelkit-ui.html` |
 | `just site` | Rustdoc with warnings denied, site links and skill artifacts |
 | `just package` | Crate archives and an isolated registry-only consumer |
 | `just coverage` | Production Rust line coverage of at least 95% |

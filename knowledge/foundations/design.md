@@ -43,5 +43,4 @@ See [provider contracts](../providers/index.md) and [security boundaries](../sec
 The [AgentChat model](https://github.com/BerriAI/agentchat/blob/fb892cb8945af17b2e6dbe7aa1563daeb15cfcad/docs/architecture.md)
 informed the single-handler path. [Chat SDK](https://github.com/vercel/chat/blob/1e7a61e69edfe8a922fe4064eb2b6fccac3d06ca/packages/chat/src/types.ts)
 informed threads, subscriptions and receipts. [Everruns adoption](../operations/everruns-adoption.md)
-tests the direct adapter boundary. See the [original comparison](https://github.com/everruns/channelkit/blob/aa62fc3dace4ef3c103d6b3cff1009d9516a8afd/PLAN.md)
-for research provenance and the [README](../../README.md#sources-of-inspiration) for attribution.
+tests the direct adapter boundary. See the [README](../../README.md#sources-of-inspiration) for attribution.

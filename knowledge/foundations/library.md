@@ -23,6 +23,13 @@ filter, then fallback. Reactions/actions/commands/lifecycle never become model p
 implicitly. Errors preserve source and ambiguous send outcomes. Cancellation is
 cooperative; native streams close when their own cancellation token fires.
 
+## Generated messages
+
+Construct `Ui` with `Ui::new` after validating application data. A deserialized
+fallback could disagree with visible blocks. Keep action IDs, destinations and
+authorization in the host. The [renderer example](../../docs/ui.md) compares
+native Slack payloads, fallback text and a separate application view.
+
 ## Host examples
 
 The [durable HITL example](../../docs/hitl.md) demonstrates host-owned actor state

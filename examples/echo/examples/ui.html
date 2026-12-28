@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Channelkit · Release review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf1f7;color:#15223a;font:16px/1.5 system-ui,sans-serif}
+main{max-width:700px;margin:auto;padding:24px 16px}
+header,nav,footer,.actions{display:flex;align-items:center;gap:10px}
+header,footer{justify-content:space-between}
+header{font-weight:750;letter-spacing:-.5px;font-size:20px}
+small,footer{font:600 12px/1.5 system-ui;color:#54637b;letter-spacing:.3px}
+nav{gap:0;margin:18px 0;background:#dee5ef;padding:4px;border-radius:12px}
+button{color:inherit;background:white;font:650 14px system-ui;border:1px solid #c6cfdb;border-radius:8px;cursor:pointer;padding:10px 18px}
+button:hover{filter:brightness(.95)}
+nav button{flex:1;border:0;background:none;color:#475978;padding:9px 1px}
+[aria-pressed=true]{color:#223ba5;background:white;box-shadow:0 1px 4px #24375a20}
+article,pre,dialog{background:white;border:1px solid #d5deeb;box-shadow:0 8px 22px #1639680a;border-radius:16px;padding:clamp(16px,4vw,30px);margin:0}
+h1{margin:0;font-size:28px;letter-spacing:-.8px}
+p{margin:4px 0 20px;color:#475978}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+dt,th{font-size:13px;color:#53617a;font-weight:550}
+dd{margin:2px 0;font-weight:650}
+table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid #dbe2ed;border-radius:10px;overflow:hidden;font-size:14px;margin:20px 0 10px}
+th{background:#f2f5fa;text-align:left}
+th,td{padding:10px clamp(6px,2vw,15px)}
+td{border-top:1px solid #e5eaf1}
+td:nth-child(2){color:#087450;font-weight:650}
+td:nth-child(2)::before{content:"✓ ";font-weight:700}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.actions{border-top:1px solid #e3e8f1;padding-top:20px;margin-top:20px}
+.primary{background:#3348c5;color:white;border-color:#3348c5}
+footer{margin:14px 2px;gap:18px}
+footer button{background:none;color:#344fae;padding:4px 0;border:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 monospace}
+dialog{margin:auto}
+dialog::backdrop{background:#0a183b66}
+output{font-weight:650;color:#27499e}
+@media(max-width:420px){nav button,td,th{font-size:12px}td:nth-child(2)::before{content:""}}
+</style>
+<main>
+  <header>Channelkit <small>OFFLINE DEMO</small></header>
+  <nav aria-label="Report format">
+    <button aria-pressed="true">Custom UI</button>
+    <button aria-pressed="false">Markdown</button>
+    <button aria-pressed="false">Slack JSON</button>
+  </nav>
+  <article></article>
+  <pre hidden></pre>
+  <footer>Local simulation only. No deployment or message is sent.<button id="reset">Reset</button></footer>
+</main>
+<dialog aria-labelledby="prompt">
+  <p id="prompt"></p>
+  <button id="cancel">Cancel</button>
+  <button class="primary" id="confirm">Confirm</button>
+</dialog>
+<script id="data" type="application/json">{{report}}</script>
+<script>
+const {ui, slack} = JSON.parse(document.querySelector('#data').textContent);
+const view = document.querySelector('article');
+const source = document.querySelector('pre');
+const dialog = document.querySelector('dialog');
+const tabs = document.querySelectorAll('nav button');
+function add(parent, tag, text = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function choose(row, action) {
+  const settle = () => {
+    row.replaceChildren();
+    const result = add(row, 'output', 'Simulated choice · ' + action.label);
+    result.tabIndex = -1;
+    result.focus();
+  };
+  if (!action.confirm) return settle();
+  document.querySelector('#prompt').textContent = action.confirm;
+  document.querySelector('#cancel').onclick = () => dialog.close();
+  document.querySelector('#confirm').onclick = () => { dialog.close(); settle(); };
+  dialog.showModal();
+}
+// This renderer handles only the report schema and treats all strings as text.
+function render() {
+  view.replaceChildren();
+  for (const block of ui.blocks) {
+    if (block.heading) add(view, 'h1', block.heading);
+    else if (block.text) add(view, 'p', block.text);
+    else if (block.fields) {
+      const fields = add(view, 'dl');
+      for (const field of block.fields) {
+        const pair = add(fields, 'div');
+        add(pair, 'dt', field.label);
+        add(pair, 'dd', field.value);
+      }
+    } else if (block.table) {
+      const table = add(view, 'table');
+      const header = add(add(table, 'thead'), 'tr');
+      for (const column of block.table.columns) add(header, 'th', column.title);
+      const body = add(table, 'tbody');
+      for (const cells of block.table.rows) {
+        const row = add(body, 'tr');
+        for (const cell of cells) add(row, 'td', cell);
+      }
+    } else if (block.context) add(view, 'small', block.context);
+    else if (block.actions) {
+      const row = add(view, 'div');
+      row.className = 'actions';
+      for (const action of block.actions) {
+        if (!['approve','hold'].includes(action.id) || action.url) continue;
+        const button = add(row, 'button', action.label);
+        if (action.primary) button.className = 'primary';
+        button.onclick = () => choose(row, action);
+      }
+    }
+  }
+}
+tabs.forEach((tab, index) => tab.onclick = () => {
+  tabs.forEach(item => item.setAttribute('aria-pressed', String(item === tab)));
+  view.hidden = index !== 0;
+  source.hidden = index === 0;
+  source.textContent = index === 1 ? ui.fallback : JSON.stringify(slack, null, 2);
+});
+document.querySelector('#reset').onclick = () => { render(); tabs[0].click(); };
+render();
+</script>
+</html>

@@ -77,6 +77,20 @@ return delivery failures. No in-memory replay/history guarantee is implied. Use
 separate host persistence or a durable execution system for reconnection/recovery.
 Outbound message IDs use fresh cryptographic randomness across process restarts.
 
+For incremental output, call `Web::stream` through the `Adapter` trait with the
+verified conversation key. A message handler’s `ctx.thread().stream` uses
+`stream_reply`, which buffers by default on Web. The
+[provider tour](https://github.com/everruns/channelkit/blob/main/examples/providers/src/main.rs)
+shows the direct path and the host’s final frame.
+
+### Custom UI
+
+`Content::Ui` travels as Markdown fallback text through this adapter. To render
+tables or buttons yourself, keep the structured blocks in your host. Send them
+over an authenticated application route and validate actions against the saved
+message and actor. The [browser example](https://github.com/everruns/channelkit/blob/main/docs/ui.md)
+renders those blocks locally.
+
 ### Choose the wire protocol
 
 | Encoder | Adapter output | Host responsibility |

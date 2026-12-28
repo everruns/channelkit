@@ -113,6 +113,26 @@ fn main() -> channelkit::Result<()> {
 }
 ```
 
+### Generate a rich reply
+
+Build `Ui` from typed blocks so the fallback follows the same data. Use
+`ctx.thread().post(ui).await?` in a handler. Slack can render Block Kit, while
+other chat adapters send the fallback text. Buttons in that text are labels only.
+
+```rust
+use channelkit::{Ui, UiBlock};
+fn main() -> channelkit::Result<()> {
+    let ui = Ui::new(vec![
+        UiBlock::Heading("Release 42".into()),
+        UiBlock::Text("All three checks passed.".into()),
+    ])?;
+    assert_eq!(ui.fallback, "**Release 42**\n\nAll three checks passed.");
+    Ok(())
+}
+```
+
+[Try the custom renderer and compare outputs](https://github.com/everruns/channelkit/blob/main/docs/ui.md).
+
 ### Read history
 
 Native history reports pagination and completeness. Observed in-process history

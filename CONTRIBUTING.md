@@ -15,6 +15,7 @@ Clippy and LLVM tools. Run these commands from the repository root.
 ```sh
 cargo install just --locked  # if missing
 just example
+just ui
 just check
 just site
 just package

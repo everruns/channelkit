@@ -150,6 +150,32 @@ No app token, fake signing secret or connection worker enters the library.
 Message/mention semantic IDs include channel and timestamp, so duplicate delivery
 folds without conflating equal timestamps in different channels.
 
+## Generated UI and action updates
+
+Use `Ui::new` to derive notification and fallback text from the same blocks.
+Preview the Slack payload locally before posting.
+
+```rust
+use channelkit::{Ui, UiBlock};
+use channelkit_slack::ui_payloads;
+
+fn main() -> channelkit::Result<()> {
+    let ui = Ui::new(vec![UiBlock::Heading("Release 42".into())])?;
+    let payloads = ui_payloads(&ui)?;
+    assert_eq!(payloads[0]["blocks"][0]["type"], "header");
+    Ok(())
+}
+```
+
+Send `Content::Ui(ui)` or call `Slack::post_ui` for options and a receipt observer.
+Oversized layouts can degrade to Markdown. A definite `invalid_blocks` refusal
+can trigger a Markdown retry. A receipt alone cannot prove buttons appeared.
+After authorizing and saving a decision, use `settle_actions` with the saved
+message reference. It reads back the message, removes every action row and
+appends a context note. Keep the decision even if the edit fails.
+
+[See a rendered report and inspect its payload](https://github.com/everruns/channelkit/blob/main/docs/ui.md).
+
 ## Host correlation and native cards
 
 `post_with_options` adds bounded `SlackMessageMetadata` to every split part and

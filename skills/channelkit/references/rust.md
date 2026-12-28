@@ -112,6 +112,16 @@ Use `channelkit-agentmail` directly for email. Verify the expected inbox and
 the signed webhook before deduplicating events. Keep sender authorization
 separate from routing by plus tag. Persist the idempotency key before sending.
 
+### Generated UI
+
+Build `Ui::new` from validated blocks. Keep destination, links, action IDs and
+permissions under host control. Inspect Slack layout with `ui_payloads` and
+expect Markdown fallback when native blocks cannot be used. Labels in fallback
+text cannot trigger actions. Authorize and persist decisions before updating
+the display with `settle_actions`. Web emits fallback text. Render structured
+blocks separately in an authenticated host view and escape untrusted text.
+Use direct `Web::stream` to preserve chunk boundaries.
+
 ### Version compatibility
 
 Pin core, Slack, WhatsApp, Discord, Web and AgentMail to `=0.1.0-alpha.8`.

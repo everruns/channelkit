@@ -35,7 +35,7 @@ fn live_smokes_fail_closed_without_opt_in_and_credentials() {
     }
 }
 #[test]
-fn offline_tour_exercises_all_six_and_invalid_modes_fail() {
+fn offline_tour_exercises_all_seven_and_invalid_modes_fail() {
     let output = Command::new(env!("CARGO_BIN_EXE_channelkit-providers"))
         .arg("--offline")
         .env_clear()
@@ -52,10 +52,40 @@ fn offline_tour_exercises_all_six_and_invalid_modes_fail() {
         String::from_utf8_lossy(&output.stderr)
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
-    for provider in ["discord", "teams", "github", "linear", "x", "web"] {
-        assert!(stdout.contains(&format!("{provider}:")));
+    for provider in [
+        "discord",
+        "teams",
+        "github",
+        "linear",
+        "x",
+        "Web",
+        "AgentMail",
+    ] {
+        assert!(stdout.contains(&format!("{provider} →")));
     }
-    assert!(stdout.contains("text-delta"));
+    assert!(stdout.contains("Two simulated previews, one full read."));
+    let frames: Vec<serde_json::Value> = stdout
+        .lines()
+        .filter_map(|line| line.strip_prefix("data: "))
+        .take_while(|frame| *frame != "[DONE]")
+        .map(|frame| serde_json::from_str(frame).unwrap())
+        .collect();
+    assert_eq!(
+        frames
+            .iter()
+            .map(|frame| frame["type"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "start",
+            "text-start",
+            "text-delta",
+            "text-delta",
+            "text-end",
+            "finish"
+        ]
+    );
+    assert_eq!(frames[2]["id"], frames[3]["id"]);
+    assert!(stdout.ends_with("data: [DONE]\n\n"));
     for args in [vec![], vec!["--invalid"], vec!["--live", "unsupported"]] {
         let output = Command::new(env!("CARGO_BIN_EXE_channelkit-providers"))
             .args(args)

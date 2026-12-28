@@ -8,5 +8,9 @@ title: Web contracts
 
 Derive identity from the host session and verify the requested conversation. Test cross-user access, invalid roles, backpressure and partial stream failure. Sink tests do not prove browser reconnection.
 
+Direct `Web::stream` preserves chunks. The default contextual `stream_reply`
+buffers before posting. The [tour](../../examples/providers/src/main.rs) uses the
+direct path. Structured UI blocks remain in the host when Web sends fallback text.
+
 Run `cargo test -p channelkit-web` for local contracts. See
 [verification status](../operations/status.md) and [trust boundaries](../security/threat-model.md).

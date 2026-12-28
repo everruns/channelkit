@@ -50,6 +50,8 @@ jobs:
       - run: cargo test --locked --workspace
       - run: cargo test --locked -p channelkit --no-default-features
       - run: cargo run --locked -p channelkit-echo -- --offline
+      - run: cargo test --locked -p channelkit-echo --example ui
+      - run: cargo run --locked -p channelkit-echo --example ui
       - run: cargo run --locked -p channelkit-hitl -- demo
       - run: cargo run --locked -p channelkit-providers -- --offline
       - run: cargo run --locked -p channelkit-webhook-service -- demo

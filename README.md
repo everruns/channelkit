@@ -38,7 +38,7 @@ channelkit-whatsapp = "=0.1.0-alpha.8"
 
 ### Try it without credentials
 
-To try all four demos, install [rustup](https://rustup.rs/) and a C toolchain
+To try the demos, install [rustup](https://rustup.rs/) and a C toolchain
 for bundled SQLite. The first build downloads Rust and Cargo dependencies.
 The demos use synthetic data and need no provider credentials.
 
@@ -53,6 +53,14 @@ cargo run --locked -p channelkit-webhook-service -- demo
 
 The checkout pins Rust 1.97. [Explore the demos](docs/README.md#try-a-local-example)
 or [connect a webhook](crates/channelkit/docs/getting-started.md#request-lifecycle).
+
+## Generated UI
+
+[Build a release review](docs/ui.md) from one set of typed blocks. Run `just ui`
+and open `target/channelkit-ui.html` to try the confirmation dialog and compare
+the custom view with the Slack payload and Markdown fallback.
+
+[![Interactive release review with checks, timings and two actions](docs/visuals/release-ui.png)](docs/ui.md)
 
 ## Python and Node.js bindings
 

@@ -20,6 +20,27 @@ Follow the checkpoint paths printed by the demo.
 2. The worker prepares a draft and posts an approval card.
 3. After another restart, an authorized decision releases the saved reply.
 
+## Inspect the result
+
+Open either printed `host.sqlite` file in a SQLite client. Run these read-only
+queries after the demo exits.
+
+```sql
+SELECT provider, status, count(*) FROM inbox GROUP BY provider, status;
+SELECT provider, phase, blocked FROM runs;
+```
+
+For the Slack database you should see the following rows.
+
+```text
+slack | processed | 2
+slack | Complete  | 0
+```
+
+The message and decision account for both inbox rows. The duplicate decision
+received another HTTP 200 without creating a third row. The completed run has
+no pending recovery block. The WhatsApp database shows the same counts.
+
 The demo uses real loopback HTTP, real SQLite and separate receiver processes. All
 credentials/signatures/provider responses are synthetic. The [full guide](../../docs/webhook-service.md)
 covers manual operation, schema, restart/crash behavior, limits and live configuration.

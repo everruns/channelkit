@@ -2,12 +2,12 @@
 
 ![Synthetic events exercise adapter replies and Web streaming.](../../docs/visuals/providers.svg)
 
-Exercise six adapters without credentials. Five use simulated HTTP and Web streams to a local sink.
+Try seven integrations without credentials. Inspect scoped chat receipts, route an email and stream two updates to a browser sink.
 
 ## Run the tour
 
 ```sh
-cargo run -p channelkit-providers -- --offline
+cargo run --locked -p channelkit-providers -- --offline
 ```
 
 ## What the tour exercises
@@ -15,9 +15,17 @@ cargo run -p channelkit-providers -- --offline
 | Transport | Guides |
 | --- | --- |
 | Simulated requests | [Discord](../../docs/discord.md), [Teams](../../docs/teams.md), [GitHub](../../docs/github.md), [Linear](../../docs/linear.md), [X](../../docs/x.md) |
+| [Route two summaries and read one body](src/inbox.rs) | [AgentMail](../../docs/agentmail.md) |
 | Authenticated input and SSE | [Web](../../docs/web.md) |
 
-The tour makes no external requests. Web passes authenticated synthetic input through `Channels` and produces AI SDK events.
+[Follow the tour in Rust](src/main.rs). It makes no external requests.
+
+1. Compare GitHub’s `issue:12` with X’s `dm:2`. The example checks every simulated receipt against its destination.
+2. AgentMail fetches the billing message and leaves the other email unread by the demo. Plus addressing selects a queue without granting access.
+3. Web rejects a missing session, accepts the synthetic session and emits two `text-delta` frames. The host ends the stream with `[DONE]`.
+
+For Slack and WhatsApp, [try the echo and approval examples](../../docs/README.md#try-a-local-example).
+
 Real loopback HTTP and cryptographic ingress tests live in each adapter's contract suite.
 
 ## Live accounts

@@ -4,6 +4,7 @@ check:
     cargo fmt --all --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
+    cargo test --locked -p channelkit-echo --example ui
     python3 scripts/check.py
     python3 -m unittest discover -s scripts -p '*_test.py'
     python3 scripts/probe.py
@@ -14,10 +15,16 @@ test:
     cargo test --workspace
 
 example:
-    cargo run -p channelkit-echo -- --offline
-    cargo run -p channelkit-hitl -- demo
-    cargo run -p channelkit-providers -- --offline
-    cargo run -p channelkit-webhook-service -- demo
+    cargo run --locked -p channelkit-echo --example ui
+    cargo run --locked -p channelkit-echo -- --offline
+    cargo run --locked -p channelkit-hitl -- demo
+    cargo run --locked -p channelkit-providers -- --offline
+    cargo run --locked -p channelkit-webhook-service -- demo
+
+ui:
+    mkdir -p target
+    cargo run --locked -p channelkit-echo --example ui -- --html > target/channelkit-ui.html
+    @echo "Open target/channelkit-ui.html in your browser."
 
 coverage:
     cargo llvm-cov --workspace --ignore-filename-regex '(channelkit-test-support|examples)/' --fail-under-lines 95 --summary-only

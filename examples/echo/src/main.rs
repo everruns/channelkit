@@ -160,6 +160,13 @@ fn message(provider: Provider, installation: &str, channel: &str) -> Event {
         }),
     }
 }
+async fn echo(ctx: MessageContext) -> Result<()> {
+    ctx.thread()
+        .post(format!("echo: {}", ctx.message().text))
+        .await?;
+    Ok(())
+}
+
 async fn offline() -> Result<()> {
     let calls = Arc::new(Mutex::new(vec![]));
     let transport: Arc<dyn Transport> = Arc::new(Transcript {
@@ -175,20 +182,52 @@ async fn offline() -> Result<()> {
         "synthetic",
     )?
     .transport(transport);
-    let channels = channels! {adapters:[slack,whatsapp],on_message:|ctx:MessageContext|async move{ctx.thread().subscribe().await?;ctx.thread().post(format!("echo: {}",ctx.message().text)).await?;Ok(())},}?;
-    for (provider, installation, channel) in [
-        (Provider::Slack, "slack-example", "C-example"),
-        (Provider::Whatsapp, "whatsapp-example", "15550000001"),
-    ] {
-        channels
-            .dispatch(message(provider, installation, channel))
-            .await?;
-        println!(
-            "{}: echo dispatched and provider receipt confirmed",
-            provider.as_str()
-        );
+    let channels = Channels::builder()
+        .adapter(slack)
+        .adapter(whatsapp)
+        .on_new_mention(|ctx| async move {
+            ctx.thread().subscribe().await?;
+            echo(ctx).await
+        })
+        .on_subscribed_message(echo)
+        .on_direct_message(echo)
+        .build()?;
+
+    let mention = message(Provider::Slack, "slack-example", "C-example");
+    let mut follow_up = mention.clone();
+    follow_up.id = "input2".into();
+    if let EventKind::Message(reply) = &mut follow_up.kind {
+        reply.mentioned = false;
+        reply.reference.id = "2.000".into();
+        reply.text = "still there?".into();
     }
-    assert_eq!(calls.lock().unwrap().len(), 2);
+    let direct = message(Provider::Whatsapp, "whatsapp-example", "15550000001");
+    for event in [mention, follow_up, direct] {
+        assert!(channels.dispatch(event.clone()).await?);
+        // Successful dispatches are remembered in bounded memory for this process.
+        assert!(!channels.dispatch(event).await?);
+    }
+    let calls = calls.lock().unwrap();
+    assert_eq!(calls.len(), 3);
+    assert_eq!(calls[0]["thread_ts"], "1.000");
+    assert_eq!(calls[1]["thread_ts"], calls[0]["thread_ts"]);
+    assert_eq!(calls[2]["context"]["message_id"], "1.000");
+    assert_eq!(calls[0]["text"], "echo: hello");
+    assert_eq!(calls[1]["text"], "echo: still there?");
+    assert_eq!(calls[2]["text"]["body"], calls[0]["text"]);
+    println!(
+        "Slack mention → thread {} → {}",
+        calls[0]["thread_ts"], calls[0]["text"]
+    );
+    println!(
+        "Slack follow-up without a mention → same thread → {}",
+        calls[1]["text"]
+    );
+    println!(
+        "WhatsApp DM → reply to {} → {}",
+        calls[2]["context"]["message_id"], calls[2]["text"]["body"]
+    );
+    println!("Six dispatches, three simulated sends. All duplicates were ignored.");
     Ok(())
 }
 async fn live_slack_step<T>(

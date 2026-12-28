@@ -11,6 +11,15 @@ and executable examples are excluded because they are not published library code
 Core tests exercise routing, typed data, hooks, cancellation, scope, bounds, macros,
 errors, and observed history. Provider tests exercise signed bytes and HTTP behavior.
 
+## Offline messages and UI
+
+`just example` checks scoped replies, duplicate suppression, a subscription,
+approval recovery and all nine integrations using synthetic inputs. The
+[provider CLI test](../../examples/providers/tests/cli.rs) checks two Web deltas
+and the terminal frame. `just ui` builds the [browser demo](../../docs/ui.md).
+The screenshot is from its host renderer. It does not establish Slack rendering,
+live delivery or a deployed authorization flow.
+
 ## Recovery examples
 
 The [HITL example](../../docs/hitl.md) adds separate-process recovery tests for both

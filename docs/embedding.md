@@ -36,7 +36,14 @@ The repository's adopter consumer check is kept separate from package dependenci
 
 `just adopter` compiles and executes `examples/everruns-bridge/main.rs` against a local
 Everruns contracts checkout without modifying it. Set `EVERRUNS_SOURCE_ROOT` or pass
-a checkout path to `scripts/everruns_consumer.py`. This verifies message/actor/routing
+a checkout path to `scripts/everruns_consumer.py`. Use a Rust toolchain supported
+by both workspaces. For example, Everruns contracts 0.55.0 requires Rust 1.100.
+
+```sh
+RUSTUP_TOOLCHAIN=1.100.0 EVERRUNS_SOURCE_ROOT=../everruns just adopter
+```
+
+This verifies message/actor/routing
 contract compatibility for Slack and WhatsApp. It is not a complete driver migration or
 production rollout. The fixture uses no attachments; real media must first be resolved
 through adapter download and host storage/authorization.

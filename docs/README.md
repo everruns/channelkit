@@ -29,10 +29,15 @@ Run these commands from the repository root. They use synthetic data and require
 
 | Example | Command |
 | --- | --- |
-| Echo a Slack or WhatsApp message | `cargo run -p channelkit-echo -- --offline` |
-| [Tour the other chat adapters](../examples/providers/README.md) | `cargo run -p channelkit-providers -- --offline` |
-| [Pause for human approval](hitl.md) | `cargo run -p channelkit-hitl -- demo` |
-| [Restart an HTTP receiver with SQLite](webhook-service.md) | `cargo run -p channelkit-webhook-service -- demo` |
+| [Compare a custom view, Slack JSON and Markdown](ui.md) | `just ui` then open `target/channelkit-ui.html` |
+| [Follow a Slack thread and reply to a WhatsApp DM](../examples/echo/src/main.rs) | `cargo run --locked -p channelkit-echo -- --offline` |
+| [Tour five chat APIs, email and Web streaming](../examples/providers/README.md) | `cargo run --locked -p channelkit-providers -- --offline` |
+| [Pause for human approval](hitl.md) | `cargo run --locked -p channelkit-hitl -- demo` |
+| [Restart an HTTP receiver with SQLite](webhook-service.md) | `cargo run --locked -p channelkit-webhook-service -- demo` |
+
+Run `just example` for the complete terminal tour. The echo demo replays each
+event to prove that duplicate delivery creates no extra replies in one process.
+The two approval examples show what survives when that process exits.
 
 ## Connect your application
 

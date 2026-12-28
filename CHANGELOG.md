@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add an offline generated UI preview with a custom renderer, Markdown and Slack JSON.
+- Demonstrate thread subscriptions, duplicate suppression, selective AgentMail reads
+  and incremental Web output. The [roadmap](knowledge/operations/roadmap.md) now lives solely in knowledge.
+
 - Clarify published adapter versions, webhook acknowledgement order and partial
   delivery during streaming. No runtime API changes.
 

@@ -8,6 +8,12 @@ HMAC verifies original bytes and bounded timestamp skew. JSON events and signed 
 share verification. The installation's workspace is checked before normalization.
 Mention/message duplicates share a semantic ID. Sender names are untrusted input.
 
+## Rich messages
+
+A Slack receipt can correspond to native Block Kit or Markdown fallback.
+Do not infer interactive controls from acceptance. Persist a decision separately
+before replacing action rows. See [generated UI](../../docs/ui.md).
+
 ## Workspace identity
 
 Typed token inspection discovers the actual workspace and bot user before an adapter

@@ -1,4 +1,5 @@
 //! Synthetic offline API tour and deliberately narrow designated-account live smoke.
+mod inbox;
 use channelkit::{
     http::{Request, Response, Transport},
     *,
@@ -112,28 +113,50 @@ async fn offline() -> AnyResult<()> {
                 Content::Markdown("Synthetic offline agent reply.".into()),
             )
             .await?;
+        assert_eq!(receipt.messages.len(), 1);
+        let reference = &receipt.messages[0];
+        assert_eq!(reference.conversation, key);
         println!(
-            "{}: simulated API acceptance, {} receipt; no provider traffic",
+            "{} → {} → simulated message {}",
             adapter.provider().as_str(),
-            receipt.messages.len()
+            key.thread.as_deref().unwrap_or(&key.channel),
+            reference.id
         );
     }
+    inbox::demo().await?;
+    web_demo().await?;
+    Ok(())
+}
+
+async fn web_demo() -> Result<()> {
     let web = Web::new("demo", Arc::new(DemoWebHost), Arc::new(DemoWebHost))?;
-    let channels = Channels::builder()
-        .adapter(web)
-        .on_message(|ctx| async move {
-            ctx.thread()
-                .post(format!("echo: {}", ctx.message().text))
-                .await?;
-            Ok(())
-        })
-        .build()?;
-    let input=WebhookRequest::post(json!({"id":"demo-conversation","messages":[{"role":"user","id":"input","parts":[{"type":"text","text":"Synthetic web input"}]}]}).to_string().into_bytes()).header("authorization","synthetic-offline-session");
-    let ingress = channels.receive(Provider::Web, "demo", &input)?;
+    let body = json!({
+        "id": "demo-conversation",
+        "messages": [{"role":"user", "id":"input",
+            "parts":[{"type":"text", "text":"Is the release ready?"}]}]
+    });
+    let input = WebhookRequest::post(body.to_string().into_bytes());
+    assert!(matches!(web.receive(&input), Err(Error::Authentication)));
+    let input = input.header("authorization", "synthetic-offline-session");
+    let ingress = web.receive(&input)?;
+    assert_eq!(ingress.events.len(), 1);
+    println!("Web → authenticated session → AI SDK stream");
     for event in ingress.events {
-        channels.dispatch(event).await?;
+        let EventKind::Message(message) = event.kind else {
+            return Err(Error::InvalidInput("expected a web message"));
+        };
+        // Use the authenticated destination. Direct Web::stream preserves chunk boundaries.
+        let chunks = ["Checking the release. ", "All tests passed."];
+        let source = futures_util::stream::iter(chunks.map(|text| Ok(text.to_owned())));
+        web.stream(
+            &message.reference.conversation,
+            Box::pin(source),
+            CancellationToken::new(),
+        )
+        .await?;
     }
-    println!("web: authenticated synthetic input -> handler -> AI SDK SSE; host owns connection");
+    // The HTTP host owns the terminal frame and connection lifetime.
+    println!("data: [DONE]\n");
     Ok(())
 }
 fn offline_keys() -> Result<SigningKeys> {

@@ -17,6 +17,9 @@ OUT.mkdir(parents=True)
 # Public artifact layout mirrors source paths, keeping relative links resolvable.
 paths = list(ROOT.glob('*.md'))
 paths.extend(ROOT.glob('docs/visuals/*.svg'))
+paths.extend(ROOT.glob('docs/visuals/*.png'))
+preview = 'examples/echo/examples/ui.html'
+paths.append(ROOT / preview)
 paths.extend(ROOT.glob('crates/channelkit*/docs/flow.svg'))
 paths.extend(ROOT.glob('crates/channelkit-test-support/README.md'))
 # Supporting files linked from the canonical Markdown and README badges.
@@ -31,7 +34,7 @@ for directory in ('docs', 'knowledge', 'skills'):
     paths.extend(ROOT.glob(f'{directory}/**/*.md'))
 for directory in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web', 'channelkit-agentmail'):
     paths.extend(ROOT.glob(f'crates/{directory}/**/*.md'))
-for example in ('hitl', 'providers', 'webhook-service'):
+for example in ('echo', 'hitl', 'providers', 'webhook-service'):
     for pattern in ('**/*.md', '**/*.rs', '**/*.sql', 'Cargo.toml'):
         paths.extend(ROOT.glob(f'examples/{example}/{pattern}'))
 paths.extend(ROOT.glob('bindings/*/README.md'))
@@ -45,7 +48,16 @@ for path in sorted(paths):
         continue
     if path.is_symlink() or path.resolve() != path:
         raise SystemExit(f'Refusing to bundle a symlink: {relative}')
-    data = path.read_bytes()
+    if str(relative) == preview:
+        # Render the tracked template from the same typed report used in the CLI.
+        data = subprocess.check_output([
+            'cargo', 'run', '--offline', '--locked', '-p', 'channelkit-echo',
+            '--example', 'ui', '--', '--html',
+        ], cwd=ROOT)
+        if b'{{report}}' in data or b'"action_id":"approve"' not in data:
+            raise SystemExit('Missing generated UI payload')
+    else:
+        data = path.read_bytes()
     target = OUT / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
@@ -64,6 +76,9 @@ with zipfile.ZipFile(OUT / 'channelkit-skill.zip', 'w', zipfile.ZIP_DEFLATED) as
 # The landing page links canonical Markdown and Rustdoc; docs remain readable raw text.
 links = [('Python bindings', 'bindings/python/README.md'), ('Node bindings', 'bindings/node/README.md'), ('Getting started', 'api/channelkit/guide/index.html'), ('Slack guide', 'api/channelkit_slack/guide/index.html'), ('WhatsApp guide', 'api/channelkit_whatsapp/guide/index.html'), ('Provider tour', 'examples/providers/README.md'), ('Durable HITL example', 'docs/hitl.md'), ('HTTP and SQLite host', 'docs/webhook-service.md'), ('Embedding and Everruns', 'docs/embedding.md'), ('Security', 'docs/security.md'), ('Live verification', 'docs/live-testing.md'), ('Current limitations', 'knowledge/operations/status.md'), ('Integration skill', 'skills/channelkit/SKILL.md'), ('API reference', 'api/channelkit/index.html')]
 links[3:3] = [('Discord guide', 'api/channelkit_discord/guide/index.html'), ('Teams guide', 'api/channelkit_teams/guide/index.html'), ('GitHub guide', 'api/channelkit_github/guide/index.html'), ('Linear guide', 'api/channelkit_linear/guide/index.html'), ('X guide', 'api/channelkit_x/guide/index.html'), ('Web guide', 'api/channelkit_web/guide/index.html'), ('AgentMail guide', 'api/channelkit_agentmail/guide/index.html')]
+if (OUT / preview).is_file():
+    links.insert(0, ('Interactive release review', preview))
+links.insert(0, ('Generated UI and custom renderers', 'docs/ui.md'))
 links.insert(0, ('All channel guides and examples', 'docs/README.md'))
 items = ''.join(f'<li><a href="{html.escape(path)}">{html.escape(title)}</a></li>' for title, path in links)
 (OUT / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channelkit documentation</title><style>body{font:18px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#17212b}a{color:#174ea6}li{margin:.5rem 0}code{background:#eef1f4;padding:.1rem .3rem}</style><main><h1>Channelkit</h1><p>Async Rust messaging for application-owned agents. Slack, WhatsApp, Discord, Teams, GitHub, Linear, X, Web and AgentMail. A library with no service or database.</p><p>Rust 0.1.0-alpha.8 includes core, Slack, WhatsApp, Discord, Web and AgentMail. GitHub and Linear remain on alpha.7. Teams and X are source-only. See verification status before relying on a capability.</p><h2>Documentation</h2><ul>' + items + '</ul><p>Canonical Markdown, <a href="llms.txt">agent index</a>, <a href="manifest.json">SHA-256 manifest</a>, <a href=".well-known/skills.json">skill discovery</a>, and <a href="channelkit-skill.zip">downloadable skill</a>.</p></main></html>\n')
