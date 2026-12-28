@@ -277,7 +277,11 @@ impl Slack {
                     conversation: self.key(channel, thread.clone())?,
                     actor: Self::user(&value["user"])?,
                     id: id.into(),
-                    value: selection.into(),
+                    value: if let Some(options) = action["selected_options"].as_array() {
+                        json!(options.iter().map(|o| &o["value"]).collect::<Vec<_>>()).to_string()
+                    } else {
+                        selection.into()
+                    },
                     message_id: message_id.map(str::to_owned),
                 };
                 let time = required(action, "action_ts")?;
@@ -756,6 +760,49 @@ fn render(content: &Content) -> Result<Value> {
 }
 #[channelkit::async_trait]
 impl Adapter for Slack {
+    fn plan_ui(&self, ui: &Ui) -> Result<UiPlan> {
+        ui.validate()?;
+        if ui::native(ui).is_none() {
+            return UiPlan::new(ui, |_| UiSupport::TextFallback);
+        }
+        let mut table_seen = false;
+        UiPlan::new(ui, |b| match b {
+            UiBlock::Table(_) if std::mem::replace(&mut table_seen, true) => UiSupport::Emulated,
+            UiBlock::Heading(_)
+            | UiBlock::Text(_)
+            | UiBlock::Actions(_)
+            | UiBlock::Select { .. }
+            | UiBlock::Table(_)
+            | UiBlock::Context(_)
+            | UiBlock::Fields(_)
+            | UiBlock::Divider
+            | UiBlock::Image { .. } => UiSupport::Native,
+            _ => UiSupport::Emulated,
+        })
+    }
+    async fn post_ui_with_policy(
+        &self,
+        target: &ConversationKey,
+        ui: Ui,
+        policy: UiPolicy,
+    ) -> Result<Receipt> {
+        self.check_scope(target)?;
+        if policy == UiPolicy::TextOnly {
+            ui.validate()?;
+            return self.post(target, Content::Text(ui.fallback)).await;
+        }
+        self.plan_ui(&ui)?.check(policy)?;
+        if policy == UiPolicy::RequireNative
+            || policy == UiPolicy::RequireInteractive && ui.interactive()
+        {
+            let payload = ui::native(&ui).ok_or(Error::Unsupported("Slack native UI"))?;
+            return self
+                .post_payloads(target, vec![payload], &SlackPostOptions::default(), None)
+                .await;
+        }
+        self.post(target, Content::Ui(ui)).await
+    }
+
     fn provider(&self) -> Provider {
         Provider::Slack
     }

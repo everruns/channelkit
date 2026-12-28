@@ -1,7 +1,9 @@
 //! In-process messaging coordination. No server, database, or durable worker.
 //! Applications own HTTP acknowledgement, authorization, persistence, and agents.
 mod adapter;
+mod components;
 mod content;
+pub use components::*;
 mod coordinator;
 mod error;
 #[cfg(feature = "http")]

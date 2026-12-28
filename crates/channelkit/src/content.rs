@@ -2,7 +2,8 @@ use crate::{Error, Result, Ui};
 use serde::{Deserialize, Serialize};
 
 pub const MAX_OUTPUT_BYTES: usize = 512 * 1024;
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Button {
     pub id: String,
     pub label: String,

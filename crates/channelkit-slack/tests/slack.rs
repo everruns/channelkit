@@ -1299,3 +1299,33 @@ async fn actorless_system_history_does_not_discard_a_page_of_real_messages() {
     assert_eq!(history.messages[0].message.author.id, "U1");
     assert_eq!(history.messages[0].message.text, "actual message");
 }
+
+#[test]
+fn multi_select_preserves_the_selected_ids() {
+    let value = json!({"type":"block_actions","team":{"id":"T1"},"user":{"id":"U1"},"channel":{"id":"C1"},"message":{"ts":"1"},
+ "actions":[{"action_id":"pick","action_ts":"2","selected_options":[{"value":"one"},{"value":"two"}]}]});
+    let form = url::form_urlencoded::Serializer::new(String::new())
+        .append_pair("payload", &value.to_string())
+        .finish();
+    let ingress = adapter()
+        .receive(
+            &sign(form.into_bytes(), "1000")
+                .header("content-type", "application/x-www-form-urlencoded"),
+        )
+        .unwrap();
+    let EventKind::Action(action) = &ingress.events[0].kind else {
+        panic!()
+    };
+    let ui = Ui::builder()
+        .select(
+            "pick",
+            "Pick",
+            [Button::new("one", "One"), Button::new("two", "Two")],
+            true,
+        )
+        .build()
+        .unwrap();
+    assert!(
+        matches!(ui.submission(action),Ok(UiSubmission::Choice{values,..}) if values==["one","two"])
+    );
+}

@@ -293,3 +293,28 @@ async fn settle_actions_refuses_a_message_it_cannot_read_back() {
             .contains("conversations.history")
     );
 }
+
+#[tokio::test]
+async fn strict_interactions_never_retry_as_markdown() {
+    use channelkit::{Adapter, Button, UiPolicy};
+    let server = Server::start(vec![(200, json!({"ok":false,"error":"invalid_blocks"}))]).await;
+    let adapter = slack(&server.origin);
+    let ui = Ui::new(vec![UiBlock::Select {
+        id: "pick".into(),
+        label: "Choose".into(),
+        multiple: true,
+        options: vec![Button::new("one", "One")],
+    }])
+    .unwrap();
+    assert_eq!(
+        ui_payloads(&ui).unwrap()[0]["blocks"][0]["elements"][0]["type"],
+        "multi_static_select"
+    );
+    assert!(matches!(
+        adapter
+            .post_ui_with_policy(&target(), ui, UiPolicy::RequireInteractive)
+            .await,
+        Err(Error::Rejected { .. })
+    ));
+    assert_eq!(server.requests.lock().unwrap().len(), 1);
+}

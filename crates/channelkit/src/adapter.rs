@@ -17,6 +17,24 @@ pub trait Adapter: Send + Sync {
     fn provider(&self) -> Provider;
     fn installation(&self) -> &str;
     fn capabilities(&self) -> Capabilities;
+    /// Inspect block support without sending. Adapters can reject provider bounds here.
+    fn plan_ui(&self, ui: &Ui) -> Result<UiPlan> {
+        UiPlan::new(ui, |_| UiSupport::TextFallback)
+    }
+    /// Check the requested guarantees before any delivery attempt.
+    async fn post_ui_with_policy(
+        &self,
+        target: &ConversationKey,
+        ui: Ui,
+        policy: UiPolicy,
+    ) -> Result<Receipt> {
+        if policy == UiPolicy::TextOnly {
+            ui.validate()?;
+            return self.post(target, Content::Text(ui.fallback)).await;
+        }
+        self.plan_ui(&ui)?.check(policy)?;
+        self.post(target, Content::Ui(ui)).await
+    }
     fn receive(&self, request: &WebhookRequest) -> Result<Ingress>;
     async fn post(&self, target: &ConversationKey, content: Content) -> Result<Receipt>;
     async fn reply(&self, source: &Message, content: Content) -> Result<Receipt> {

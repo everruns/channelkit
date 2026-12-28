@@ -306,12 +306,40 @@ pub(crate) fn native(ui: &Ui) -> Option<Value> {
                 }
                 blocks.push(json!({"type":"image","image_url":url,"alt_text":alt}));
             }
+            UiBlock::Select {
+                id,
+                label,
+                options,
+                multiple,
+            } => {
+                if label.chars().count() > 150
+                    || options.iter().any(|o| o.label.chars().count() > 75)
+                {
+                    return None;
+                }
+                let kind = if *multiple {
+                    "multi_static_select"
+                } else {
+                    "static_select"
+                };
+                let options = options
+                    .iter()
+                    .map(|o| json!({"text":{"type":"plain_text","text":o.label},"value":o.id}))
+                    .collect::<Vec<_>>();
+                blocks.push(json!({"type":"actions","elements":[{"type":kind,"action_id":id,"placeholder":{"type":"plain_text","text":label},"options":options}]}));
+            }
+            UiBlock::Form { .. } => return None,
             UiBlock::Actions(buttons) => {
                 let elements = buttons.iter().map(button).collect::<Option<Vec<_>>>()?;
                 if elements.len() > 25 {
                     return None;
                 }
                 blocks.push(json!({"type":"actions","elements":elements}));
+            }
+            _ => {
+                let text = block.markdown();
+                markdown_total += text.chars().count();
+                blocks.push(json!({"type":"markdown","text":text}));
             }
         }
     }

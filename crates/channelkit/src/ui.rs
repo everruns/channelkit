@@ -1,12 +1,9 @@
 //! Channel-neutral rich messages.
 //!
-//! Decision: a small closed set of blocks every chat provider can draw or degrade.
-//! An adapter with native layout (Slack Block Kit) maps each block; every other
-//! adapter sends [`Ui::fallback`], Markdown derived from the same blocks, so a
-//! rich message is never lost and never needs a per-provider copy from the host.
+//! Adapters may render a mixture of native controls and Markdown.
 //! Text inside blocks is CommonMark-style Markdown limited to what chat providers
 //! share: `**bold**`, `_italic_`, `` `code` ``, `[label](https://…)`, lists.
-use crate::{Error, MAX_OUTPUT_BYTES, Result};
+use crate::{Button, Error, MAX_OUTPUT_BYTES, Result, StepState, UiInput, UiStep, valid_id};
 use serde::{Deserialize, Serialize};
 
 /// Most blocks one rich message may carry, across all providers.
@@ -19,7 +16,9 @@ pub const MAX_UI_TABLE_COLUMNS: usize = 20;
 /// Most buttons in one [`UiBlock::Actions`] row.
 pub const MAX_UI_BUTTONS: usize = 25;
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Align {
     #[default]
@@ -28,21 +27,24 @@ pub enum Align {
     Right,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UiField {
     pub label: String,
     /// Markdown.
     pub value: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UiColumn {
     pub title: String,
     #[serde(default)]
     pub align: Align,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UiTable {
     pub columns: Vec<UiColumn>,
     /// Row-major Markdown cells; a short row is padded with empty cells.
@@ -51,7 +53,8 @@ pub struct UiTable {
 
 /// A link (`url`) or an action the host receives as an [`crate::ActionEvent`]
 /// with this `id` and `value`. `confirm` asks the clicker first, showing the text.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UiButton {
     pub id: String,
     pub label: String,
@@ -65,9 +68,46 @@ pub struct UiButton {
     pub confirm: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
+#[serde(deny_unknown_fields)]
 pub enum UiBlock {
+    /// Nonnegative integral observations with labels and a text equivalent.
+    BarChart {
+        title: String,
+        #[schemars(length(min = 1, max = 32))]
+        points: Vec<crate::UiPoint>,
+    },
+    Details {
+        summary: String,
+        text: String,
+    },
+    List(Vec<String>),
+    Code(String),
+    Quote(String),
+    Badge(String),
+    Callout(String),
+    Metric(UiField),
+    Progress {
+        label: String,
+        #[schemars(range(max = 100))]
+        percent: u8,
+    },
+    Steps(Vec<UiStep>),
+    Select {
+        id: String,
+        label: String,
+        #[schemars(length(min = 1, max = 100))]
+        options: Vec<Button>,
+        #[serde(default)]
+        multiple: bool,
+    },
+    Form {
+        id: String,
+        submit: String,
+        #[schemars(length(min = 1, max = 20))]
+        inputs: Vec<UiInput>,
+    },
     /// Plain text title.
     Heading(String),
     /// Markdown paragraph(s).
@@ -86,7 +126,8 @@ pub enum UiBlock {
 }
 
 /// A rich message. Build with [`Ui::new`] so the fallback stays in step with the blocks.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
 pub struct Ui {
     pub blocks: Vec<UiBlock>,
     /// Markdown for providers, notifications and previews without native layout.
@@ -95,6 +136,18 @@ pub struct Ui {
 
 impl Ui {
     pub fn new(blocks: Vec<UiBlock>) -> Result<Self> {
+        // Check table dimensions before Markdown expands ragged rows.
+        if blocks.len() > MAX_UI_BLOCKS
+            || blocks.iter().any(|block| match block {
+                UiBlock::Table(table) => {
+                    table.columns.len() > MAX_UI_TABLE_COLUMNS
+                        || table.rows.len() > MAX_UI_TABLE_ROWS
+                }
+                _ => false,
+            })
+        {
+            return Err(Error::InvalidInput("ui bounds"));
+        }
         let ui = Self {
             fallback: markdown(&blocks),
             blocks,
@@ -114,7 +167,90 @@ impl Ui {
         let mut ids = std::collections::HashSet::new();
         for block in &self.blocks {
             match block {
-                UiBlock::Heading(text) | UiBlock::Text(text) | UiBlock::Context(text)
+                UiBlock::Select {
+                    id, label, options, ..
+                } => {
+                    if !valid_id(id)
+                        || !ids.insert(id)
+                        || label.trim().is_empty()
+                        || options.is_empty()
+                        || options.len() > 100
+                        || options.iter().any(|o| {
+                            !valid_id(&o.id)
+                                || !ids.insert(&o.id)
+                                || o.label.trim().is_empty()
+                                || o.label.len() > 200
+                        })
+                    {
+                        return Err(Error::InvalidInput("ui select"));
+                    }
+                }
+                UiBlock::Form { id, submit, inputs } => {
+                    if !valid_id(id)
+                        || !ids.insert(id)
+                        || submit.trim().is_empty()
+                        || inputs.is_empty()
+                        || inputs.len() > 20
+                        || inputs.iter().any(|i| {
+                            !valid_id(&i.id)
+                                || !ids.insert(&i.id)
+                                || i.label.trim().is_empty()
+                                || matches!(
+                                    i.id.as_str(),
+                                    "ck_kind"
+                                        | "action_id"
+                                        | "action"
+                                        | "__proto__"
+                                        | "constructor"
+                                        | "prototype"
+                                )
+                        })
+                    {
+                        return Err(Error::InvalidInput("ui form"));
+                    }
+                }
+                UiBlock::BarChart { title, points }
+                    if title.trim().is_empty()
+                        || points.is_empty()
+                        || points.len() > 32
+                        || points.iter().any(|p| p.label.trim().is_empty()) =>
+                {
+                    return Err(Error::InvalidInput("ui chart"));
+                }
+                UiBlock::Details { summary, text }
+                    if summary.trim().is_empty() || text.trim().is_empty() =>
+                {
+                    return Err(Error::InvalidInput("ui details"));
+                }
+                UiBlock::List(items)
+                    if items.is_empty()
+                        || items.len() > 100
+                        || items.iter().any(|i| i.trim().is_empty()) =>
+                {
+                    return Err(Error::InvalidInput("ui list"));
+                }
+                UiBlock::Steps(items)
+                    if items.is_empty()
+                        || items.len() > 100
+                        || items.iter().any(|i| i.label.trim().is_empty()) =>
+                {
+                    return Err(Error::InvalidInput("ui steps"));
+                }
+                UiBlock::Progress { label, percent }
+                    if *percent > 100 || label.trim().is_empty() =>
+                {
+                    return Err(Error::InvalidInput("ui progress"));
+                }
+                UiBlock::Metric(f) if f.label.trim().is_empty() || f.value.trim().is_empty() => {
+                    return Err(Error::InvalidInput("ui metric"));
+                }
+                UiBlock::Code(text)
+                | UiBlock::Quote(text)
+                | UiBlock::Badge(text)
+                | UiBlock::Callout(text)
+                | UiBlock::Heading(text)
+                | UiBlock::Text(text)
+                | UiBlock::Context(text)
                     if text.trim().is_empty() =>
                 {
                     return Err(Error::InvalidInput("ui text"));
@@ -146,7 +282,7 @@ impl Ui {
                     for button in buttons {
                         if button.id.is_empty()
                             || button.id.len() > 200
-                            || button.label.is_empty()
+                            || button.label.trim().is_empty()
                             || button.label.len() > 200
                             || button.value.as_ref().is_some_and(|v| v.len() > 2000)
                             || button.confirm.as_ref().is_some_and(|c| c.len() > 2000)
@@ -159,6 +295,9 @@ impl Ui {
                 }
                 _ => {}
             }
+        }
+        if self.fallback != markdown(&self.blocks) {
+            return Err(Error::InvalidInput("ui fallback mismatch"));
         }
         Ok(())
     }
@@ -187,6 +326,62 @@ pub fn markdown(blocks: &[UiBlock]) -> String {
     let mut parts = Vec::new();
     for block in blocks {
         parts.push(match block {
+            UiBlock::Code(text) => format!("```\n{text}\n```"),
+            UiBlock::Quote(text) => format!("> {}", text.replace('\n', "\n> ")),
+            UiBlock::Badge(text) => format!("**[{text}]**"),
+            UiBlock::Callout(text) => format!("⚠ {text}"),
+            UiBlock::List(items) => items
+                .iter()
+                .map(|i| format!("- {i}"))
+                .collect::<Vec<_>>()
+                .join("\n"),
+            UiBlock::Details { summary, text } => format!("**{summary}**\n\n{text}"),
+            UiBlock::BarChart { title, points } => {
+                let peak = points.iter().map(|p| p.value).max().unwrap_or(0).max(1);
+                let rows = points
+                    .iter()
+                    .map(|p| {
+                        let width = (u64::from(p.value) * 12).div_ceil(u64::from(peak));
+                        format!("{}: {} {}", p.label, "▰".repeat(width as usize), p.value)
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                format!("**{title}**\n{rows}")
+            }
+            UiBlock::Metric(f) => format!("**{}:** {}", f.label, f.value),
+            UiBlock::Progress { label, percent } => format!("{label} · {percent}%"),
+            UiBlock::Steps(items) => items
+                .iter()
+                .map(|i| {
+                    format!(
+                        "{} {}",
+                        match i.state {
+                            StepState::Pending => "○",
+                            StepState::Running => "●",
+                            StepState::Complete => "✓",
+                            StepState::Failed => "✗",
+                        },
+                        i.label
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join("\n"),
+            UiBlock::Select { label, options, .. } => format!(
+                "**{label}** · {}",
+                options
+                    .iter()
+                    .map(|o| o.label.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" / ")
+            ),
+            UiBlock::Form { submit, inputs, .. } => format!(
+                "**{submit}** · {}",
+                inputs
+                    .iter()
+                    .map(|i| i.label.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             UiBlock::Heading(text) => format!("**{}**", text.trim()),
             UiBlock::Text(text) => text.trim().to_owned(),
             UiBlock::Context(text) => format!("_{}_", text.trim()),
