@@ -27,3 +27,12 @@ See [library ownership](foundations/library.md) and [release process](operations
 Record decisions in [foundations](foundations/index.md), open work on the
 [roadmap](operations/roadmap.md) and completed checks in [verification status](operations/status.md).
 Keep the original date and scope of historical evidence.
+
+## README illustrations
+
+Edit the diagram labels and icon paths in `scripts/readme_visuals.py` and run
+`python3 scripts/readme_visuals.py`. Commit the generated SVGs with their README
+changes. Keep a descriptive alt text in each README so the example still makes
+sense without images. The [documentation site](../docs/README.md) includes the
+tracked diagrams. Each public Rust crate also ships its own `docs/flow.svg`.
+`just check` verifies the generated files and relative image links.

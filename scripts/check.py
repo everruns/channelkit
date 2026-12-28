@@ -5,10 +5,12 @@ import re
 import tomllib
 from dependency_policy import database_dependencies
 from channel_docs import sync as check_channel_docs
+from readme_visuals import generate as generate_readme_visuals
 
 ROOT = Path(__file__).resolve().parents[1]
 errors = []
 check_channel_docs()
+generate_readme_visuals(check=True)
 
 def require(condition, message):
     if not condition:
@@ -35,7 +37,7 @@ for directory in ('docs', 'knowledge', 'skills', 'crates', 'examples'):
 paths.extend(ROOT.glob('bindings/*/README.md'))
 for path in paths:
     text = re.sub(r'```.*?```', '', path.read_text(), flags=re.S)
-    for destination in re.findall(r'(?<!!)\[[^\]]+\]\(([^)]+)\)', text):
+    for destination in re.findall(r'\[[^\]]+\]\(([^)]+)\)', text):
         target = destination.split('#', 1)[0]
         if not target or re.match(r'\w+://', target):
             continue

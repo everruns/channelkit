@@ -1,4 +1,6 @@
-# channelkit
+# Channelkit for Rust
+
+![A mention starts a subscription and the handler replies in the same thread.](docs/flow.svg)
 
 [![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
 [![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
@@ -54,7 +56,5 @@ is included in the package with its references; no maintainer checkout is requir
 ## Sources of inspiration
 
 [AgentChat](https://github.com/BerriAI/agentchat) and [Chat SDK](https://chat-sdk.dev/)
-inform the channel/thread/handler model. [Bashkit](https://github.com/everruns/bashkit)
-informs repository, testing, knowledge and release conventions;
-[Everruns](https://github.com/everruns/everruns) is the intended first adopter.
+inform the channel/thread/handler model. [Everruns](https://github.com/everruns/everruns) is the intended first adopter.
 See the packaged guide for integration contracts and limitations.

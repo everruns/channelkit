@@ -16,6 +16,9 @@ if OUT.exists():
 OUT.mkdir(parents=True)
 # Public artifact layout mirrors source paths, keeping relative links resolvable.
 paths = list(ROOT.glob('*.md'))
+paths.extend(ROOT.glob('docs/visuals/*.svg'))
+paths.extend(ROOT.glob('crates/channelkit*/docs/flow.svg'))
+paths.extend(ROOT.glob('crates/channelkit-test-support/README.md'))
 # Supporting files linked from the canonical Markdown and README badges.
 paths.extend(ROOT / name for name in (
     'LICENSE', 'Cargo.toml', '.github/workflows/ci.yml', '.github/workflows/live.yml',

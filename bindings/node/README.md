@@ -1,8 +1,12 @@
 # Channelkit for Node.js
 
+![A Node.js Slack post resolves to an acceptance receipt.](../../docs/visuals/node.svg)
+
 [![npm](https://img.shields.io/npm/v/@everruns/channelkit)](https://www.npmjs.com/package/@everruns/channelkit) [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933)](https://nodejs.org/) [![MIT license](https://img.shields.io/npm/l/@everruns/channelkit)](https://www.npmjs.com/package/@everruns/channelkit)
 
 **Slack and WhatsApp adapters, powered by Rust.** Build messaging into your application using async JavaScript, TypeScript declarations, and signed webhooks. Your application owns its server, agents, authorization, and storage.
+
+[Slack](#send-a-slack-message) · [WhatsApp](#send-a-whatsapp-template) · [Webhooks](#receive-webhooks-and-reply) · [API](#api-at-a-glance)
 
 ## Install
 
@@ -178,7 +182,6 @@ Channelkit is a library. Servers, databases, recovery workers, agents, and long-
 
 - [Chat SDK](https://chat-sdk.dev/) and
   [BerriAI agentchat](https://github.com/BerriAI/agentchat): messaging APIs.
-- [Bashkit](https://github.com/everruns/bashkit): library and repository design.
 - [Everruns](https://github.com/everruns/everruns): agent integration use cases.
 - [napi-rs](https://napi.rs/): the native Node binding.
 

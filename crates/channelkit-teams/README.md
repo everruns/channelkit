@@ -1,5 +1,7 @@
 # Microsoft Teams for Channelkit
 
+![A Teams message receives a reply in the original conversation.](docs/flow.svg)
+
 Verify Bot Connector activities and reply with text or Adaptive Cards in a trusted Teams tenant.
 
 [Integration guide](docs/teams.md) · [Channelkit](https://github.com/everruns/channelkit)
@@ -10,6 +12,21 @@ Verify Bot Connector activities and reply with text or Adaptive Cards in a trust
 ## Configure a bot
 
 Install the bot in a designated tenant and pin the app ID, tenant ID and trusted connector service URL. Supply a Bot Connector access token.
+
+## Reply to an activity
+
+After authorizing the user and conversation, keep the original activity as the reply context.
+
+```rust
+use channelkit::{Adapter, Content, Message, Receipt, Result};
+use channelkit_teams::Teams;
+
+async fn project(bot: &Teams, activity: &Message) -> Result<Receipt> {
+    bot.reply(activity, Content::Text("Project Atlas".into())).await
+}
+```
+
+## Handle the activity lifecycle
 
 | Task | How it works |
 | --- | --- |

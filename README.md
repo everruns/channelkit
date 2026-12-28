@@ -1,4 +1,4 @@
-# Channelkit
+# ![Channelkit](docs/visuals/channelkit.svg)
 
 [![CI workflow](https://img.shields.io/badge/CI-GitHub_Actions-2088ff?logo=githubactions&logoColor=white)](https://github.com/everruns/channelkit/actions/workflows/ci.yml)
 [![Coverage gate: at least 95%](https://img.shields.io/badge/coverage_gate-%E2%89%A595%25-2088ff)](.github/workflows/ci.yml)
@@ -7,8 +7,6 @@
 [![crates.io](https://img.shields.io/crates/v/channelkit?include_prereleases)](https://crates.io/crates/channelkit)
 [![docs.rs](https://img.shields.io/docsrs/channelkit/0.1.0-alpha.8)](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/)
 
-**Async Rust messaging for application-owned agents.**
-
 [Getting started](crates/channelkit/docs/getting-started.md) ·
 [Channel guides](docs/README.md) ·
 [Python](bindings/python/README.md) ·
@@ -16,13 +14,9 @@
 [Agent skill](skills/channelkit/SKILL.md) ·
 [Release status](knowledge/operations/status.md)
 
-Subscribe to threads, handle mentions and direct messages, send rich replies, stream
-agent output, and turn reactions and buttons into typed feedback. Bring your own
-agent runner and application data.
-
-Channelkit runs inside your application. It includes no hosted service, database,
-database driver, migrations, or durable job system. Your application owns its server,
-persistence, queues, and recovery policy.
+**Build a messaging agent in Rust, Python or Node.js.** Follow a Slack thread,
+answer a WhatsApp message or stream a reply to a browser. Your application owns
+the agent, server, permissions and storage.
 
 > **Rust alpha.** Use `0.1.0-alpha.8` for core, Slack, WhatsApp, Discord, Web and AgentMail.
 > GitHub and Linear require the alpha.7 set. Teams and X are source-only.
@@ -187,7 +181,6 @@ The following projects inform Channelkit's design. Thank you to their maintainer
 | [Poise](https://github.com/serenity-rs/poise) | Typed handler context, shared application data, and macros that turn ordinary Rust functions into command definitions. |
 | [PyWa](https://github.com/david-lev/pywa) | WhatsApp-specific message and update types, composable filters, interactions, templates, and delivery receipts. |
 | [Axum](https://github.com/tokio-rs/axum) | Explicit composition, typed shared data, and an optional HTTP integration that fits an existing server. |
-| [Bashkit](https://github.com/everruns/bashkit) | Repository organization, agent guidance, canonical knowledge, tested examples, public documentation, and verified releases. |
 | [Everruns](https://github.com/everruns/everruns) | Rust Slack implementation experience and the first adopter for integration, reliability, and live testing. |
 
 These are design references, not a list of dependencies or supported channels. Channelkit's public semantics remain closest to AgentChat and Chat SDK. Everruns is an adopter; its execution engine and session model do not define the library's API.

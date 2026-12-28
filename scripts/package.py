@@ -78,7 +78,8 @@ def entry(name, path):
     with tarfile.open(path, 'r:gz') as tar:
         manifest = tomllib.loads(tar.extractfile(f'{name}-{VERSION}/Cargo.toml').read().decode())
         files = tar.getnames()
-        assert any('/docs/' in file for file in files), f'{name}: canonical guide missing from package'
+        assert any('/docs/' in file and file.endswith('.md') for file in files), f'{name}: canonical guide missing from package'
+        assert f'{name}-{VERSION}/docs/flow.svg' in files, f'{name}: missing README diagram'
         assert f'{name}-{VERSION}/README.md' in files, f'{name}: packaged README missing'
         assert f'{name}-{VERSION}/LICENSE' in files, f'{name}: packaged license missing'
     dependencies = []

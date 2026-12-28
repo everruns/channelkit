@@ -13,7 +13,8 @@ class PublishedArtifacts(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             crate = root / 'crates/channelkit'
-            for name in ('README.md', 'LICENSE', 'docs/getting-started.md', 'skills/channelkit/SKILL.md'):
+            for name in ('README.md', 'LICENSE', 'docs/getting-started.md', 'docs/flow.svg',
+                         'skills/channelkit/SKILL.md'):
                 path = crate / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('synthetic public document: ' + name)
@@ -35,6 +36,12 @@ class PublishedArtifacts(unittest.TestCase):
                 verify(digest='0' * 64)
             with self.assertRaisesRegex(ValueError, 'revision mismatch'):
                 verify(revision='b' * 40)
+            diagram = crate / 'docs/flow.svg'
+            original = diagram.read_bytes()
+            diagram.write_text('changed diagram')
+            with self.assertRaisesRegex(ValueError, 'docs/flow.svg'):
+                verify()
+            diagram.write_bytes(original)
             (crate / 'skills/channelkit/SKILL.md').write_text('changed skill')
             with self.assertRaisesRegex(ValueError, 'documentation/skill mismatch'):
                 verify()

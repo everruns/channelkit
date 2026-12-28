@@ -1,7 +1,11 @@
 # Channelkit for Python
 
+![Awaiting a Slack post in Python returns an acceptance receipt.](../../docs/visuals/python.svg)
+
 Native Python bindings to Channelkit's Rust Slack and WhatsApp adapters. A library
 for application-owned agents: no server, database, agent runtime, or background worker.
+
+[Slack](#send-a-slack-message) · [WhatsApp](#reply-on-whatsapp) · [Webhooks](#signed-webhooks-and-replies) · [Platforms](#supported-platforms)
 
 ## Install
 
@@ -89,8 +93,7 @@ Linux x64 glibc 2.35+. No musl, free-threaded Python, or other-platform claim.
 ## Sources of inspiration
 
 Channelkit draws on [Chat SDK](https://chat-sdk.dev/),
-[BerriAI agentchat](https://github.com/BerriAI/agentchat),
-[Bashkit](https://github.com/everruns/bashkit), and
+[BerriAI agentchat](https://github.com/BerriAI/agentchat), and
 [Everruns](https://github.com/everruns/everruns).
 The native bridge uses [PyO3](https://pyo3.rs/) and
 [pyo3-async-runtimes](https://github.com/PyO3/pyo3-async-runtimes).

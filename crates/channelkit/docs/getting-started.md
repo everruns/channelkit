@@ -170,6 +170,5 @@ handlers, rich replies, reactions and streaming.
 [Poise](https://github.com/serenity-rs/poise),
 [PyWa](https://github.com/david-lev/pywa), and
 [Axum](https://github.com/tokio-rs/axum) inform provider ergonomics and composition.
-[Bashkit](https://github.com/everruns/bashkit) informs testing, repository organization,
-knowledge and releases. [Everruns](https://github.com/everruns/everruns) provides
+[Everruns](https://github.com/everruns/everruns) provides
 adopter experience; its internal runtime does not define Channelkit's API.

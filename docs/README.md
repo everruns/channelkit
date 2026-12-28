@@ -1,5 +1,7 @@
 # Channelkit documentation
 
+![Choose from nine integrations and build a handler with the guides and demos.](visuals/docs.svg)
+
 Build messaging into an existing application. Channelkit handles provider protocols.
 Your application decides who can act, where work runs and what survives a restart.
 

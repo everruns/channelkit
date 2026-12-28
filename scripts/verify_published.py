@@ -35,6 +35,7 @@ def verify_archive(name, version, revision, data, checksum, root=ROOT):
             raise ValueError(f'{name}: published source revision mismatch or dirty source')
         files = [root / f'crates/{name}/README.md', root / f'crates/{name}/LICENSE']
         files.extend((root / f'crates/{name}/docs').rglob('*.md'))
+        files.extend((root / f'crates/{name}/docs').rglob('*.svg'))
         if name == 'channelkit':
             files.extend(path for path in (root / 'crates/channelkit/skills').rglob('*') if path.is_file())
         for source in files:

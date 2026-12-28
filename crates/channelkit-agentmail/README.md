@@ -1,5 +1,7 @@
 # AgentMail for Channelkit
 
+![A billing alias routes an invoice request to a threaded email reply.](docs/flow.svg)
+
 Read inbox previews, verify incoming email and send threaded replies with plain text and HTML.
 
 [Integration guide](docs/agentmail.md) · [Rust API](https://docs.rs/channelkit-agentmail/0.1.0-alpha.8/channelkit_agentmail/) · [crates.io](https://crates.io/crates/channelkit-agentmail) · [Channelkit](https://github.com/everruns/channelkit)

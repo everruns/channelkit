@@ -1,6 +1,10 @@
 # Provider tour
 
-Run the tour from the source checkout without provider credentials.
+![Synthetic events exercise adapter replies and Web streaming.](../../docs/visuals/providers.svg)
+
+Exercise six adapters without credentials. Five use simulated HTTP and Web streams to a local sink.
+
+## Run the tour
 
 ```sh
 cargo run -p channelkit-providers -- --offline
@@ -13,9 +17,7 @@ cargo run -p channelkit-providers -- --offline
 | Simulated requests | [Discord](../../docs/discord.md), [Teams](../../docs/teams.md), [GitHub](../../docs/github.md), [Linear](../../docs/linear.md), [X](../../docs/x.md) |
 | Authenticated input and SSE | [Web](../../docs/web.md) |
 
-The five external adapters use a simulated HTTP transport with synthetic credentials;
-Web exercises authenticated synthetic user input through Channels dispatch to AI SDK
-SSE output. This makes no external requests and proves no live-provider connection.
+The tour makes no external requests. Web passes authenticated synthetic input through `Channels` and produces AI SDK events.
 Real loopback HTTP and cryptographic ingress tests live in each adapter's contract suite.
 
 ## Live accounts

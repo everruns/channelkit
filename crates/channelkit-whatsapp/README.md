@@ -1,5 +1,7 @@
 # WhatsApp for Channelkit
 
+![A customer asks about an order and receives a contextual delivery estimate.](docs/flow.svg)
+
 Receive WhatsApp Business Cloud API messages and status updates. Send contextual replies, interactive lists and approved templates.
 
 [Integration guide](docs/whatsapp.md) · [Rust API](https://docs.rs/channelkit-whatsapp/0.1.0-alpha.8/channelkit_whatsapp/) · [crates.io](https://crates.io/crates/channelkit-whatsapp) · [Channelkit](https://github.com/everruns/channelkit)
@@ -17,6 +19,21 @@ channelkit-whatsapp = "=0.1.0-alpha.8"
 ## Connect a business number
 
 Configure `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`. Subscribe your HTTPS endpoint to messages.
+
+## Quote an incoming message
+
+Pass the verified customer message to `reply`. The adapter checks the original timestamp against the customer-service window.
+
+```rust
+use channelkit::{Content, Message, Receipt, Result};
+use channelkit_whatsapp::WhatsApp;
+
+async fn delivery_eta(app: &WhatsApp, order: &Message) -> Result<Receipt> {
+    app.reply(order, Content::Text("It arrives Friday.".into())).await
+}
+```
+
+## Choose a reply or a template
 
 | Task | How it works |
 | --- | --- |

@@ -19,16 +19,23 @@ class SiteBuild(unittest.TestCase):
             skill.mkdir(parents=True)
             (skill / 'SKILL.md').write_text('[Instructions](guide.md)')
             (skill / 'guide.md').write_text('Example')
+            visuals = root / 'docs/visuals'
+            visuals.mkdir(parents=True)
+            (visuals / 'example.svg').write_text('<svg/>')
+            (root / 'README.md').write_text('![Example](docs/visuals/example.svg)')
             index = root / 'target/doc/channelkit/index.html'
             index.parent.mkdir(parents=True)
             index.touch()
             subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
-            subprocess.run(['git', 'add', 'skills'], cwd=root, check=True)
+            subprocess.run(['git', 'add', 'skills', 'docs', 'README.md'], cwd=root, check=True)
             (skill / 'private.md').write_text('Untracked notes')
             (skill / '.env').touch()
+            (visuals / 'private.svg').touch()
 
             subprocess.run([sys.executable, script], cwd=root, check=True)
             site = root / 'site/dist'
+            self.assertEqual((site / 'docs/visuals/example.svg').read_text(), '<svg/>')
+            self.assertFalse((site / 'docs/visuals/private.svg').exists())
             self.assertFalse((site / 'skills/channelkit/private.md').exists())
             with zipfile.ZipFile(site / 'channelkit-skill.zip') as archive:
                 self.assertCountEqual(archive.namelist(),

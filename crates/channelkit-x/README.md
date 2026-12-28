@@ -1,5 +1,7 @@
 # X for Channelkit
 
+![A direct message gets a private reply.](docs/flow.svg)
+
 Route public mentions and replies separately from private messages. Publish replies, like posts and delete public posts.
 
 [Integration guide](docs/x.md) · [Channelkit](https://github.com/everruns/channelkit)
@@ -10,6 +12,24 @@ Route public mentions and replies separately from private messages. Publish repl
 ## Connect an account
 
 Use Account Activity webhooks, a numeric account ID, a user-context OAuth token and the consumer secret. Confirm endpoint access and a spending limit before live calls.
+
+## Keep replies private
+
+Start with a verified message from an authorized peer. Reject public destinations before calling the adapter.
+
+```rust
+use channelkit::{Adapter, Content, Error, Message, Receipt, Result};
+use channelkit_x::X;
+
+async fn help(app: &X, message: &Message) -> Result<Receipt> {
+    if !message.reference.conversation.channel.starts_with("dm:") {
+        return Err(Error::Scope);
+    }
+    app.reply(message, Content::Text("What happened?".into())).await
+}
+```
+
+## Separate public and private traffic
 
 | Task | How it works |
 | --- | --- |
