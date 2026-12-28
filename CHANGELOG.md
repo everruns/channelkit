@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add typed chart blocks, checked chart updates, compact text and full tables,
+  an interactive Web gallery and optional source-only SVG/PNG rendering.
+  Discord now renders hosted images as embeds. Existing count meters remain
+  compatible. See [migration notes](docs/charts.md#migration).
+
 - Add generated UI documents, provider-aware JSON Schema, revisioned patches,
   typed submissions, rendering policies and Python/Node helpers. Support native
   controls on Slack, Discord, Teams and WhatsApp and opt-in Web data events.

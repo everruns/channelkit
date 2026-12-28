@@ -217,3 +217,22 @@ fn preview(adapter: &dyn Adapter) -> channelkit::Result<()> {
 The host verifies action IDs, URLs, actor and message ownership. Parse generated
 input with `UiDocument::parse` and derive the preview with `render`. Store revisions
 in the host and use `UiDocument::patch` to validate a batch before editing.
+
+## Charts in generated UI
+
+```rust
+use channelkit::{Chart, ChartKind, Ui};
+# fn main() -> channelkit::Result<()> {
+let chart = Chart::new(ChartKind::Line, "Requests", ["Mon", "Tue", "Wed"])
+    .series("Public", [16, 25, 21])
+    .series("Private", [8, 10, 9]);
+let table = chart.markdown_table()?;
+let ui = Ui::builder().chart(chart).build()?;
+assert!(ui.fallback.contains("Public"));
+# Ok(()) }
+```
+
+Use `UiBlock::Chart` for labeled numeric series and `UiBlock::BarChart` for the
+original count meter. The chart block defaults to a compact text summary on
+text adapters. Use `Chart::markdown_table` to preserve all observations.
+See the [chart guide](https://github.com/everruns/channelkit/blob/main/docs/charts.md).

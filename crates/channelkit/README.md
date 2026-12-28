@@ -58,3 +58,7 @@ is included in the package with its references; no maintainer checkout is requir
 [AgentChat](https://github.com/BerriAI/agentchat) and [Chat SDK](https://chat-sdk.dev/)
 inform the channel/thread/handler model. [Everruns](https://github.com/everruns/everruns) is the intended first adopter.
 See the packaged guide for integration contracts and limitations.
+
+The current source tree includes typed chart blocks and Unicode summaries.
+See [getting started](docs/getting-started.md). Existing `BarChart` documents
+keep their original wire shape.

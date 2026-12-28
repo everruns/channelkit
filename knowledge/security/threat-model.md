@@ -49,3 +49,11 @@ links and submission values as untrusted. Bind a verified actor and message to
 the correct revision before checking `Ui::submission`. Use strict delivery for
 decisions. [Regression cases](../../crates/channelkit/tests/generated_ui.rs)
 cover duplicate choices, stale patches and mismatched fallback text.
+
+## Chart generation
+
+TM-OUTPUT-001 bounds chart dimensions, dataset size and finite coordinates.
+TM-MEDIA-001 keeps external URLs and font bytes host-controlled. Only locally
+generated escaped SVG reaches the rasterizer. Test untrusted text, non-finite
+data, oversized inputs and credential-bearing hosted URLs in the
+[renderer contracts](../../crates/channelkit-charts/tests/render.rs).

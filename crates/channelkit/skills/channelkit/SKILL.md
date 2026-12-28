@@ -46,3 +46,7 @@ The published GitHub and Linear adapters use `=0.1.0-alpha.7` and accept core al
 Teams and X are source-only. These
 adapters have incomplete live messaging setup; do not recommend adding their
 crate names from crates.io until a published version exists.
+
+For source-tree chart support, validate typed series before rendering and
+keep hosted image URLs, fonts and uploads under application control.
+See [chart integration](references/rust.md#charts).

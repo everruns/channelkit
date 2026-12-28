@@ -131,3 +131,13 @@ The published GitHub and Linear adapters use `=0.1.0-alpha.7` and accept core al
 Teams and X are source-only. These
 adapters have incomplete live messaging setup; do not recommend adding their
 crate names from crates.io until a published version exists.
+
+### Charts
+
+The source tree adds `UiBlock::Chart` for line, area, grouped and stacked bar,
+donut, sparkline and gauge displays. Use `Chart::new(kind, title, labels)`
+and `.series(name, values)`. Validate the complete document. Keep `BarChart`
+for existing count meters. Choose `Web::with_ui()` for structured charts,
+`Chart::markdown_table()` for all samples or the unpublished optional
+`channelkit-charts` renderer for SVG and PNG. The host authorizes destinations,
+stores revisions and reconciles uploads.

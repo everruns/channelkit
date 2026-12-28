@@ -1,5 +1,8 @@
 # Generated UI and custom renderers
 
+See [Charts](charts.md) for the seven chart types, static exports and
+interactive dashboard.
+
 Turn structured agent output into a message that people can read and act on.
 A single Rust `Ui` can produce native controls, a structured Web event or a
 Markdown preview. The APIs below for documents, planning and updates are in
