@@ -42,8 +42,7 @@ package:
     python3 scripts/package.py
 
 site:
-    RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
-    python3 scripts/build_site.py
+    cd site && pnpm install --frozen-lockfile && pnpm run check
 
 adopter:
     python3 scripts/everruns_consumer.py

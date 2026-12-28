@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { guides } from "../src/lib/routes.js";
+const dist = "dist";
+const origin = "https://channelkit.everruns.com";
+const read = (path) => readFileSync(dist + path, "utf8");
+const index = read("/llms.txt"),
+  full = read("/llms-full.txt"),
+  sitemap = read("/sitemap-0.xml");
+const pages = ["/", ...guides.map((g) => "/" + g.slug + "/")];
+for (const path of pages) {
+  const html = read(path + "index.html");
+  assert(
+    html.includes(`rel="canonical" href="${origin}${path}"`),
+    path + " canonical",
+  );
+  assert(html.includes("application/ld+json"), path + " metadata");
+  assert(
+    html.includes(origin + path + "index.md"),
+    path + " Markdown alternate",
+  );
+  assert(
+    sitemap.includes("<loc>" + origin + path + "</loc>"),
+    path + " missing from sitemap",
+  );
+  const md = read(path + "index.md");
+  assert(
+    md.startsWith("# ") && !md.includes("{{renderer}}"),
+    path + " Markdown",
+  );
+  if (path !== "/") {
+    assert(
+      index.includes(origin + path + "index.md"),
+      path + " missing from llms.txt",
+    );
+    assert(
+      full.includes(md.split("\n")[0]),
+      path + " missing from llms-full.txt",
+    );
+  }
+  for (const [, link] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
+    const target = new URL(link, origin);
+    const file =
+      dist +
+      decodeURIComponent(target.pathname) +
+      (target.pathname.endsWith("/") ? "index.html" : "");
+    assert(
+      existsSync(file) && statSync(file).isFile(),
+      path + " broken link " + link,
+    );
+    if (target.hash && pages.includes(target.pathname)) {
+      const id = decodeURIComponent(target.hash.slice(1));
+      assert(
+        read(target.pathname + "index.html").includes(`id="${id}"`),
+        path + " missing section " + link,
+      );
+    }
+  }
+  const card = readFileSync(
+    dist + "/og/" + (path.slice(1, -1) || "home") + ".png",
+  );
+  assert.equal(card.readUInt32BE(16), 1200);
+  assert.equal(card.readUInt32BE(20), 630);
+}
+for (const file of JSON.parse(read("/manifest.json")).files) {
+  const bytes = readFileSync(dist + "/" + file.path);
+  assert.equal(
+    createHash("sha256").update(bytes).digest("hex"),
+    file.sha256,
+    file.path,
+  );
+}
+for (const path of [
+  "/pagefind/pagefind.js",
+  "/.well-known/skills.json",
+  "/channelkit-skill.zip",
+  "/api/channelkit/index.html",
+  "/404.html",
+]) {
+  assert(existsSync(dist + path), path);
+}
+console.log(
+  `Verified ${pages.length} HTML and Markdown pairs, social cards, search, agent files, and Rust artifacts.`,
+);

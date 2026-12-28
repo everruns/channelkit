@@ -1,0 +1,98 @@
+---
+import { components } from "../components";
+import Shell from "../components/Shell.astro";
+import { Icon } from "astro-icon/components";
+import { getDocsStaticPaths, getDocsPageProps } from "@cloudflare/nimbus-docs";
+import { guides, groups } from "../lib/routes";
+import "../styles/docs.css";
+export const getStaticPaths = getDocsStaticPaths;
+const { entry, Content, headings } = await getDocsPageProps(Astro);
+const index = guides.findIndex((g) => g.slug === entry.id);
+const prev = guides[index - 1],
+  next = guides[index + 1];
+---
+
+<Shell title={entry.data.title} description={entry.data.description}>
+  <main id="main" class="wrap book">
+    <aside class="rail">
+      {Object.entries(groups).map(([section, items]) => (
+        <section>
+          <strong>{section}</strong>
+          {items.map(([slug, title]) => (
+            <a
+              href={"/" + slug + "/"}
+              aria-current={slug === entry.id ? "page" : undefined}
+            >
+              {title}
+            </a>
+          ))}
+        </section>
+      ))}
+    </aside>
+    <div class="chapter">
+      <select aria-label="Choose guide" onchange="location.href=this.value">
+        {guides.map((g) => (
+          <option value={"/" + g.slug + "/"} selected={g.slug === entry.id}>
+            {g.title}
+          </option>
+        ))}
+      </select>
+      <article data-pagefind-body>
+        <div class="meta">
+          <a href={"/" + entry.id + "/index.md"}>
+            Markdown <Icon name="ph:arrow-up-right" />
+          </a>
+          <a
+            href={
+              "https://github.com/everruns/channelkit/blob/main/" +
+              guides[index].file
+            }
+          >
+            Source <Icon name="ph:arrow-up-right" />
+          </a>
+        </div>
+        <h1>{entry.data.title}</h1>
+        <Content components={components} />
+      </article>
+      <div class="pager">
+        {prev && (
+          <a href={"/" + prev.slug + "/"}>
+            <Icon name="ph:arrow-left" /> {prev.title}
+          </a>
+        )}
+        {next && (
+          <a href={"/" + next.slug + "/"}>
+            {next.title} <Icon name="ph:arrow-right" />
+          </a>
+        )}
+      </div>
+    </div>
+    <aside class="toc">
+      <strong>On this page</strong>
+      {headings
+        .filter((h) => h.depth === 2)
+        .map((h) => (
+          <a href={"#" + h.slug}>{h.text}</a>
+        ))}
+    </aside>
+  </main>
+  <script>
+    for (const pre of document.querySelectorAll("article pre")) {
+      const button = document.createElement("button");
+      button.textContent = "Copy";
+      const box = document.createElement("div");
+      box.className = "snippet";
+      pre.replaceWith(box);
+      box.append(pre, button);
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(pre.textContent ?? "");
+          button.textContent = "Copied";
+        } catch {
+          button.textContent = "Copy failed";
+        }
+        setTimeout(() => (button.textContent = "Copy"), 1700);
+      };
+    }
+  </script>
+</Shell>

@@ -1,0 +1,192 @@
+---
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "../styles/base.css";
+import { Icon } from "astro-icon/components";
+import NimbusHead from "@cloudflare/nimbus-docs/components/NimbusHead.astro";
+import Brand from "./Brand.astro";
+import { guides } from "../lib/routes";
+interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+}
+const {
+  title,
+  description = "Connect messaging agents to nine channels with one embeddable Rust library.",
+  noindex,
+} = Astro.props;
+const path = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <NimbusHead
+      {title}
+      {description}
+      {noindex}
+      socialImage={
+        path === "/" || noindex
+          ? "/og/home.png"
+          : "/og" + path.slice(0, -1) + ".png"
+      }
+      markdownUrl={noindex ? undefined : path + "index.md"}
+    />
+    <script is:inline>
+      try {
+        if (localStorage.getItem("theme") === "light")
+          document.documentElement.dataset.theme = "light";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header>
+      <div class="wrap top">
+        <a href="/" class="wordmark">
+          <Brand />
+          Channelkit
+        </a>
+        <nav id="navigation">
+          <a href="/getting-started/">Docs</a>
+          <a href="/channels/">Channels</a>
+          <a href="/ui/">Examples</a>
+          <a href="/api/channelkit/index.html">
+            API <Icon name="ph:arrow-up-right" />
+          </a>
+        </nav>
+        <div class="tools">
+          <button id="search" aria-label="Search documentation">
+            <Icon name="ph:magnifying-glass" />
+            <span>Search docs</span>
+            <kbd>⌘ K</kbd>
+          </button>
+          <a
+            class="icon"
+            href="https://github.com/everruns/channelkit"
+            aria-label="GitHub"
+          >
+            <Icon name="logos:github-icon" />
+          </a>
+          <button class="icon" id="theme" aria-label="Toggle color theme">
+            <Icon name="ph:sun" />
+            <Icon name="ph:moon" />
+          </button>
+          <button
+            class="icon"
+            id="menu"
+            aria-label="Toggle navigation"
+            aria-controls="navigation"
+            aria-expanded="false"
+          >
+            <Icon name="ph:list" />
+          </button>
+        </div>
+      </div>
+    </header>
+    <slot />
+    <footer>
+      <div class="wrap">
+        <span>
+          Channelkit by <a href="https://everruns.com">Everruns</a>
+        </span>
+        <a href="/releases/">Changelog</a>
+        <a href="/security/">Security</a>
+        <a href="/llms.txt">llms.txt</a>
+        <a href="/channelkit-skill.zip">
+          Agent skill <Icon name="ph:download-simple" />
+        </a>
+      </div>
+    </footer>
+    <dialog aria-label="Search documentation">
+      <form method="dialog">
+        <Icon name="ph:magnifying-glass" />
+        <input
+          type="search"
+          placeholder="Search documentation…"
+          aria-label="Search"
+          autofocus
+        />
+        <button>Esc</button>
+      </form>
+      <div id="results" aria-live="polite">
+        {guides.map((g) => (
+          <a href={"/" + g.slug + "/"}>{g.title}</a>
+        ))}
+      </div>
+    </dialog>
+    <script>
+      const el = (id: string) => document.getElementById(id)!;
+      el("theme").onclick = () => {
+        const theme =
+          document.documentElement.dataset.theme === "light" ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+        try {
+          localStorage.setItem("theme", theme);
+        } catch {}
+      };
+      el("menu").onclick = () =>
+        el("menu").setAttribute(
+          "aria-expanded",
+          String(el("navigation").classList.toggle("open")),
+        );
+      const modal = document.querySelector("dialog")!;
+      const input = modal.querySelector("input")!;
+      const results = el("results");
+      const links = [...results.querySelectorAll("a")];
+      el("search").onclick = () => modal.showModal();
+      modal.onclick = (e) => {
+        if (e.target === modal) modal.close();
+      };
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault();
+          modal.showModal();
+        }
+      });
+      const moduleUrl = "/pagefind/pagefind.js";
+      let counter = 0;
+      input.oninput = async () => {
+        const id = ++counter;
+        const query = input.value.trim();
+        let matches = links.filter((a) =>
+          a.textContent?.toLowerCase().includes(query.toLowerCase()),
+        );
+        if (query && !import.meta.env.DEV)
+          try {
+            const engine = await import(/* @vite-ignore */ moduleUrl);
+            const { results: hits } = await engine.search(query);
+            const pages = await Promise.all(
+              hits
+                .slice(0, 10)
+                .map((hit: { data: () => Promise<unknown> }) => hit.data()),
+            );
+            for (const page of pages) {
+              const a = links.find(
+                (link) =>
+                  link.pathname === new URL(page.url, location.href).pathname,
+              );
+              if (a && !matches.includes(a)) matches.push(a);
+            }
+          } catch {
+            /* Title search works offline too. */
+          }
+        if (id === counter)
+          results.replaceChildren(
+            ...(matches.length ? matches : ["No matching guides"]),
+          );
+      };
+      input.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          results.querySelector("a")?.click();
+        }
+      };
+    </script>
+  </body>
+</html>

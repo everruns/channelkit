@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the Channelkit documentation site with searchable guides, interactive
+  examples, Markdown negotiation and [Cloudflare deployment instructions](site/README.md).
+  Site builds now require Node 24 and pnpm 10.34.5 in addition to the Rust toolchain.
+
 - Add `UiBlock::Plot` for ChartSpec v1 shared with Tuika. Web, text, SVG and
   PNG support mixed series, bands, numeric spacing, stacking and references.
   Update exhaustive Rust matches and see [migration notes](docs/charts.md#migration).

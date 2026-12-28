@@ -33,7 +33,7 @@ class SiteBuild(unittest.TestCase):
             (visuals / 'private.svg').touch()
 
             subprocess.run([sys.executable, script], cwd=root, check=True)
-            site = root / 'site/dist'
+            site = root / 'site/.generated'
             self.assertEqual((site / 'docs/visuals/example.svg').read_text(), '<svg/>')
             self.assertFalse((site / 'docs/visuals/private.svg').exists())
             self.assertFalse((site / 'skills/channelkit/private.md').exists())

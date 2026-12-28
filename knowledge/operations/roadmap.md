@@ -58,7 +58,7 @@ registry-only consumer or an optional model-backed smoke test.
   coverage target, targeted mutation checks, extended fuzzing and sanitizer runs
   need separate evidence. Keep minimized regressions and cover signing, isolation,
   deduplication, capacity and ambiguous delivery even when coverage is green.
-- **Documentation.** Verify the public site, versioned Rustdoc, example commands,
+- **Documentation.** Verify the [Cloudflare site](site.md) on its custom domain, versioned Rustdoc, example commands,
   packaged guides and skill discovery against release artifacts. Track remaining
   work on generated capability inventories, link anchors and full agent-readable
   documentation. A local site build only verifies the local artifact.

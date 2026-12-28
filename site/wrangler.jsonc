@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "channelkit",
+  "main": "./src/worker.js",
+  "compatibility_date": "2026-08-08",
+  "workers_dev": false,
+  "routes": [{"pattern": "channelkit.everruns.com", "custom_domain": true}],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
+  "observability": {"enabled": true}
+}

@@ -10,7 +10,8 @@ quality checks. Read [AGENTS.md](AGENTS.md) and [the knowledge](knowledge/index.
 Use Git, Bash, [rustup](https://rustup.rs/), a C compiler and linker, Python 3.11+
 and [just](https://just.systems/). On Linux, install the Python development
 headers for the native binding. The checkout selects Rust 1.97 with rustfmt,
-Clippy and LLVM tools. Run these commands from the repository root.
+Clippy and LLVM tools. The [documentation site](site/README.md) also uses
+Node 24 and pnpm 10.34.5. Run these commands from the repository root.
 
 ```sh
 cargo install just --locked  # if missing

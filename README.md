@@ -163,5 +163,6 @@ also shaped the [design decisions](knowledge/foundations/design.md).
 Pull requests are not accepted during initial development. Maintainers make small changes, merge directly to main, and use clear Conventional Commit messages. Required checks and green CI remain part of the process.
 
 See [development setup](CONTRIBUTING.md) for prerequisites and local checks.
+Run `just site` to build the [Channelkit website](site/README.md) for Cloudflare Workers.
 [Issues and feedback](https://github.com/everruns/channelkit/issues) are welcome.
 Please [report security issues privately](SECURITY.md).

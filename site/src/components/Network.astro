@@ -1,0 +1,132 @@
+---
+import { Icon } from "astro-icon/components";
+import { guides } from "../lib/routes";
+const nodes = [
+  [
+    "slack",
+    "logos:slack-icon",
+    114,
+    58,
+    "M114 58 H151 Q162 58 170 66 L262 158",
+  ],
+  ["discord", "logos:discord-icon", 47, 165, "M47 165 H145 L229 200"],
+  [
+    "teams",
+    "logos:microsoft-teams",
+    54,
+    287,
+    "M54 287 H120 Q132 287 148 279 L241 229",
+  ],
+  [
+    "linear",
+    "logos:linear-icon",
+    159,
+    375,
+    "M159 375 V336 Q159 324 171 318 L267 265",
+  ],
+  ["web", "ph:globe", 300, 409, "M300 409 V287"],
+  [
+    "agentmail",
+    "ph:envelope-simple-fill",
+    441,
+    375,
+    "M441 375 V336 Q441 324 429 318 L333 265",
+  ],
+  ["x", "ph:x-logo", 546, 287, "M546 287 H480 Q468 287 452 279 L359 229"],
+  ["github", "logos:github-icon", 553, 165, "M553 165 H455 L371 200"],
+  [
+    "whatsapp",
+    "logos:whatsapp-icon",
+    486,
+    58,
+    "M486 58 H449 Q438 58 430 66 L338 158",
+  ],
+] as const;
+---
+
+<div class="network">
+  <svg class="board" viewBox="0 0 600 460" aria-hidden="true" fill="none">
+    <defs>
+      <radialGradient id="aura">
+        <stop stop-color="#38f6c8" stop-opacity=".32" />
+        <stop offset="1" stop-color="#38f6c8" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="mint" x2=".8" y2=".7">
+        <stop stop-color="#edfff9" />
+        <stop offset=".55" stop-color="#9cffe3" />
+        <stop offset="1" stop-color="#36edbb" />
+      </linearGradient>
+      <linearGradient id="edge">
+        <stop stop-color="#1a7767" />
+        <stop offset=".5" stop-color="#83ffe1" />
+        <stop offset="1" stop-color="#22876c" />
+      </linearGradient>
+      <path
+        id="layer"
+        d="M-99 -10 -15 -57Q0 -65 15 -57L99 -10Q117 0 99 10L15 57Q0 65 -15 57L-99 10Q-117 0 -99 -10Z"
+      />
+    </defs>
+    <ellipse cx="300" cy="213" rx="295" ry="222" fill="url(#aura)" />
+    <g stroke="currentColor" opacity=".19" stroke-dasharray="3 6">
+      <path d="m15 212 285-161 285 161-285 161Z M30 62l540 303M30 365 570 62 M300 6v435" />
+    </g>
+    {nodes.map(([slug, , , , d], i) => (
+      <g class="wire" data-line={slug}>
+        <path d={d} stroke="currentColor" opacity=".5" stroke-width="1.6" />
+        <path
+          class="pulse"
+          pathLength="100"
+          d={d}
+          stroke="currentColor"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-dasharray="3 97"
+          style={"animation-delay:-" + i * 1.36 + "s"}
+        />
+      </g>
+    ))}
+    <g transform="translate(300 178)" stroke-linejoin="round">
+      {[66, 36, 6].map((offset, i) => (
+        <g transform={"translate(0 " + offset + ")"}>
+          <use
+            href="#layer"
+            y="9"
+            fill="#0e2925"
+            stroke="#5bdfb7"
+            stroke-width="1.5"
+          />
+          <use href="#layer" y="6" fill="url(#edge)" />
+          <use
+            href="#layer"
+            fill={i === 2 ? "url(#mint)" : "#113630"}
+            stroke="#a5ffea"
+            stroke-width="1.5"
+          />
+        </g>
+      ))}
+      <g
+        transform="matrix(2.1 1.18 -2.1 1.18 0 -22)"
+        stroke="#092a24"
+        stroke-width="2.5"
+        stroke-linecap="round"
+      >
+        <path d="M3 5Q3 3 5 3H19Q21 3 21 5V15Q21 17 19 17H11L5 21V17Q3 17 3 15Z" />
+        <path d="M8 10h.1M12 10h.1M16 10h.1" stroke-width="2.9" />
+      </g>
+    </g>
+  </svg>
+  {nodes.map(([slug, icon, x, y]) => {
+    const name = guides.find((g) => g.slug === slug)!.title;
+    return (
+      <a
+        class={"node " + slug}
+        href={"/" + slug + "/"}
+        style={"left:" + x / 6 + "%;top:" + y / 4.6 + "%"}
+        aria-label={name + " guide"}
+      >
+        <Icon name={icon} />
+        <span>{name}</span>
+      </a>
+    );
+  })}
+</div>

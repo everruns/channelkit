@@ -1,0 +1,206 @@
+---
+import Shell from "../components/Shell.astro";
+import Network from "../components/Network.astro";
+import Brand from "../components/Brand.astro";
+import { Icon } from "astro-icon/components";
+import { Code } from "astro:components";
+import "../styles/home.css";
+const code = `use channelkit::{Content, Ui};
+
+let message = Ui::builder()
+    .heading("Release ready")
+    .text("All 36 checks passed.")
+    .approval("Deploy to staging?", "approve", "reject")
+    .build()?;
+
+adapter.post(target, Content::Ui(message)).await?;`;
+const previews = [
+  ["Slack", "logos:slack-icon"],
+  ["Discord", "logos:discord-icon"],
+  ["WhatsApp", "logos:whatsapp-icon"],
+  ["Teams", "logos:microsoft-teams"],
+];
+const features = [
+  [
+    "ph:cards",
+    "Generated UI",
+    "Build cards, forms and approvals with channel-specific controls.",
+    "/ui/",
+  ],
+  [
+    "ph:chart-line",
+    "Interactive charts",
+    "Explore nine chart types, from sparklines to stacked areas.",
+    "/crates/channelkit-web/examples/charts.html",
+  ],
+  [
+    "ph:git-branch",
+    "Webhook service",
+    "Trace a signed request through a queue, restart and reply.",
+    "/webhook-service/",
+  ],
+];
+---
+
+<Shell title="Messaging for AI agents">
+  <main id="main" class="wrap">
+    <section class="hero">
+      <div class="intro">
+        <a class="release" href="/releases/">
+          <span></span>v0.1.0-alpha.8 <Icon name="ph:caret-right-bold" />
+        </a>
+        <h1>
+          One API for
+          <br />
+          <em>nine channels.</em>
+        </h1>
+        <p>
+          Connect your AI agent to chat, email, and the web with one Rust
+          library. Keep your own server, permissions, and storage.
+        </p>
+        <div class="actions">
+          <a class="primary" href="/getting-started/">
+            Get started <Icon name="ph:arrow-right-bold" />
+          </a>
+          <a class="secondary" href="https://github.com/everruns/channelkit">
+            <Icon name="logos:github-icon" />
+            View on GitHub
+          </a>
+        </div>
+        <button class="install" data-copy="cargo add channelkit@=0.1.0-alpha.8">
+          <span>$</span> cargo add channelkit@=0.1.0-alpha.8{" "}
+          <Icon name="ph:copy" />
+        </button>
+      </div>
+      <Network />
+    </section>
+    <section id="preview" aria-label="Interactive approval example">
+      <div class="source">
+        <div class="bar">
+          <Icon name="logos:rust" /> Rust{" "}
+          <span class="filename">approval.rs</span>
+          <button class="icon" data-copy={code} aria-label="Copy example">
+            <Icon name="ph:copy" />
+          </button>
+        </div>
+        <Code code={code} lang="rust" theme="github-dark-default" />
+      </div>
+      <div class="sample">
+        <div class="bar tabs" role="group" aria-label="Preview channel">
+          {previews.map(([name, icon], i) => (
+            <button data-channel={name} aria-pressed={i === 0}>
+              <Icon name={icon} />
+              {name}
+            </button>
+          ))}
+        </div>
+        <div class="example" data-provider="Slack">
+          <div class="agent">
+            <Brand />
+          </div>
+          <div class="message">
+            <div class="sender">
+              Release Bot <small>APP</small> <time>10:42 AM</time>
+            </div>
+            <div class="bubble">
+              <strong>Release ready</strong>
+              <p>All 36 checks passed.</p>
+              <p>Deploy to staging?</p>
+              <div class="choices">
+                <button>Approve</button>
+                <button>Reject</button>
+              </div>
+              <div class="result" hidden>
+                <span role="status"></span>
+                <button>Reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="note">
+      Interactive preview · Source checkout{" "}
+      <a href="/examples/echo/examples/ui.html">
+        Inspect the full example <Icon name="ph:arrow-up-right" />
+      </a>
+    </div>
+    <section class="explore">
+      <h2>Explore Channelkit</h2>
+      <div>
+        {features.map(([icon, title, body, url]) => (
+          <a href={url}>
+            <Icon name={icon} />
+            <h3>
+              {title} <Icon name="ph:arrow-up-right" />
+            </h3>
+            <p>{body}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+    <div class="languages">
+      <span>Language guides</span>
+      <a href="/getting-started/">
+        Rust <Icon name="ph:arrow-right" />
+      </a>
+      <a href="/python/">
+        Python <Icon name="ph:arrow-right" />
+      </a>
+      <a href="/node/">
+        Node.js <Icon name="ph:arrow-right" />
+      </a>
+    </div>
+  </main>
+  <div id="notice" role="status"></div>
+  <script>
+    const sample = document.querySelector<HTMLElement>(".example")!;
+    const choices = sample.querySelector<HTMLElement>(".choices")!;
+    const result = sample.querySelector<HTMLElement>(".result")!;
+    function reset() {
+      choices.hidden = false;
+      result.hidden = true;
+    }
+    const tabs = document.querySelectorAll<HTMLButtonElement>("[data-channel]");
+    tabs.forEach(
+      (tab) =>
+        (tab.onclick = () => {
+          tabs.forEach((b) =>
+            b.setAttribute("aria-pressed", String(b === tab)),
+          );
+          sample.dataset.provider = tab.dataset.channel;
+          reset();
+        }),
+    );
+    choices.querySelectorAll("button").forEach(
+      (b, i) =>
+        (b.onclick = () => {
+          result.querySelector("span")!.textContent = i
+            ? "Rejected in preview"
+            : "Approved in preview";
+          choices.hidden = true;
+          result.hidden = false;
+          result.querySelector("button")!.focus();
+        }),
+    );
+    result.querySelector("button")!.onclick = () => {
+      reset();
+      choices.querySelector("button")!.focus();
+    };
+    let timer: number;
+    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const notice = document.getElementById("notice")!;
+          try {
+            await navigator.clipboard.writeText(b.dataset.copy!);
+            notice.textContent = "Copied to clipboard";
+          } catch {
+            notice.textContent = "Clipboard unavailable";
+          }
+          clearTimeout(timer);
+          timer = window.setTimeout(() => (notice.textContent = ""), 1800);
+        }),
+    );
+  </script>
+</Shell>
