@@ -82,10 +82,12 @@ shows the direct path and the host’s final frame.
 
 ### Custom UI
 
-`Content::Ui` travels as Markdown fallback text through this adapter. To render
-tables or buttons yourself, keep the structured blocks in your host. Send them
-over an authenticated application route and validate actions against the saved
-message and actor. The [browser example](https://github.com/everruns/channelkit/blob/main/docs/ui.md)
+By default `Content::Ui` travels as Markdown fallback text. Opt in with
+`Web::with_ui()` for a single `OutputKind::Ui` snapshot. The AI SDK encoder uses
+`data-channelkit` and AG-UI uses a `CUSTOM` event named `channelkit.ui`.
+The host owns the outer stream lifecycle. `Web::update_ui` emits another snapshot
+with the same message ID. Serialize updates and validate actions against the
+saved message and actor. The [browser example](https://github.com/everruns/channelkit/blob/main/docs/ui.md)
 renders those blocks locally.
 
 ### Choose the wire protocol
@@ -104,7 +106,7 @@ source failure, sink failure and capacity errors stop the stream. After an accep
 start, failures retain its MessageRef in PartialDelivery and attempt a sanitized
 error frame; the host must close its connection on completion or error. Failure on
 the first emission is DeliveryUnknown. Never replay a partially delivered stream
-without host reconciliation. Static posts use the same streaming path.
+without host reconciliation. Text posts use the same streaming path.
 
 ### Supported content
 

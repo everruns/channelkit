@@ -118,8 +118,10 @@ Build `Ui::new` from validated blocks. Keep destination, links, action IDs and
 permissions under host control. Inspect Slack layout with `ui_payloads` and
 expect Markdown fallback when native blocks cannot be used. Labels in fallback
 text cannot trigger actions. Authorize and persist decisions before updating
-the display with `settle_actions`. Web emits fallback text. Render structured
-blocks separately in an authenticated host view and escape untrusted text.
+the display with `settle_actions`. Web defaults to text. In the source tree use
+`Web::with_ui()` with a compatible client. Use `UiDocument::parse` for generated
+input and `post_ui_with_policy` with `UiPolicy::RequireInteractive` for decisions.
+Verify the actor and current message before `Ui::submission`.
 Use direct `Web::stream` to preserve chunk boundaries.
 
 ### Version compatibility

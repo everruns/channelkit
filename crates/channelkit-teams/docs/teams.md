@@ -115,3 +115,7 @@ release gates; local synthetic keys are not Microsoft-origin proof.
 [Teams reactions](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/agent-reactions),
 and [Microsoft's reaction client](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/clients/reaction/reaction.ts).
 See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/guide/).
+
+## Generated UI in the source tree
+
+Rich UI uses Adaptive Cards with fields, images, links, actions and one form or choice set. Submit data carries the action ID. `Ui::submission` checks form values against the saved snapshot. Independent button values and confirmations are unsupported.

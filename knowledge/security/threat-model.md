@@ -41,3 +41,11 @@ The shared URL dependency requires at least 2.5.9 (RUSTSEC-2026-0592), preventin
 recursive origin evaluation of nested `blob:` URLs for downstream consumers too.
 
 See [library ownership](../foundations/library.md) and [testing](../operations/testing.md).
+
+## Generated interactions
+
+TM-ACTION-001 applies to every generated block. Treat display text, action IDs,
+links and submission values as untrusted. Bind a verified actor and message to
+the correct revision before checking `Ui::submission`. Use strict delivery for
+decisions. [Regression cases](../../crates/channelkit/tests/generated_ui.rs)
+cover duplicate choices, stale patches and mismatched fallback text.

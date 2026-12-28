@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add generated UI documents, provider-aware JSON Schema, revisioned patches,
+  typed submissions, rendering policies and Python/Node helpers. Support native
+  controls on Slack, Discord, Teams and WhatsApp and opt-in Web data events.
+  Update exhaustive matches for new `UiBlock` and `OutputKind` variants.
+  Rebuild mismatched fallback text with `Ui::new`. Check `plan_ui` for interactive
+  provider limits before migrating from text fallback.
+
 - Add an offline generated UI preview with a custom renderer, Markdown and Slack JSON.
 - Demonstrate thread subscriptions, duplicate suppression, selective AgentMail reads
   and incremental Web output. The [roadmap](knowledge/operations/roadmap.md) now lives solely in knowledge.

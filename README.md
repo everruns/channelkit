@@ -60,6 +60,10 @@ or [connect a webhook](crates/channelkit/docs/getting-started.md#request-lifecyc
 and open `target/channelkit-ui.html` to try the confirmation dialog and compare
 the custom view with the Slack payload and Markdown fallback.
 
+In the source tree, run `just ui-playground` for a deployment form and action
+inspector. The [generated UI guide](docs/ui.md) covers provider-specific schemas,
+strict interaction delivery and revisioned updates.
+
 [![Interactive release review with checks, timings and two actions](docs/visuals/release-ui.png)](docs/ui.md)
 
 ## Python and Node.js bindings

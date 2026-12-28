@@ -116,8 +116,9 @@ fn main() -> channelkit::Result<()> {
 ### Generate a rich reply
 
 Build `Ui` from typed blocks so the fallback follows the same data. Use
-`ctx.thread().post(ui).await?` in a handler. Slack can render Block Kit, while
-other chat adapters send the fallback text. Buttons in that text are labels only.
+`ctx.thread().post(ui).await?` in a handler. For decisions use the direct adapter's
+`post_ui_with_policy` with `UiPolicy::RequireInteractive`. Slack, Discord, Teams,
+WhatsApp and opt-in Web support different controls. Fallback labels have no action.
 
 ```rust
 use channelkit::{Ui, UiBlock};
@@ -200,3 +201,19 @@ handlers, rich replies, reactions and streaming.
 [Axum](https://github.com/tokio-rs/axum) inform provider ergonomics and composition.
 [Everruns](https://github.com/everruns/everruns) provides
 adopter experience; its internal runtime does not define Channelkit's API.
+
+## Generated documents
+
+```rust
+use channelkit::{Ui, UiButton, UiDocument, UiPolicy, Adapter};
+fn preview(adapter: &dyn Adapter) -> channelkit::Result<()> {
+    let ui = Ui::builder().heading("Build").metric("Checks", 36)
+        .progress("Run tests", 75).actions([UiButton::primary("review", "Review")]).build()?;
+    let _schema = UiDocument::schema_for(adapter.provider());
+    adapter.plan_ui(&ui)?.check(UiPolicy::RequireInteractive)
+}
+```
+
+The host verifies action IDs, URLs, actor and message ownership. Parse generated
+input with `UiDocument::parse` and derive the preview with `render`. Store revisions
+in the host and use `UiDocument::patch` to validate a batch before editing.

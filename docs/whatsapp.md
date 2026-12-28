@@ -114,3 +114,7 @@ cargo test -p channelkit-whatsapp
 
 [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/)
 and [Meta's official typing/read API](https://www.postman.com/meta/whatsapp-business-platform/request/lhf0duq/send-typing-indicator-and-read-receipt).
+
+## Generated UI in the source tree
+
+Rich UI supports three reply buttons or a single-select list of up to ten rows within the interactive body limit. The selected row ID maps back through `Ui::submission`. Multiple selects, forms, confirmations and independent button values are unsupported.

@@ -25,8 +25,8 @@ cooperative; native streams close when their own cancellation token fires.
 
 ## Generated messages
 
-Construct `Ui` with `Ui::new` after validating application data. A deserialized
-fallback could disagree with visible blocks. Keep action IDs, destinations and
+Construct `Ui` with `Ui::new` after validating application data. Validation rejects mismatched fallback text.
+Use `UiDocument` for versioned generation and atomic local patches. Keep action IDs, destinations and
 authorization in the host. The [renderer example](../../docs/ui.md) compares
 native Slack payloads, fallback text and a separate application view.
 

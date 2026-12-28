@@ -14,3 +14,7 @@ direct path. Structured UI blocks remain in the host when Web sends fallback tex
 
 Run `cargo test -p channelkit-web` for local contracts. See
 [verification status](../operations/status.md) and [trust boundaries](../security/threat-model.md).
+
+## Generated UI
+
+Use `with_ui()` only with a client that understands structured data events. Keep actor authentication and snapshot revision checks in the host. See the [rendering matrix](../../docs/ui.md).

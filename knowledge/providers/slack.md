@@ -132,3 +132,7 @@ Explicit one-message posts retain a bounded host client message identifier. Thei
 formatting fallback must also fit one message; otherwise the definite refusal is
 returned without splitting or truncation. Ordinary grouped delivery retains its
 per-part observed receipts and full multi-message fallback.
+
+## Generated UI
+
+Use `UiBlock::Select` for static choices. Multi-select action values are JSON arrays. Use `post_ui_with_policy` with `RequireInteractive` to reject fallback before posting and propagate native refusals without a second send. See the [rendering matrix](../../docs/ui.md).

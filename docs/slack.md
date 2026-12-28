@@ -382,3 +382,7 @@ through the host's reachable ingress and acceptance boundary separately.
 [file metadata](https://docs.slack.dev/reference/methods/files.info/).
 
 Actor payload reference: [native stop event](https://docs.slack.dev/reference/events/agent_session_stopped/).
+
+## Generated UI in the source tree
+
+Use `UiBlock::Select` for static choices. Multi-select action values are JSON arrays. Use `post_ui_with_policy` with `RequireInteractive` to reject fallback before posting and propagate native refusals without a second send.

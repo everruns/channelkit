@@ -108,3 +108,7 @@ Gateway reconnect or live account permission proof is claimed by these local tes
 [Discord interactions](https://docs.discord.com/developers/interactions/receiving-and-responding),
 and [Discord Gateway](https://docs.discord.com/developers/events/gateway).
 See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/guide/).
+
+## Generated UI in the source tree
+
+Rich UI uses an embed and up to five rows of buttons or select menus. Message forms, button confirmations and independent button values fail before sending. Edits clear stale embeds and controls.

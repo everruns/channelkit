@@ -18,3 +18,7 @@ Phone and business-scoped identities are accepted; persistent alias continuity i
 host-owned. Observed history and streamed buffers never imply durable state.
 
 See [verification status](../operations/status.md) and [library ownership](../foundations/library.md).
+
+## Generated UI
+
+Rich UI supports three reply buttons or a single-select list of up to ten rows within the interactive body limit. The selected row ID maps back through `Ui::submission`. Multiple selects, forms, confirmations and independent button values are unsupported. See the [rendering matrix](../../docs/ui.md).
