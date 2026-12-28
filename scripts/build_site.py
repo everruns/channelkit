@@ -20,12 +20,17 @@ paths.extend(ROOT.glob('docs/visuals/*.svg'))
 paths.extend(ROOT.glob('docs/visuals/*.png'))
 preview = 'examples/echo/examples/ui.html'
 paths.append(ROOT / preview)
+playground = 'crates/channelkit-web/examples/playground.html'
+paths.append(ROOT / playground)
 paths.extend(ROOT.glob('crates/channelkit*/docs/flow.svg'))
 paths.extend(ROOT.glob('crates/channelkit-test-support/README.md'))
 # Supporting files linked from the canonical Markdown and README badges.
 paths.extend(ROOT / name for name in (
     'LICENSE', 'Cargo.toml', '.github/workflows/ci.yml', '.github/workflows/live.yml',
     'bindings/python/LICENSE', 'release/scope.json', 'release/evidence.example.json', 'scripts/everruns_consumer.py',
+    'crates/channelkit/tests/generated_ui.rs',
+    'crates/channelkit-web/examples/deployment.json',
+    'crates/channelkit-web/src/ui.mjs',
     'crates/channelkit-slack/tests/incremental_stream.rs',
     'crates/channelkit-slack/tests/ingress_context.rs',
     'crates/channelkit-slack/tests/message_options.rs',
@@ -48,7 +53,14 @@ for path in sorted(paths):
         continue
     if path.is_symlink() or path.resolve() != path:
         raise SystemExit(f'Refusing to bundle a symlink: {relative}')
-    if str(relative) == preview:
+    if str(relative) == playground:
+        data = subprocess.check_output([
+            'cargo', 'run', '--offline', '--locked', '-p', 'channelkit-web',
+            '--example', 'playground',
+        ], cwd=ROOT)
+        if b'{{renderer}}' in data or b'{{ui}}' in data or b'"select":' not in data:
+            raise SystemExit('Missing generated UI playground')
+    elif str(relative) == preview:
         # Render the tracked template from the same typed report used in the CLI.
         data = subprocess.check_output([
             'cargo', 'run', '--offline', '--locked', '-p', 'channelkit-echo',
@@ -76,6 +88,8 @@ with zipfile.ZipFile(OUT / 'channelkit-skill.zip', 'w', zipfile.ZIP_DEFLATED) as
 # The landing page links canonical Markdown and Rustdoc; docs remain readable raw text.
 links = [('Python bindings', 'bindings/python/README.md'), ('Node bindings', 'bindings/node/README.md'), ('Getting started', 'api/channelkit/guide/index.html'), ('Slack guide', 'api/channelkit_slack/guide/index.html'), ('WhatsApp guide', 'api/channelkit_whatsapp/guide/index.html'), ('Provider tour', 'examples/providers/README.md'), ('Durable HITL example', 'docs/hitl.md'), ('HTTP and SQLite host', 'docs/webhook-service.md'), ('Embedding and Everruns', 'docs/embedding.md'), ('Security', 'docs/security.md'), ('Live verification', 'docs/live-testing.md'), ('Current limitations', 'knowledge/operations/status.md'), ('Integration skill', 'skills/channelkit/SKILL.md'), ('API reference', 'api/channelkit/index.html')]
 links[3:3] = [('Discord guide', 'api/channelkit_discord/guide/index.html'), ('Teams guide', 'api/channelkit_teams/guide/index.html'), ('GitHub guide', 'api/channelkit_github/guide/index.html'), ('Linear guide', 'api/channelkit_linear/guide/index.html'), ('X guide', 'api/channelkit_x/guide/index.html'), ('Web guide', 'api/channelkit_web/guide/index.html'), ('AgentMail guide', 'api/channelkit_agentmail/guide/index.html')]
+if (OUT / playground).is_file():
+    links.insert(0, ('Deployment form playground', playground))
 if (OUT / preview).is_file():
     links.insert(0, ('Interactive release review', preview))
 links.insert(0, ('Generated UI and custom renderers', 'docs/ui.md'))

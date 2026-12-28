@@ -20,6 +20,7 @@ pub trait Authenticator: Send + Sync {
 pub enum OutputKind {
     Start,
     Delta(String),
+    Ui(Ui),
     Finish,
     Error,
 }
@@ -43,6 +44,12 @@ impl Protocol {
     pub fn encode(self, output: &Output) -> String {
         let id = &output.message.id;
         let value = match (self, &output.kind) {
+            (Self::AiSdk, OutputKind::Ui(ui)) => {
+                json!({"type":"data-channelkit","id":id,"data":{"version":"1","ui":ui}})
+            }
+            (Self::AgUi, OutputKind::Ui(ui)) => {
+                json!({"type":"CUSTOM","name":"channelkit.ui","value":{"version":"1","messageId":id,"ui":ui}})
+            }
             (Self::AiSdk, OutputKind::Start) => json!({"type":"start","messageId":id}),
             (Self::AiSdk, OutputKind::Delta(delta)) => {
                 json!({"type":"text-delta","id":id,"delta":delta})
@@ -81,6 +88,7 @@ pub struct Web {
     installation: String,
     auth: Arc<dyn Authenticator>,
     sink: Arc<dyn Sink>,
+    structured: bool,
 }
 impl Web {
     pub fn new(
@@ -92,9 +100,33 @@ impl Web {
             installation: installation.into(),
             auth,
             sink,
+            structured: false,
         };
         ConversationKey::new(Provider::Web, &adapter.installation, "validate", None)?;
         Ok(adapter)
+    }
+    /// Opt in only when the sink and client implement channelkit.ui events.
+    pub fn with_ui(mut self) -> Self {
+        self.structured = true;
+        self
+    }
+    /// Emit another complete snapshot with the same data-part ID. The host serializes updates.
+    pub async fn update_ui(&self, message: &MessageRef, ui: Ui) -> Result<()> {
+        self.scope(&message.conversation)?;
+        if !self.structured {
+            return Err(Error::Unsupported("Web structured UI"));
+        }
+        if message.id.is_empty() {
+            return Err(Error::InvalidInput("Web message ID"));
+        }
+        ui.validate()?;
+        self.sink
+            .emit(Output {
+                message: message.clone(),
+                kind: OutputKind::Ui(ui),
+            })
+            .await
+            .map_err(|_| Error::DeliveryUnknown)
     }
     fn scope(&self, key: &ConversationKey) -> Result<()> {
         self.check_scope(key)?;
@@ -106,6 +138,15 @@ impl Web {
 }
 #[async_trait]
 impl Adapter for Web {
+    fn plan_ui(&self, ui: &Ui) -> Result<UiPlan> {
+        UiPlan::new(ui, |_| {
+            if self.structured {
+                UiSupport::Native
+            } else {
+                UiSupport::TextFallback
+            }
+        })
+    }
     fn provider(&self) -> Provider {
         Provider::Web
     }
@@ -213,6 +254,18 @@ impl Adapter for Web {
         })
     }
     async fn post(&self, key: &ConversationKey, content: Content) -> Result<Receipt> {
+        if self.structured
+            && let Content::Ui(ui) = content
+        {
+            self.scope(key)?;
+            ui.validate()?;
+            let reference = message_ref(key)?;
+            self.update_ui(&reference, ui).await?;
+            return Ok(Receipt {
+                messages: vec![reference],
+                status: DeliveryStatus::Accepted,
+            });
+        }
         let text = provider::text(content)?;
         self.stream(
             key,
@@ -231,16 +284,7 @@ impl Adapter for Web {
         if cancel.is_cancelled() {
             return Err(Error::Cancelled);
         }
-        let mut bytes = [0u8; 16];
-        aws_lc_rs::rand::fill(&mut bytes).map_err(|_| Error::Transport)?;
-        let id = bytes
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>();
-        let reference = MessageRef {
-            conversation: key.clone(),
-            id,
-        };
+        let reference = message_ref(key)?;
         self.sink
             .emit(Output {
                 message: reference.clone(),
@@ -290,3 +334,17 @@ impl Adapter for Web {
 }
 #[doc=include_str!("../docs/web.md")]
 pub mod guide {}
+
+fn message_ref(key: &ConversationKey) -> Result<MessageRef> {
+    let mut bytes = [0u8; 16];
+    aws_lc_rs::rand::fill(&mut bytes).map_err(|_| Error::Transport)?;
+    let id = bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>();
+    let reference = MessageRef {
+        conversation: key.clone(),
+        id,
+    };
+    Ok(reference)
+}

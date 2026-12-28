@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Channelkit · Deployment preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui;background:#f5f6f8;color:#17273c}
+main{max-width:1060px;margin:5vh auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+section{display:grid;grid-template-columns:1.2fr 1fr;gap:24px}article,aside{border-radius:16px;padding:28px;background:white;border:1px solid #d9e0e7;min-width:0}
+aside{background:#142438;color:#edf4ff;align-self:start}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#a8e6d4}
+h2,h3,dd{margin:0}dl,form{display:flex;gap:20px;flex-wrap:wrap}dl{justify-content:space-between;margin:24px 0}
+dd{font-weight:600}dt,small{color:#52637a}figure{margin:16px 0}figcaption{font-weight:600}meter,progress{display:block;width:100%;accent-color:#067957}
+form{border-top:1px solid #dde4ed;padding-top:18px;margin-top:18px;align-items:end}label{flex:1}input,select,button{font:inherit;border-radius:8px;padding:8px;border:1px solid #a2b1c2;background:white}
+input:not([type=checkbox]),select{width:100%;display:block;margin-top:4px}input[type=checkbox]{accent-color:#067957}
+button{background:#067957;color:white;border:0;padding:9px 16px;cursor:pointer}summary{cursor:pointer}details{margin-top:24px}
+@media(max-width:760px){section{grid-template-columns:1fr}main{padding:12px}article,aside{padding:18px}form{display:grid}}
+</style>
+<main><header><b>Channelkit / Generated UI</b><small>Local preview</small></header>
+<section><article></article><aside><h3>Action event</h3><pre aria-live="polite">Choose a target or preview a schedule.
+Nothing will be deployed.</pre><details><summary>Rendered UI payload</summary><pre></pre></details></aside></section></main>
+<script type="module">
+{{renderer}}
+const ui = {{ui}};
+document.querySelector('aside details pre').textContent = JSON.stringify(ui,null,2);
+renderUi(document.querySelector('article'), ui, action => {
+  document.querySelector('aside pre').textContent = JSON.stringify(action,null,2);
+});
+</script></html>

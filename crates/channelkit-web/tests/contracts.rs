@@ -219,3 +219,42 @@ async fn native_stream_failure_cancellation_and_partial_receipts() {
     let second = web.post(&key(), Content::Text("two".into())).await.unwrap();
     assert_ne!(first.messages[0].id, second.messages[0].id);
 }
+
+#[tokio::test]
+async fn structured_ui_requires_opt_in_and_emits_one_data_event() {
+    let sink = Arc::new(OutputSink::default());
+    let web = adapter(sink.clone());
+    let ui = Ui::builder()
+        .actions([UiButton::new("accept", "Accept")])
+        .build()
+        .unwrap();
+    assert!(
+        web.post_ui_with_policy(&key(), ui.clone(), UiPolicy::RequireInteractive)
+            .await
+            .is_err()
+    );
+    assert!(sink.output.lock().unwrap().is_empty());
+    let receipt = web
+        .with_ui()
+        .post_ui_with_policy(&key(), ui.clone(), UiPolicy::RequireNative)
+        .await
+        .unwrap();
+    let rows = sink.output.lock().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].message, receipt.messages[0]);
+    assert_eq!(rows[0].kind, OutputKind::Ui(ui));
+    assert!(Protocol::AiSdk.encode(&rows[0]).contains("data-channelkit"));
+    assert!(Protocol::AgUi.encode(&rows[0]).contains("channelkit.ui"));
+}
+
+#[tokio::test]
+async fn progress_replaces_the_same_web_data_part() {
+    let sink = Arc::new(OutputSink::default());
+    let web = adapter(sink.clone()).with_ui();
+    let ui = |percent| Ui::builder().progress("Publish", percent).build().unwrap();
+    let receipt = web.post(&key(), ui(25).into()).await.unwrap();
+    web.update_ui(&receipt.messages[0], ui(75)).await.unwrap();
+    let output = sink.output.lock().unwrap();
+    assert_eq!(output[0].message, output[1].message);
+    assert_eq!(output[1].kind, OutputKind::Ui(ui(75)));
+}

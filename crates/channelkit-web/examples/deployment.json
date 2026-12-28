@@ -1,0 +1,13 @@
+{
+  "version": "1",
+  "blocks": [
+    {"id":"title","block":{"heading":"Checkout service"}},
+    {"id":"summary","block":{"fields":[{"label":"Release","value":"v2.14.0"},{"label":"Checks","value":"36 passed"},{"label":"Region","value":"US West"}]}},
+    {"id":"status","block":{"progress":{"label":"Rollout preparation","percent":75}}},
+    {"id":"plan","block":{"steps":[{"label":"Build image","state":"complete"},{"label":"Run integration tests","state":"complete"},{"label":"Choose a target","state":"running"}]}},
+    {"id":"durations","block":{"bar_chart":{"title":"Test duration in seconds","points":[{"label":"Unit","value":24},{"label":"Integration","value":72},{"label":"Snapshots","value":8}]}}},
+    {"id":"details","block":{"details":{"summary":"Deployment notes","text":"Only development and staging targets are available in this preview."}}},
+    {"id":"where","block":{"select":{"id":"target","label":"Environment","options":[{"id":"dev","label":"Development"},{"id":"stage","label":"Staging"}]}}},
+    {"id":"when","block":{"form":{"id":"schedule","submit":"Preview schedule","inputs":[{"id":"date","label":"Deployment date","kind":"date","required":true},{"id":"notify","label":"Notify the team","kind":"checkbox"}]}}}
+  ]
+}

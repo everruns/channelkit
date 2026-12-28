@@ -80,3 +80,7 @@ release-check-alpha: check coverage coverage-host example probe package site
 # Explicitly opted-in designated provider; this smoke is API acceptance, not full E2E.
 live-provider provider:
     doppler run -- cargo run -p channelkit-providers -- --live {{provider}}
+
+ui-playground:
+    mkdir -p target
+    cargo run --locked -p channelkit-web --example playground > target/channelkit-playground.html
