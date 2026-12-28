@@ -6,3 +6,5 @@ generation, hosting and adapter handoff. This crate is unpublished.
 
 Run `just charts` at the workspace root for a standalone Web dashboard and
 light and dark SVG and PNG files in `target/charts`.
+
+Use `svg_spec` or `Renderer::png_spec` for portable ChartSpec v1 documents shared with Tuika.

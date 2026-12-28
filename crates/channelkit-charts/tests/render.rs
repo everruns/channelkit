@@ -9,8 +9,11 @@ fn fixture() -> UiDocument {
 fn all_gallery_charts_produce_visible_pixels_and_accessible_svg() {
     let renderer = Renderer::system().unwrap();
     let doc = fixture();
-    assert_eq!(doc.blocks.len(), 7);
+    assert_eq!(doc.blocks.len(), 10);
     for node in doc.blocks {
+        if matches!(node.block, UiBlock::Plot(_)) {
+            continue;
+        }
         let UiBlock::Chart(chart) = node.block else {
             panic!()
         };
@@ -84,5 +87,27 @@ fn delivery_is_explicit_and_does_no_io() {
     );
     for bad in ["http://example.org", "https://user@example.org", "invalid"] {
         assert!(prepare(Provider::Teams, Some(bad)).is_err())
+    }
+}
+
+#[test]
+fn shared_examples_render_in_both_formats() {
+    let renderer = Renderer::system().unwrap();
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("../../channelkit/src/chart_cases.json")).unwrap();
+    for case in cases["valid"].as_array().unwrap() {
+        let mut spec = ChartSpec::parse(&case.to_string()).unwrap();
+        spec.title = "<script> &".into();
+        let xml = svg_spec(&spec, Theme::LIGHT).unwrap();
+        assert!(
+            xml.contains("&lt;script&gt; &amp;")
+                && !xml.contains("<script>")
+                && !xml.contains("NaN")
+        );
+        let png = renderer.png_spec(&spec, Theme::DARK, 1).unwrap();
+        let image = Pixmap::decode_png(&png).unwrap();
+        assert!(image.pixels().iter().filter(|p| p.red() > 60).count() > 1000);
+        spec.series.clear();
+        assert!(svg_spec(&spec, Theme::LIGHT).is_err());
     }
 }

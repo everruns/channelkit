@@ -144,3 +144,9 @@ local controls. Replacing a snapshot resets these controls. Use CSS variables
 `--chart-1` through `--chart-8` for host colors. Legacy text sinks receive the
 Unicode summary. Use `UiDocument::update_chart` followed by `Web::update_ui`
 for an authorized replacement with the original message ID.
+
+The `plot` block carries ChartSpec v1. Use `renderUi` or call
+`renderPlot(parent, spec)` with server-validated input. The legend keeps stack
+totals fixed when hiding series. The table exposes raw samples and both band
+edges. Replace a plot with `UiPatch::Replace`. Classic charts retain their
+recent-window control.

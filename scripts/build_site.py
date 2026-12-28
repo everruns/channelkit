@@ -33,6 +33,7 @@ paths.extend(ROOT / name for name in (
     'bindings/python/LICENSE', 'release/scope.json', 'release/evidence.example.json', 'scripts/everruns_consumer.py',
     'crates/channelkit/tests/generated_ui.rs',
     'crates/channelkit/tests/charts.rs',
+    'crates/channelkit/src/chart_cases.json',
     'crates/channelkit-charts/tests/render.rs',
     'crates/channelkit-web/examples/charts.json',
     'crates/channelkit-web/examples/deployment.json',

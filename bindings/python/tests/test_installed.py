@@ -170,6 +170,17 @@ class GeneratedUi(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ChannelkitError):
             ui(doc)
 
+    def test_portable_plot(self):
+        from channelkit import ui
+        plot = {"version": "1", "title": "Traffic",
+                "x": {"type": "numeric", "values": [1, 2, 5]},
+                "series": [{"type": "step", "name": "Hits", "values": [7, 8, 9]}]}
+        doc = {"version": "1", "blocks": [{"id": "traffic", "block": {"plot": plot}}]}
+        self.assertIn("5 · Hits 9", ui(doc)["Ui"]["fallback"])
+        plot["x"]["values"][2] = 1
+        with self.assertRaises(ChannelkitError):
+            ui(doc)
+
     async def test_plan_and_patch(self):
         from channelkit import patch_ui
         slack = Slack("test", "T1", "synthetic-token", "synthetic-secret")

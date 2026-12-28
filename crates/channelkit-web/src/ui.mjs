@@ -25,6 +25,7 @@ export function renderUi(root, ui, onAction, allowUrl = () => false) {
         add(details, 'p', data.text);
         break;
       }
+      case 'plot': renderPlot(view, data); break;
       case 'chart': renderChart(view, data); break;
       case 'bar_chart': {
         const figure = add(view, 'figure');
@@ -152,6 +153,16 @@ export function renderUi(root, ui, onAction, allowUrl = () => false) {
   root.replaceChildren(view);
 }
 
+// ChartSpec v1 shares its data and stacking rules with tuika-charts.
+// https://github.com/everruns/tuika/blob/main/crates/tuika-charts/src/chart_spec.rs
+export function renderPlot(parent, spec) {
+  const type = spec.series[0].type;
+  const labels = spec.x.labels ?? spec.x.values.map(String);
+  const format = spec.y?.unit ? {type:'unit',unit:spec.y.unit} : {type:'number'};
+  const standalone = ['donut','gauge','sparkline'].includes(type);
+  return renderChart(parent, {...spec, labels, format, type:standalone ? type : 'plot'});
+}
+
 // Takes a server-validated Chart. Only numeric coordinates and local colors enter SVG attributes.
 export function renderChart(parent, chart) {
   const {labels, series, type, format = {type:'number'}} = chart;
@@ -239,9 +250,103 @@ export function renderChart(parent, chart) {
     label(310,168,gauge?labels[0]:'Total','middle',13);
     readout.textContent=labels.map((l,i)=>l+' '+value(values[i])).join(' · ');
   }
+  function sample(s,i) {
+    return s.lower ? value(s.lower[i])+'…'+value(s.values[i]) : value(s.values[i]);
+  }
+  function portable() {
+    const horizontal = chart.orientation === 'horizontal';
+    const percent = chart.stack === 'percent';
+    const stacked = percent || chart.stack === 'normal';
+    const refs = chart.references ?? [];
+    const xs = chart.x.values ?? labels.map((_,i)=>i);
+    const n = xs.length;
+    const bars = rows.filter(s=>s.type==='bar').length;
+    const gap = n===1 ? 1 : Math.min(...xs.slice(1).map((v,i)=>v-xs[i]));
+    const pad = bars || n===1 ? gap/2 : 0;
+    const span = xs[n-1]-xs[0]+2*pad;
+    const pos = v=>(v-xs[0]+pad)/span;
+    // Keep totals and domains stable when a legend entry is hidden.
+    const totals = xs.map((_,i)=>rows.reduce((a,s)=>a+s.values[i],0));
+    const sums = xs.map(()=>0);
+    const ranges = rows.map(s=>s.values.map((v,i)=>{
+      if (!stacked) return [s.lower?.[i] ?? (['bar','area'].includes(s.type)?0:v),v];
+      const base = sums[i];
+      sums[i] += percent ? (totals[i] ? v/totals[i]*100 : 0) : v;
+      return [base,sums[i]];
+    }));
+    const domain = [0,...(percent?[100]:ranges.flat(2)),...refs.filter(r=>r.axis==='y').map(r=>r.value)];
+    const [lo,hi] = chart.y?.domain ?? [Math.min(...domain),Math.max(...domain)];
+    const val = v=>(v-lo)/(hi-lo||1);
+    const xy = (p,v)=>horizontal ? [76+500*v,30+200*p] : [76+500*p,230-200*v];
+    const line = (a,b,dashed,opacity=1)=>draw('path',{d:'M'+a+'L'+b,stroke:'currentColor',
+      opacity,'stroke-dasharray':dashed?'6 4':'none'});
+    for(let i=0;i<=4;i++) {
+      const f=i/4, a=xy(0,f);
+      line(a,xy(1,f),false,0.14);
+      const tick=Number((lo+f*(hi-lo||1)).toPrecision(3))+(percent?'%':'');
+      if(horizontal) label(a[0],256,tick);
+      else label(67,a[1]+4,tick,'end',12);
+    }
+    let previous=-1, slot=0;
+    xs.forEach((x,i)=>{
+      if(pos(x)-previous<0.19) return;
+      previous=pos(x);
+      const a=xy(previous,0);
+      const text=Array.from(labels[i]).slice(0,8).join('');
+      if(horizontal) label(68,a[1]+4,text,'end',12);
+      else label(a[0],256,text);
+    });
+    rows.forEach((s,j)=>{
+      const group=0.76*gap/span, fill=ink(j);
+      const offset = s.type==='bar' && !stacked ? slot++ : 0;
+      if(hidden.has(j)) return;
+      let d='';
+      ranges[j].forEach(([base,v],i)=>{
+        const p=pos(xs[i]);
+        if(s.type==='bar'){
+          const w=stacked?group:group/bars, left=p-group/2+w*offset;
+          const [x,y]=xy(left,val(base)), [a,b]=xy(left+w,val(v));
+          draw('rect',{x:Math.min(x,a),y:Math.min(y,b),width:Math.abs(x-a),height:Math.abs(y-b),fill});
+          return;
+        }
+        const [cx,cy]=xy(p,val(v));
+        d+=i && s.type==='step' ? 'H'+cx+'V'+cy : (i?'L':'M')+cx+','+cy;
+        if(s.markers || s.type==='scatter') draw('circle',{cx,cy,r:4,fill});
+      });
+      if(['bar','scatter'].includes(s.type)) return;
+      if(['area','band'].includes(s.type)){
+        let area=d;
+        for(let i=n-1;i>=0;i--) area+='L'+xy(pos(xs[i]),val(ranges[j][i][0]));
+        draw('path',{d:area+'Z',fill,opacity:0.32});
+      }
+      if(s.type!=='band') draw('path',{d,stroke:fill,'stroke-width':3,
+        'stroke-dasharray':s.dashed?'7 5':'none',fill:'none'});
+    });
+    for(const r of refs) {
+      const point=f=>r.axis==='x'?xy(pos(r.value),f):xy(f,val(r.value));
+      line(point(0),point(1),r.dashed);
+    }
+    xs.forEach((x,i)=>{
+      const a=i ? (pos(xs[i-1])+pos(x))/2 : 0;
+      const b=i+1<n ? (pos(x)+pos(xs[i+1]))/2 : 1;
+      const hit=draw('rect',{fill:'transparent',...(horizontal ?
+        {x:70,y:30+200*a,width:512,height:200*(b-a)} :
+        {x:76+500*a,y:24,width:500*(b-a),height:212})});
+      const detail=labels[i]+' · '+rows.filter(s=>!hidden.has(s.index))
+        .map(s=>s.name+' '+sample(s,i)).join(' · ');
+      inspect(hit,detail);
+      if(i===n-1) readout.textContent=detail;
+    });
+  }
+  if(type==='plot'){
+    const info = [chart.y?.title,chart.stack==='percent'?'Percent stack · raw samples':chart.y?.unit,
+      ...(chart.references??[]).map(r=>r.label+' ('+r.axis+'='+r.value+')')].filter(Boolean);
+    if(info.length) el(figure,'small',info.join(' · '));
+  }
   let start=0;
   function plot() {
     svg.replaceChildren();
+    if(type==='plot') { portable(); return; }
     if (radial) { rings(); return; }
     const active = rows.filter(s=>!hidden.has(s.index));
     const bars = type === 'bar' || type === 'stacked_bar';
@@ -297,7 +402,7 @@ export function renderChart(parent, chart) {
       if(i===n-1) readout.textContent=detail;
     }
   }
-  if(!radial && labels.length>6){
+  if(type!=='plot' && !radial && labels.length>6){
     const zoom=el(keys,'button','Last 6');
     zoom.type='button';
     zoom.onclick=()=>{
@@ -316,7 +421,7 @@ export function renderChart(parent, chart) {
   labels.forEach((l,i)=>{
     const row=el(body,'tr');
     el(row,'th',l).scope='row';
-    for(const s of series) el(row,'td',value(s.values[i]));
+    for(const s of series) el(row,'td',sample(s,i));
   });
   return figure;
 }

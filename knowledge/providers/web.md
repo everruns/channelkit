@@ -22,3 +22,7 @@ Use `with_ui()` only with a client that understands structured data events. Keep
 The [chart gallery](../../docs/charts.md) uses validated chart data parts.
 Filtering and inspecting a point stay local. Updating the same data part
 replaces the complete chart and resets client filters.
+
+Web also carries [ChartSpec v1](../foundations/charts.md) in a `plot` block.
+The client draws validated samples locally and preserves raw values when the
+legend hides a series. Hosts must deploy a compatible renderer first.

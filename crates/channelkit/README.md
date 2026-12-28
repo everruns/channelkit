@@ -59,6 +59,7 @@ is included in the package with its references; no maintainer checkout is requir
 inform the channel/thread/handler model. [Everruns](https://github.com/everruns/everruns) is the intended first adopter.
 See the packaged guide for integration contracts and limitations.
 
-The current source tree includes typed chart blocks and Unicode summaries.
+The current source tree includes typed chart blocks, Unicode summaries
+and portable ChartSpec v1 plots shared with Tuika.
 See [getting started](docs/getting-started.md). Existing `BarChart` documents
 keep their original wire shape.

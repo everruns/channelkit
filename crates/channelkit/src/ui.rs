@@ -73,6 +73,8 @@ pub struct UiButton {
 #[serde(deny_unknown_fields)]
 pub enum UiBlock {
     Chart(crate::Chart),
+    /// Portable ChartSpec v1, also supported by tuika-charts.
+    Plot(crate::ChartSpec),
     /// Nonnegative integral observations with labels and a text equivalent.
     BarChart {
         title: String,
@@ -141,6 +143,7 @@ impl Ui {
         if blocks.len() > MAX_UI_BLOCKS
             || blocks.iter().any(|block| match block {
                 UiBlock::Chart(chart) => chart.validate().is_err(),
+                UiBlock::Plot(spec) => spec.validate().is_err(),
                 UiBlock::Table(table) => {
                     table.columns.len() > MAX_UI_TABLE_COLUMNS
                         || table.rows.len() > MAX_UI_TABLE_ROWS
@@ -170,6 +173,7 @@ impl Ui {
         for block in &self.blocks {
             match block {
                 UiBlock::Chart(chart) => chart.validate()?,
+                UiBlock::Plot(spec) => spec.validate().map_err(Error::InvalidInput)?,
                 UiBlock::Select {
                     id, label, options, ..
                 } => {
@@ -330,6 +334,7 @@ pub fn markdown(blocks: &[UiBlock]) -> String {
     for block in blocks {
         parts.push(match block {
             UiBlock::Chart(chart) => chart.summary().unwrap_or_default(),
+            UiBlock::Plot(spec) => spec.summary().unwrap_or_default(),
             UiBlock::Code(text) => format!("```\n{text}\n```"),
             UiBlock::Quote(text) => format!("> {}", text.replace('\n', "\n> ")),
             UiBlock::Badge(text) => format!("**[{text}]**"),

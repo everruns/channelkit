@@ -4,7 +4,9 @@ use resvg::{tiny_skia, usvg};
 use std::fmt::Write;
 
 mod delivery;
+mod portable;
 pub use delivery::*;
+pub use portable::svg_spec;
 
 /// Host-selected colors. RGB bytes prevent style or markup injection.
 #[derive(Clone, Copy)]
@@ -323,10 +325,17 @@ impl Renderer {
     }
     /// PNG bytes at 960×540 or 1920×1080. No network, disk output or implicit upload.
     pub fn png(&self, c: &Chart, theme: Theme, scale: u8) -> Result<Vec<u8>> {
+        self.raster(svg(c, theme)?, scale)
+    }
+    /// Render a validated ChartSpec. Fails on invalid data, scale or raster allocation.
+    pub fn png_spec(&self, c: &channelkit::ChartSpec, theme: Theme, scale: u8) -> Result<Vec<u8>> {
+        self.raster(svg_spec(c, theme)?, scale)
+    }
+    fn raster(&self, xml: String, scale: u8) -> Result<Vec<u8>> {
         if !matches!(scale, 1 | 2) {
             return Err(Error::InvalidInput("chart scale"));
         }
-        let tree = usvg::Tree::from_str(&svg(c, theme)?, &self.options)
+        let tree = usvg::Tree::from_str(&xml, &self.options)
             .map_err(|_| Error::InvalidInput("chart SVG"))?;
         let size = u32::from(scale);
         let mut pixmap = tiny_skia::Pixmap::new(960 * size, 540 * size)

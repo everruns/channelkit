@@ -1,6 +1,6 @@
 # Generated UI and custom renderers
 
-See [Charts](charts.md) for the seven chart types, static exports and
+See [Charts](charts.md) for classic charts and portable plots, static exports and
 interactive dashboard.
 
 Turn structured agent output into a message that people can read and act on.

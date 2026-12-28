@@ -2,7 +2,11 @@
 //! Applications own HTTP acknowledgement, authorization, persistence, and agents.
 mod adapter;
 mod chart;
+mod chart_spec;
+mod portable;
 pub use chart::*;
+pub use chart_spec::*;
+pub use portable::PlotGeometry;
 mod components;
 mod content;
 pub use components::*;

@@ -236,3 +236,10 @@ Use `UiBlock::Chart` for labeled numeric series and `UiBlock::BarChart` for the
 original count meter. The chart block defaults to a compact text summary on
 text adapters. Use `Chart::markdown_table` to preserve all observations.
 See the [chart guide](https://github.com/everruns/channelkit/blob/main/docs/charts.md).
+
+### Portable plots
+
+Use `ChartSpec::parse` for a bounded ChartSpec v1 string shared with Tuika.
+Add the result with `Ui::builder().plot(spec).build()`. A malformed plot or
+oversized fallback fails validation. The [chart guide](https://github.com/everruns/channelkit/blob/main/docs/charts.md)
+covers numeric positions, mixed series, references and stacks.

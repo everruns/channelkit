@@ -133,3 +133,12 @@ test('multi-series charts use the same schema and reject mismatched data', () =>
   chart.series[0].values.pop();
   assert.throws(() => kit.ui(doc), ChannelkitError);
 });
+
+test('portable plots preserve numeric positions and reject reversed bands', () => {
+  const plot = {version:'1',title:'Range',x:{type:'numeric',values:[1,2,5]},
+    series:[{type:'band',name:'Latency',lower:[1,2,3],values:[2,3,4]}]};
+  const doc = {version:'1',blocks:[{id:'range',block:{plot}}]};
+  assert.match(kit.ui(doc).Ui.fallback, /5 · Latency 3…4/);
+  plot.series[0].lower[2] = 5;
+  assert.throws(() => kit.ui(doc), ChannelkitError);
+});

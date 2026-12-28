@@ -95,3 +95,68 @@ fn bounds_and_invalid_combinations_are_rejected() {
         assert!(Ui::builder().chart(chart).build().is_err());
     }
 }
+
+#[test]
+fn shared_tuika_cases_and_ui_schema() {
+    let cases: serde_json::Value =
+        serde_json::from_str(include_str!("../src/chart_cases.json")).unwrap();
+    assert!(ChartSpec::schema()["properties"]["x"].is_object());
+    assert!(UiDocument::schema()["$defs"]["ChartSpec"].is_object());
+    for case in cases["valid"].as_array().unwrap() {
+        let spec = ChartSpec::parse(&case.to_string()).unwrap();
+        let doc = json!({"version":"1","blocks":[{"id":"sample","block":{"plot":case}}]});
+        let ui = UiDocument::parse(&doc.to_string())
+            .unwrap()
+            .render()
+            .unwrap();
+        assert_eq!(ui, Ui::builder().plot(spec.clone()).build().unwrap());
+        assert_eq!(
+            ChartSpec::parse(&serde_json::to_string(&spec).unwrap()).unwrap(),
+            spec
+        );
+        let plan = spec.geometry().unwrap();
+        match spec.title.as_str() {
+            "Mix" => assert_eq!(plan.ranges[1], [[75., 100.], [0., 0.]]),
+            "Net" => assert_eq!(plan.ranges[1], [[3., 2.], [1., -1.]]),
+            "Latency" => {
+                assert_eq!(plan.domain, [0., 100.]);
+                assert!(ui.fallback.contains("5…30ms") && ui.fallback.contains("Deploy (X) 1"));
+            }
+            _ => {}
+        }
+    }
+    for case in cases["invalid"].as_array().unwrap() {
+        assert!(ChartSpec::parse(&case.to_string()).is_err(), "{case}");
+        let doc = json!({"version":"1","blocks":[{"id":"sample","block":{"plot":case}}]});
+        assert!(UiDocument::parse(&doc.to_string()).is_err());
+    }
+}
+
+#[test]
+fn classic_conversion_and_portable_limits() {
+    for node in UiDocument::parse(include_str!("../../channelkit-web/examples/charts.json"))
+        .unwrap()
+        .blocks
+    {
+        if let UiBlock::Chart(chart) = node.block {
+            ChartSpec::try_from(&chart).unwrap().validate().unwrap();
+        }
+    }
+    let diverging = Chart::new(ChartKind::StackedBar, "T", ["a"])
+        .series("A", [3])
+        .series("B", [-2]);
+    assert!(ChartSpec::try_from(&diverging).is_err());
+    let base = Chart::new(ChartKind::Line, "T", ["a", "b"])
+        .series("A", [2, 3])
+        .threshold(4.);
+    let mut spec = ChartSpec::try_from(&base).unwrap();
+    spec.references = vec![spec.references[0].clone(); 5];
+    assert!(spec.validate().is_err());
+    spec.references.clear();
+    spec.series[0].values[0] = f64::NAN;
+    assert!(spec.geometry().is_err());
+    assert!(Ui::builder().plot(spec).build().is_err());
+    let too_many =
+        Chart::new(ChartKind::Bar, "T", (0..65).map(|n| n.to_string())).series("A", [0.; 65]);
+    assert!(ChartSpec::try_from(&too_many).is_err());
+}

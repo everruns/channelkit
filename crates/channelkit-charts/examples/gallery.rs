@@ -11,7 +11,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let doc = UiDocument::parse(include_str!("../../channelkit-web/examples/charts.json"))?;
     let renderer = Renderer::system()?;
     for node in doc.blocks {
-        if let UiBlock::Chart(chart) = node.block {
+        if let UiBlock::Plot(spec) = node.block {
+            for (suffix, theme) in [("light", Theme::LIGHT), ("dark", Theme::DARK)] {
+                let stem = format!("{}-{suffix}", node.id);
+                std::fs::write(
+                    dir.join(format!("{stem}.svg")),
+                    channelkit_charts::svg_spec(&spec, theme)?,
+                )?;
+                std::fs::write(
+                    dir.join(format!("{stem}.png")),
+                    renderer.png_spec(&spec, theme, 1)?,
+                )?;
+            }
+        } else if let UiBlock::Chart(chart) = node.block {
             for (suffix, theme) in [("light", Theme::LIGHT), ("dark", Theme::DARK)] {
                 let stem = format!("{}-{suffix}", node.id);
                 std::fs::write(dir.join(format!("{stem}.svg")), svg(&chart, theme)?)?;

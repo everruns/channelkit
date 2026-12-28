@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `UiBlock::Plot` for ChartSpec v1 shared with Tuika. Web, text, SVG and
+  PNG support mixed series, bands, numeric spacing, stacking and references.
+  Update exhaustive Rust matches and see [migration notes](docs/charts.md#migration).
+
 - Add typed chart blocks, checked chart updates, compact text and full tables,
   an interactive Web gallery and optional source-only SVG/PNG rendering.
   Discord now renders hosted images as embeds. Existing count meters remain

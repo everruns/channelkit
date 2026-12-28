@@ -36,7 +36,7 @@ export function splitText(value: string, maxChars: number): string[];
 export const version: string;
 export interface UiButton {id: string; label: string; primary?: boolean; value?: string; url?: string; confirm?: string}
 export interface UiField {label: string; value: string}
-export type UiBlock = {chart: Chart} | 'divider' | {heading:string} | {text:string} | {context:string} | {code:string}
+export type UiBlock = {plot: ChartSpec} | {chart: Chart} | 'divider' | {heading:string} | {text:string} | {context:string} | {code:string}
   | {quote:string} | {callout:string} | {badge:string} | {list:string[]} | {metric:UiField}
   | {fields:UiField[]} | {actions:UiButton[]} | {image:{url:string; alt:string}}
   | {table:{columns:{title:string; align?:'left'|'center'|'right'}[]; rows:string[][]}}
@@ -57,4 +57,17 @@ export interface Chart {
   series: Array<{name: string; values: number[]}>;
   format?: {type:'number'|'percent'} | {type:'currency'; currency:string} | {type:'unit'; unit:string};
   threshold?: number | null;
+}
+
+/** Portable chart shared with tuika-charts. Validate with the native parser. */
+export interface ChartSpec {
+  version: "1";
+  title: string;
+  x: {type:"category";labels:string[]} | {type:"numeric";values:number[]};
+  y?: {title?:string|null;unit?:string|null;domain?:[number,number]|null};
+  series: {type:"line"|"area"|"step"|"scatter"|"bar"|"band"|"donut"|"gauge"|"sparkline";
+    name:string;values:number[];lower?:number[]|null;markers?:boolean;dashed?:boolean}[];
+  stack?: "none"|"normal"|"percent";
+  orientation?: "vertical"|"horizontal";
+  references?: {axis:"x"|"y";value:number;label:string;dashed?:boolean}[];
 }

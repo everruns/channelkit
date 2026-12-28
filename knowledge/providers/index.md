@@ -13,5 +13,5 @@ title: Providers
 | [GitHub](github.md) | Repository scope and distinct review threads | [Guide](../../docs/github.md) |
 | [Linear](linear.md) | Issue comments and Agent Sessions | [Guide](../../docs/linear.md) |
 | [X](x.md) | Public threads and private peer messages | [Guide](../../docs/x.md) |
-| [Web](web.md) | Browser identity, destination ownership and SSE | [Guide](../../docs/web.md) |
+| [Web](web.md) | Browser identity, destination ownership, SSE and plots | [Guide](../../docs/web.md) |
 | [AgentMail](agentmail.md) | Inbox scope, plus aliases and idempotent email | [Guide](../../docs/agentmail.md) |

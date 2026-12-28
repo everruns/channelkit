@@ -89,3 +89,7 @@ charts:
     mkdir -p target/charts
     cargo run --locked -p channelkit-web --example charts > target/charts/index.html
     cargo run --locked -p channelkit-charts --example gallery -- target/charts
+
+# Compare local checkouts without fetching a branch or adding a Cargo dependency.
+chart-parity tuika="../tuika":
+    python3 scripts/check_tuika_charts.py "{{tuika}}"

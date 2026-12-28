@@ -57,7 +57,8 @@ or [connect a webhook](crates/channelkit/docs/getting-started.md#request-lifecyc
 ## Generated UI
 
 Run `just charts` to build the [interactive chart gallery](docs/charts.md) and
-light and dark PNG and SVG examples. These features are in the source tree.
+light and dark PNG and SVG examples. The source tree includes ChartSpec v1
+for sharing portable plots with Tuika.
 
 [Build a release review](docs/ui.md) from one set of typed blocks. Run `just ui`
 and open `target/channelkit-ui.html` to try the confirmation dialog and compare

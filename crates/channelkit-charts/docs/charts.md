@@ -82,3 +82,10 @@ async fn image(wa: &WhatsApp, target: &ConversationKey, png: &[u8]) -> Result<Re
     wa.send_media(target, "image", &id, None).await
 }
 ```
+
+## Portable plots
+
+`svg_spec(&spec, theme)` and `renderer.png_spec(&spec, theme, scale)` accept
+`channelkit::ChartSpec`. Both validate first. Use `spec.summary()` as the
+accessible text alternative. The host selects the upload or hosting path.
+`Renderer::prepare` continues to accept classic charts.

@@ -141,3 +141,9 @@ for existing count meters. Choose `Web::with_ui()` for structured charts,
 `Chart::markdown_table()` for all samples or the unpublished optional
 `channelkit-charts` renderer for SVG and PNG. The host authorizes destinations,
 stores revisions and reconciles uploads.
+
+For shared Tuika data use `ChartSpec::parse`, then `Ui::builder().plot(spec)`
+or `block.plot` with version `"1"`. Use `ChartSpec::schema()` for generation
+and validate before rendering. Keep numeric positions increasing and lengths
+equal. Use `UiPatch::Replace` for updates, `svg_spec` or `Renderer::png_spec`
+for static output. Keep classic diverging stacks in `chart`.
