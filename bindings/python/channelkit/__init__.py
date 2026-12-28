@@ -44,6 +44,18 @@ def markdown(value):
     return _utility("content", {"Markdown": value})
 
 
+def ui(document):
+    return _utility("ui", document)
+
+
+def ui_schema(provider=None):
+    return _utility("ui_schema", provider)
+
+
+def patch_ui(document, expected, changes):
+    return _utility("patch_ui", dict(document=document, expected=expected, changes=changes))
+
+
 def card(title, body, actions):
     """Actions are dictionaries containing id and label; Rust validates all bounds."""
     return _utility("content", {"Card": dict(title=title, body=body, actions=actions)})
@@ -83,6 +95,12 @@ class _Adapter:
     async def _call(self, operation, **arguments):
         return _unwrap(await self._adapter.call(_encode(dict(operation=operation, **arguments))))
 
+    async def plan_ui(self, document):
+        return await self._call("plan_ui", document=document)
+
+    async def post_ui(self, target, document, policy="require_interactive"):
+        return await self._call("post_ui", target=target, document=document, policy=policy)
+
     async def post(self, target, content):
         return await self._call("post", target=target, content=text(content) if isinstance(content, str) else content)
 
@@ -121,4 +139,4 @@ class WhatsApp(_Adapter):
                                 components=[] if components is None else components)
 
 
-__all__ = ["Slack", "WhatsApp", "ChannelkitError", "conversation", "text", "markdown", "card", "split_text", "Attachment", "Button", "Content", "Conversation", "HistoryPage", "Ingress", "Message", "MessageRef", "Provider", "Receipt", "User", "WebhookResponse"]
+__all__ = ["Slack", "WhatsApp", "ChannelkitError", "conversation", "text", "markdown", "card", "ui", "ui_schema", "patch_ui", "split_text", "Attachment", "Button", "Content", "Conversation", "HistoryPage", "Ingress", "Message", "MessageRef", "Provider", "Receipt", "User", "WebhookResponse"]

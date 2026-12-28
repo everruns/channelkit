@@ -186,3 +186,7 @@ Channelkit is a library. Servers, databases, recovery workers, agents, and long-
 - [napi-rs](https://napi.rs/): the native Node binding.
 
 [npm package](https://www.npmjs.com/package/@everruns/channelkit) · [Source](https://github.com/everruns/channelkit) · [MIT license](https://www.npmjs.com/package/@everruns/channelkit?activeTab=code)
+
+## Generated UI in the source tree
+
+Use `uiSchema(provider)`, `ui(document)`, `patchUi(document, expected, changes)`, `await adapter.planUi(document)` and `await adapter.postUi(target, document)`. The dedicated post helper defaults to `require_interactive`. The host authorizes each submitted action.

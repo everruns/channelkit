@@ -23,3 +23,15 @@ void failure;
 slack.stream(target,'text');
 // @ts-expect-error Conversation identifiers are strings.
 slack.conversation(123);
+
+import {ui, UiDocument, patchUi, uiSchema} from '@everruns/channelkit';
+const doc: UiDocument = {version:'1',blocks:[{id:'progress',block:{progress:{label:'Tests',percent:50}}}]};
+const updated = patchUi(doc,0,[{replace:{id:'progress',block:{badge:'Ready'}}}]);
+void uiSchema('slack');
+void ui(updated);
+async function review() {
+  if ((await slack.planUi(updated)).interactions_preserved) {
+    await slack.postUi(target,updated,'require_interactive');
+  }
+}
+void review;

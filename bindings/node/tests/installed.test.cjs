@@ -106,3 +106,22 @@ test('installed native operations, unknown/partial acceptance, rate limits, and 
   await assert.rejects(wa.post(wk,'hi'),{code:'ReplyWindowClosed'});
   assert.equal(responses.length,0);
 });
+
+test('generated UI uses Rust schema and validation', () => {
+  const document = {version:'1', blocks:[{id:'intro', block:{heading:'Hello'}}]};
+  assert.equal(kit.ui(document).Ui.fallback, '**Hello**');
+  assert.equal(kit.uiSchema().properties.blocks.maxItems, 100);
+  assert.throws(() => kit.ui({...document, version:'2'}), ChannelkitError);
+});
+
+test('UI revisions and strict planning', async () => {
+  const slack = new Slack({installation:'test',teamId:'T1',token:'synthetic-token',signingSecret:'synthetic-secret'});
+  const doc = {version:'1', blocks:[{id:'intro', block:{heading:'Hello'}}]};
+  const updated = kit.patchUi(doc, 0, [{append:{id:'line', block:'divider'}}]);
+  assert.equal(updated.revision, 1);
+  assert.deepEqual((await slack.planUi(updated)).blocks, ['Native','Native']);
+  assert.throws(() => kit.patchUi(updated,0,[{remove:'line'}]), ChannelkitError);
+  const form = {id:'entry',block:{form:{id:'save',submit:'Save',inputs:[{id:'name',label:'Name',kind:'text'}]}}};
+  await assert.rejects(slack.postUi(slack.conversation('C1'), {version:'1',blocks:[form]}),
+    error => error.code === 'Unsupported');
+});

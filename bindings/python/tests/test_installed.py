@@ -151,5 +151,25 @@ class Installed(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.requests),6)
 
 
+class GeneratedUi(unittest.IsolatedAsyncioTestCase):
+    def test_document(self):
+        from channelkit import ui, ui_schema
+        document = {"version": "1", "blocks": [{"id": "intro", "block": {"heading": "Hello"}}]}
+        self.assertEqual(ui(document)["Ui"]["fallback"], "**Hello**")
+        self.assertEqual(ui_schema()["properties"]["blocks"]["maxItems"], 100)
+        with self.assertRaises(ChannelkitError):
+            ui(dict(document, version="2"))
+
+    async def test_plan_and_patch(self):
+        from channelkit import patch_ui
+        slack = Slack("test", "T1", "synthetic-token", "synthetic-secret")
+        doc = {"version":"1","blocks":[{"id":"intro","block":{"heading":"Hello"}}]}
+        updated = patch_ui(doc, 0, [{"append":{"id":"line","block":"divider"}}])
+        self.assertEqual(updated["revision"], 1)
+        self.assertEqual((await slack.plan_ui(updated))["blocks"], ["Native", "Native"])
+        with self.assertRaises(ChannelkitError):
+            patch_ui(updated, 0, [{"remove":"line"}])
+
+
 if __name__ == '__main__':
     unittest.main()

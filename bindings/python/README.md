@@ -110,3 +110,7 @@ The native bridge uses [PyO3](https://pyo3.rs/) and
 
 [Project](https://github.com/everruns/channelkit) ·
 [MIT license](LICENSE)
+
+## Generated UI in the source tree
+
+Use `ui_schema(provider)`, `ui(document)`, `patch_ui(document, expected, changes)`, `await adapter.plan_ui(document)` and `await adapter.post_ui(target, document)`. The dedicated post helper defaults to `require_interactive`. The host authorizes each submitted action.

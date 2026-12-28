@@ -5,7 +5,7 @@ export interface Conversation { provider: Provider; installation: string; channe
 export interface MessageRef { conversation: Conversation; id: string }
 export interface User { id: string; display_name: string | null; is_bot: boolean }
 export interface Message { reference: MessageRef; author: User; text: string; attachments: Array<{id: string; name: string | null; media_type: string | null; size: number | null}>; direct: boolean; mentioned: boolean; reply_to: string | null; timestamp: number | null }
-export type Content = {Text: string} | {Markdown: string} | {Card: {title: string; body: string; actions: Array<{id: string; label: string}>}};
+export type Content = {Ui: {blocks: UiBlock[]; fallback: string}} | {Text: string} | {Markdown: string} | {Card: {title: string; body: string; actions: Array<{id: string; label: string}>}};
 export interface Receipt { messages: MessageRef[]; status: 'accepted' | 'sent' | 'delivered' | 'read' | 'failed' }
 export interface Ingress { response: {status: number; content_type: string; body: Buffer}; events: Array<{id: string; kind: Record<string, unknown>}> }
 export class ChannelkitError extends Error { code: string; details: Record<string, unknown>; confirmed: MessageRef[]; retryAfterMs?: number }
@@ -13,6 +13,8 @@ declare class Adapter {
   readonly providerCapabilities: Record<string, 'Native' | 'Emulated' | 'Conditional' | 'Unsupported'>;
   conversation(channel: string, thread?: string | null): Conversation;
   receive(body: Buffer, headers?: Record<string, string>, options?: {method?: string; query?: Record<string, string>}): Ingress;
+  planUi(document:UiDocument):Promise<{blocks:Array<'Native'|'Emulated'|'TextFallback'|'Unsupported'>; interactions_preserved:boolean}>;
+  postUi(target:Conversation, document:UiDocument, policy?:'best_effort'|'text_only'|'require_interactive'|'require_native'):Promise<Receipt>;
   post(target: Conversation, content: string | Content): Promise<Receipt>;
   reply(source: Message, content: string | Content): Promise<Receipt>;
   react(target: MessageRef, emoji?: string | null): Promise<null>;
@@ -32,3 +34,19 @@ export function markdown(value: string): Content;
 export function card(title: string, body: string, actions: Array<{id: string; label: string}>): Content;
 export function splitText(value: string, maxChars: number): string[];
 export const version: string;
+export interface UiButton {id: string; label: string; primary?: boolean; value?: string; url?: string; confirm?: string}
+export interface UiField {label: string; value: string}
+export type UiBlock = 'divider' | {heading:string} | {text:string} | {context:string} | {code:string}
+  | {quote:string} | {callout:string} | {badge:string} | {list:string[]} | {metric:UiField}
+  | {fields:UiField[]} | {actions:UiButton[]} | {image:{url:string; alt:string}}
+  | {table:{columns:{title:string; align?:'left'|'center'|'right'}[]; rows:string[][]}}
+  | {details:{summary:string; text:string}} | {bar_chart:{title:string; points:{label:string; value:number}[]}}
+  | {progress:{label:string; percent:number}}
+  | {steps:{label:string; state:'pending'|'running'|'complete'|'failed'}[]}
+  | {select:{id:string; label:string; multiple?:boolean; options:{id:string; label:string}[]}}
+  | {form:{id:string; submit:string; inputs:{id:string; label:string; required?:boolean; kind:'text'|'number'|'date'|'time'|'checkbox'}[]}};
+export interface UiDocument {version:'1'; revision?:number; blocks:{id:string; block:UiBlock}[]}
+export function ui(document:UiDocument):Content;
+export function uiSchema(provider?:Provider):Record<string, unknown>;
+export type UiNode = UiDocument['blocks'][number];
+export function patchUi(document:UiDocument, expected:number, changes:({replace:UiNode}|{append:UiNode}|{remove:string})[]):UiDocument;

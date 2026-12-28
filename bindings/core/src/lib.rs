@@ -49,6 +49,14 @@ struct RequestMetadata {
 #[derive(Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 enum Operation {
+    PlanUi {
+        document: UiDocument,
+    },
+    PostUi {
+        target: ConversationKey,
+        document: UiDocument,
+        policy: UiPolicy,
+    },
     Post {
         target: ConversationKey,
         content: Content,
@@ -157,6 +165,16 @@ impl NativeAdapter {
     pub async fn call(&self, operation: &str) -> Result<Value> {
         let adapter = self.adapter();
         match parse(operation)? {
+            Operation::PlanUi { document } => Ok(json!(adapter.plan_ui(&document.render()?)?)),
+            Operation::PostUi {
+                target,
+                document,
+                policy,
+            } => Ok(json!(
+                adapter
+                    .post_ui_with_policy(&target, document.render()?, policy)
+                    .await?
+            )),
             Operation::Post { target, content } => Ok(json!(adapter.post(&target, content).await?)),
             Operation::Reply { source, content } => {
                 Ok(json!(adapter.reply(&source, content).await?))
@@ -207,6 +225,23 @@ pub fn utility(name: &str, input: &str) -> Result<Value> {
             let key: ConversationKey = parse(input)?;
             key.validate()?;
             Ok(json!(key))
+        }
+        "ui" => Ok(json!(Content::Ui(UiDocument::parse(input)?.render()?))),
+        "ui_schema" => Ok(match parse::<Option<Provider>>(input)? {
+            Some(provider) => UiDocument::schema_for(provider),
+            None => UiDocument::schema(),
+        }),
+        "patch_ui" => {
+            #[derive(Deserialize)]
+            #[serde(deny_unknown_fields)]
+            struct Patch {
+                document: UiDocument,
+                expected: u32,
+                changes: Vec<UiPatch>,
+            }
+            let mut patch: Patch = parse(input)?;
+            patch.document.patch(patch.expected, patch.changes)?;
+            Ok(json!(patch.document))
         }
         "content" => {
             let content: Content = parse(input)?;

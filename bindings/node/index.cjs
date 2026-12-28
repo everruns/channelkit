@@ -28,6 +28,9 @@ function conversation(provider, installation, channel, thread = null) {
 }
 function text(value) { return utility('content', {Text: value}); }
 function markdown(value) { return utility('content', {Markdown: value}); }
+function ui(document) { return utility('ui', document); }
+function uiSchema(provider = null) { return utility('ui_schema', provider); }
+function patchUi(document, expected, changes) { return utility('patch_ui', {document, expected, changes}); }
 function card(title, body, actions) { return utility('content', {Card: {title, body, actions}}); }
 function splitText(value, maxChars) { return utility('split_text', {text: value, max_chars: maxChars}); }
 class Adapter {
@@ -49,6 +52,8 @@ class Adapter {
     return result;
   }
   async _call(operation, args) { return unwrap(await this.#adapter.call(JSON.stringify({operation, ...args}))); }
+  planUi(document) { return this._call('plan_ui', {document}); }
+  postUi(target, document, policy = 'require_interactive') { return this._call('post_ui', {target, document, policy}); }
   async post(target, content) { return this._call('post', {target, content: typeof content === 'string' ? text(content) : content}); }
   async reply(source, content) { return this._call('reply', {source, content: typeof content === 'string' ? text(content) : content}); }
   react(target, emoji = null) { return this._call('react', {target, emoji}); }
@@ -68,4 +73,4 @@ class WhatsApp extends Adapter {
   }
   sendTemplate(target, name, language, components = []) { return this._call('template', {target, name, language, components}); }
 }
-module.exports = {Slack, WhatsApp, ChannelkitError, conversation, text, markdown, card, splitText, version: native.version()};
+module.exports = {Slack, WhatsApp, ChannelkitError, conversation, text, markdown, card, ui, uiSchema, patchUi, splitText, version: native.version()};
