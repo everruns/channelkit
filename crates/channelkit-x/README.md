@@ -1,13 +1,28 @@
-# channelkit-x
+# X for Channelkit
 
-[![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
-[![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
+Route public mentions and replies separately from private messages. Publish replies, like posts and delete public posts.
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+[Integration guide](docs/x.md) · [Channelkit](https://github.com/everruns/channelkit)
 
-Source-only adapter; excluded from the initial alpha registry release.
-Live messaging prerequisites remain incomplete.
+> **Source only.** This adapter is available in the Channelkit checkout.
+> Run the offline tests below to explore it without a live account.
 
-[Integration guide](docs/x.md).
+## Connect an account
+
+Use Account Activity webhooks, a numeric account ID, a user-context OAuth token and the consumer secret. Confirm endpoint access and a spending limit before live calls.
+
+| Task | How it works |
+| --- | --- |
+| Public conversation | Use channel `public` and the root post ID as the thread. |
+| Private conversation | Use `dm:PEER_USER_ID` with no thread. A failed DM stays private. |
+| Webhook retries | Persist semantic event IDs because signed Account Activity POSTs carry no timestamp. |
+
+> Live messaging requires approved spending and an opted-in test recipient. Group and encrypted X Chat are unsupported.
+
+## Test locally
+
+Run the contract tests from the Channelkit checkout without provider credentials.
+
+```sh
+cargo test -p channelkit-x
+```

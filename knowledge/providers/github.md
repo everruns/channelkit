@@ -1,11 +1,12 @@
 ---
 type: Provider
-title: Github contracts
+title: GitHub contracts
 ---
-# Github contracts
+# GitHub contracts
 
-The canonical behavior and limitations live in the packaged [github guide](../../crates/channelkit-github/docs/github.md).
-Provider tests verify signatures or host authentication, scope and bounded output;
-external API contracts use real loopback HTTP with synthetic credentials.
-No live proof is implied by fixtures. See [verification status](../operations/status.md)
-and [trust boundaries](../security/threat-model.md).
+**Repository scope and distinct review threads.** See the [GitHub guide](../../docs/github.md) for setup and examples.
+
+Check the repository and optional installation before routing. Keep review IDs separate from timeline comments. Test cross-issue mutations and duplicate delivery with a changed unsigned header.
+
+Run `cargo test -p channelkit-github` for local contracts. See
+[verification status](../operations/status.md) and [trust boundaries](../security/threat-model.md).

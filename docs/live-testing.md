@@ -1,7 +1,12 @@
 # Live tests and Doppler setup
 
-The Channelkit checkout is configured for Doppler project `channelkit`, config `dev`.
-Login is scoped to the checkout. `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and
+Use `just example` for offline demos. A public clone contains no credentials or
+Doppler login. The following commands are for authorized maintainers only and
+can send real messages. Confirm the designated test destination before running.
+
+## Slack
+
+Maintainers use Doppler project `channelkit`, config `dev`. `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, and
 `SLACK_TEST_CHANNEL` reference designated existing test secrets through Doppler.
 `SLACK_TEAM_ID` is verified from Slack auth metadata. Secret values are not committed.
 
@@ -29,6 +34,8 @@ removes only its own test message. Its output distinguishes the operations execu
 Provider-origin inbound webhook/button evidence must be collected by the consuming
 application; locally signed fixtures are not that evidence.
 
+### File readback
+
 The full Slack host uses a unique filename and gives its just-created file a bounded
 eight-read availability budget for `file_deleted`/`file_not_found` metadata responses
 and invalid read responses. The latter includes malformed metadata and rejected URL
@@ -36,6 +43,8 @@ shapes; each attempt still applies the complete URL/redirect validation.
 It reports every pending read, keeps the same file ID, and still requires byte equality
 and cleanup. Upload, completion, message sends and permission errors are never retried.
 This consumer-only read policy does not add automatic retries to the library.
+
+## WhatsApp
 
 WhatsApp requires the four adapter environment variables, `WHATSAPP_TEST_RECIPIENT`,
 `WHATSAPP_TEST_TEMPLATE`, and `WHATSAPP_TEMPLATE_LANGUAGE`. Populate them through
@@ -85,42 +94,44 @@ that all provider prerequisites have been provisioned.
 | Linear | `LINEAR_ORGANIZATION_ID`, `LINEAR_APP_USER_ID`, `LINEAR_ACCESS_TOKEN`, `LINEAR_WEBHOOK_SECRET`, `LINEAR_TEST_ISSUE` |
 | X | Direct example: `X_USER_ID`, `X_ACCESS_TOKEN`, `X_CONSUMER_SECRET`, `X_TEST_DM_PEER`. CI additionally requires `X_CLIENT_ID`, `X_CLIENT_SECRET`, its isolated rotation store, and `X_LIVE_SPENDING_APPROVED=true` after budget approval |
 
-The October 29, 2026 provisioning run saved dedicated GitHub and Linear credentials
-and test issues; both API-acceptance smokes passed with cleanup. Discord's bot was
-installed in its dedicated private test server with the approved limited permissions;
-its API-acceptance smoke also passed with cleanup. A Free/F0 Teams bot and client
-credential were provisioned; Bot Framework OAuth succeeded and Azure reports the
-Teams Commercial channel as Healthy. A Microsoft 365 work/school test account and
-designated native conversation remain pending; a Personal Teams account does not
-satisfy Microsoft's app-development prerequisites. The CI runner exchanges `TEAMS_CLIENT_SECRET` for a short-lived
-`TEAMS_ACCESS_TOKEN` at Microsoft's tenant-specific token endpoint, requesting only
-the Bot Connector scope. It masks the fresh token and passes it to the executable;
-the client secret stays in the runner. Local direct example invocations still need
-`TEAMS_ACCESS_TOKEN`. The client secret alone does not supply the designated
-conversation or activate the Teams channel. Microsoft accepted developer-program
-enrollment but declined this account's free sandbox eligibility; a licensed work/school
-test tenant is still needed before a native test conversation can be captured.
-X has replacement OAuth2 access/refresh tokens and its regenerated consumer key/secret
-saved in Doppler, while verified user ID and opted-in DM peer remain pending. These observations are a dated
-setup snapshot, not permission to skip preflight or a provider-origin E2E claim.
+### Provisioning status
 
-X funding is confirmed and automatic recharge is disabled. Set an explicit approved
-spending cap and opted-in recipient before enabling paid live calls; never enable
-automatic top-ups without authorization. X OAuth2 access tokens expire after two hours and
-refresh tokens rotate on use. The CI runner refreshes once and confirms atomic
-secret-manager persistence before sending. Only `X_ACCESS_TOKEN` and `X_REFRESH_TOKEN`
-are populated in the dedicated `channelkit/xci` Doppler config. The `dev` config
-references them as `${xci.X_ACCESS_TOKEN}` and `${xci.X_REFRESH_TOKEN}`. The live
-GitHub environment holds `DOPPLER_X_ROTATION_TOKEN`, scoped read/write to `xci` only
-with a 90-day lifetime; this token cannot access `dev`. Rotate it before expiry.
-The runner reads the latest pair inside the serialized X job, refreshes with the
-existing confidential client and verifies both persisted replacements before launching
-the executable. A lost persistence response triggers readback, not a repeated refresh
-or write. An unconfirmed rotation stops before sending; inspect the store and reconnect
-the grant if necessary. Fresh tokens are masked; refresh/store credentials never reach
-the executable. Do not run local X refresh concurrently with CI. Missing scope, store
-credentials or spending approval fails explicitly. See [X pricing](https://docs.x.com/x-api/getting-started/pricing) and
-[X token lifetimes/rotation](https://docs.x.com/fundamentals/authentication/oauth-2-0/oauth-1-0a-token-exchange).
+| Provider | Last setup evidence | Still required |
+| --- | --- | --- |
+| GitHub and Linear | Test issues, API acceptance and cleanup on October 29, 2026 | Recheck permissions and designated issues for each run |
+| Discord | API acceptance and cleanup in a private test guild | Confirm bot membership, permissions and channel |
+| Teams | Bot Connector OAuth succeeded | Licensed Microsoft 365 work or school tenant and a designated conversation |
+| X | OAuth credentials configured | Verified user ID, opted-in DM peer and approved budget |
+
+### Teams access tokens
+
+CI exchanges `TEAMS_CLIENT_SECRET` at Microsoft's tenant-specific endpoint for a
+short-lived Bot Connector token. Only the masked access token reaches the executable.
+Local invocations require `TEAMS_ACCESS_TOKEN`. A personal Teams account cannot
+supply a work or school test tenant.
+
+### X token rotation and spending limits
+
+Set an approved spending cap and opted-in recipient before paid calls. Keep
+automatic recharge disabled unless explicitly authorized. Access tokens expire
+after two hours and refresh tokens rotate on use.
+
+1. The serialized X job reads the latest `X_ACCESS_TOKEN` and `X_REFRESH_TOKEN`
+   from the isolated `channelkit/xci` Doppler config. The `dev` config references
+   this pair. Never run a concurrent local refresh.
+2. CI refreshes once with the confidential client and persists both replacements
+   atomically. `DOPPLER_X_ROTATION_TOKEN` has read/write access only to `xci`.
+   Rotate this environment secret before its 90-day expiry.
+3. If the write response is lost, read back both values. Do not repeat the refresh
+   or write. An unconfirmed rotation stops the send. Inspect the store and
+   reconnect the grant if necessary.
+
+Fresh tokens are masked. The executable never receives refresh or store credentials.
+A missing scope, credential or spending approval fails the run.
+See [X pricing](https://docs.x.com/x-api/getting-started/pricing) and
+[OAuth rotation](https://docs.x.com/fundamentals/authentication/oauth-2-0/oauth-1-0a-token-exchange).
+
+### What the live checks establish
 
 This bounded smoke posts one synthetic message and removes only its own receipt where
 supported. The X DM is retained because deletion is unsupported; its configured peer
@@ -140,16 +151,16 @@ for any HITL continuation. Synthetic signatures never satisfy provider-origin ga
 
 ## Repository CI
 
-The [live workflow](../.github/workflows/live.yml) runs on trusted pushes to `main`
+The [live workflow](../.github/workflows/live.yml) runs only in `everruns/channelkit` on trusted pushes to `main`
 and `codex/**`. Its selector compares the complete push range, including deleted and
 renamed paths; a new branch compares against its merge base with `origin/main`.
 
 | Changed path | External live tests selected |
 | --- | --- |
-| `crates/channelkit-<provider>/**` | That external provider if in the alpha publication scope; otherwise an explicit source-only deferral |
-| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | All six alpha external providers |
-| `examples/echo/**` | Slack and WhatsApp |
-| `examples/providers/**` | Discord, GitHub, Linear and AgentMail; Teams/X reported source-only |
+| `crates/channelkit-<provider>/**` | That external provider if in the alpha publication scope; otherwise an explicit deferral |
+| `crates/channelkit/**`, `crates/channelkit-test-support/**`, root `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Slack, WhatsApp, Discord and AgentMail |
+| `examples/echo/**`, `bindings/**` | Slack and WhatsApp |
+| `examples/providers/**` | Discord and AgentMail |
 | Other paths, including Web | No external send; ordinary CI still runs all contracts |
 
 The Web adapter has no hosted provider account. Its authenticated host/SSE contracts
@@ -161,6 +172,8 @@ dispatch, choosing `all` or a comma-separated list of supported external provide
 ```console
 gh workflow run live.yml --ref main -f providers=slack,whatsapp,discord,github,linear
 ```
+
+### Authentication-only checks
 
 For Teams/X credential maintenance, manual dispatch also supports `auth_only=true`.
 This exchanges OAuth credentials (and persists X's rotated pair) without starting
@@ -175,12 +188,14 @@ gh workflow run live.yml --ref main -f providers=teams,x -f auth_only=true
 Each selected provider is a separate job with an explicit prerequisite check. Missing
 credentials, destinations, scopes, expired credentials and cleanup failures fail that
 job; there are no silent skips or automatic send retries. Automatic push selection
-uses `release/scope.json`: Teams and X are source-only, explicitly reported in step
-summaries, and retain offline contract coverage. Manually selecting either still fails
+uses `release/scope.json`. GitHub and Linear are deferred for alpha.8. Teams and X
+are source-only. All four retain offline contract coverage. Manually selecting Teams or X still fails
 until its setup is complete. Manual `all` includes them and is not a passing alpha
 scope shortcut. Adding a provider to the release scope requires complete live setup.
 Step summaries identify selected tests and pass/fail; logs report the API operations
 actually reached. These jobs do not satisfy provider-origin inbound/delivery gates.
+
+### Credential isolation
 
 The GitHub environment `channelkit-live` permits only `main` and `codex/*` branch
 deployments. Its `DOPPLER_TOKEN` secret is a read-only service token for the single
@@ -201,7 +216,7 @@ not requirements for applications consuming the library.
 
 ## AgentMail designated inbox
 
-The alpha.7 live gate requires `AGENTMAIL_API_KEY` and `AGENTMAIL_TEST_INBOX`
+The AgentMail live gate requires `AGENTMAIL_API_KEY` and `AGENTMAIL_TEST_INBOX`
 in the scoped Channelkit test configuration. The runner permits only
 `everruns-testing@agentmail.to`, with plus aliases created by the test. It compiles
 the opt-in test before fetching credentials, then runs its executable once with

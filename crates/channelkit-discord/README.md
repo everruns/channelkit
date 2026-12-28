@@ -1,23 +1,35 @@
-# channelkit-discord
+# Discord for Channelkit
 
-[![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
-[![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
+Handle slash commands, buttons and Gateway messages in a Discord guild. Send replies, edit cards and manage reactions.
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+[Integration guide](docs/discord.md) · [Rust API](https://docs.rs/channelkit-discord/0.1.0-alpha.8/channelkit_discord/) · [crates.io](https://crates.io/crates/channelkit-discord) · [Channelkit](https://github.com/everruns/channelkit)
 
-Alpha release candidate. APIs may change; provider-origin inbound and
-delivery verification remains incomplete.
+## Install
+
+Rust 1.95 or later · MIT · Alpha
 
 ```toml
 [dependencies]
+channelkit = "=0.1.0-alpha.8"
 channelkit-discord = "=0.1.0-alpha.8"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-discord/0.1.0-alpha.8/channelkit_discord/)
-· [Packaged guide](docs/discord.md)
+## Connect a guild
 
-Use the adapter directly or register it with `channelkit::Channels`. Parsing input
-does not acknowledge HTTP or start work. Preserve `DeliveryUnknown` and partial
-receipts; never blindly retry a send with unknown acceptance.
+Install your application in the guild. Supply the application, guild and bot IDs, bot token and Ed25519 public key. Enable the Gateway intents you need.
+
+| Task | How it works |
+| --- | --- |
+| HTTP interactions | `receive` checks signed requests and prepares the acknowledgement. |
+| Deferred commands | Call `reply` on the saved message to complete the original interaction. |
+| Gateway events | Feed authenticated dispatches to `receive_gateway_dispatch`. The host manages heartbeats and resume. |
+
+> Keep interaction tokens private. The default store holds up to 1,024 tokens for 14 minutes. Expired replies fail with `ReplyWindowClosed`.
+
+## Test locally
+
+Run the contract tests from the Channelkit checkout without provider credentials.
+
+```sh
+cargo test -p channelkit-discord
+```

@@ -4,9 +4,11 @@ from pathlib import Path
 import re
 import tomllib
 from dependency_policy import database_dependencies
+from channel_docs import sync as check_channel_docs
 
 ROOT = Path(__file__).resolve().parents[1]
 errors = []
+check_channel_docs()
 
 def require(condition, message):
     if not condition:

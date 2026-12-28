@@ -1,19 +1,35 @@
 # Slack integration
 
-## Constructing the adapter
+Receive Slack events over signed HTTP or an authenticated Socket Mode connection. Post in a channel, reply in threads and update cards as work progresses.
+
+## Post to a channel
 
 ```rust,no_run
 use channelkit::{Adapter, Content, ConversationKey, Provider};
 use channelkit_slack::Slack;
-# async fn example() -> channelkit::Result<()> {
-let slack = Slack::from_env("workspace-installation")?;
-let target = ConversationKey::new(Provider::Slack, "workspace-installation", "C123", None)?;
-let receipt = slack.post(&target, Content::Markdown("**Hello from Rust**".into())).await?;
-assert!(!receipt.messages.is_empty());
-# Ok(()) }
+
+pub async fn example() -> channelkit::Result<()> {
+    let slack = Slack::from_env("workspace-installation")?;
+    let target = ConversationKey::new(
+        Provider::Slack,
+        "workspace-installation",
+        "C123",
+        None,
+    )?;
+    let receipt = slack
+        .post(&target, Content::Markdown("**Hello from Rust**".into()))
+        .await?;
+    assert!(!receipt.messages.is_empty());
+    Ok(())
+}
 ```
 
-Required environment: `SLACK_BOT_TOKEN`, `SLACK_SIGNING_SECRET`, `SLACK_TEAM_ID`.
+| Environment variable | Purpose |
+| --- | --- |
+| `SLACK_BOT_TOKEN` | Authenticate bot operations |
+| `SLACK_SIGNING_SECRET` | Verify incoming HTTP requests |
+| `SLACK_TEAM_ID` | Bind the installation to a workspace |
+
 Missing credentials are errors. Explicit constructors are available for hosts that
 resolve encrypted installation credentials themselves. Tokens are never included in
 Debug output. Inject a transport to use an existing egress boundary or test server.
@@ -29,6 +45,8 @@ subscribe explicitly to `agent_session_stopped`, `agent_session_title_changed`, 
 only subscribes ordinary bot events. The application
 must expose HTTPS and map its raw request body and headers to `WebhookRequest`.
 
+### Verify the request
+
 Verification checks the HMAC over original bytes and a five-minute clock window.
 JSON Events API requests and form-encoded command/action requests are supported.
 The adapter validates the configured workspace before emitting events. Never deserialize
@@ -42,11 +60,15 @@ routes. Unknown event types are no-ops.
 
 ## Operations and capabilities
 
+### Look up the workspace
+
 `inspect_token(token, api_origin, transport)` returns the workspace and bot user
 for an application-owned credential before constructing a scoped adapter. Use it
 when setup has no workspace ID yet; bind the returned identity to your own
 installation. This read performs no retry and does not authenticate inbound requests.
 Provider failures use the same bounded, credential-redacting envelope parser.
+
+### Files and authenticated downloads
 
 Posting, editing/deleting bot-owned messages, reactions, user lookup, native paginated
 history, modern external file uploads, and bounded authenticated downloads are supported.
@@ -61,12 +83,18 @@ up to three explicit file redirects, including relative locations, but validates
 HTTPS, port, userinfo and the same two approved Slack file hosts before every hop.
 Credentials never reach an unapproved origin. The shared transport still follows no
 implicit redirects; response URLs and unrelated provider calls gain no redirect mode.
+
+### Edit a message
+
 Text and Markdown differ explicitly. Cards map to Block Kit with notification fallback.
 Edits replace one known message. Markdown uses bounded native blocks; plain text
 explicitly removes prior blocks. A definite `invalid_blocks` refusal permits one
 full in-place plain replacement up to 40,000 characters, never a truncated fallback
 or an extra post. Unrepresentable replacements return an error; a host retracting
 unsafe output must choose a bounded replacement notice. Card actions are preserved.
+
+### Handle a stopped stream
+
 Stopping a known stream that Slack reports already closed or removed is successful
 cleanup. Permission and unknown-acceptance failures remain errors; no retry is started.
 An append rejected before its first chunk is accepted returns the rate limit or
@@ -76,10 +104,14 @@ must not replay a partially accepted append.
 History requires matching channel-history scopes; commercially distributed non-Marketplace
 apps can have tighter history rate limits. Pages/cursors are returned to the caller.
 
+### Manage reactions
+
 Use `Slack::remove_reaction(reference, emoji)` for native removal; Slack requires the
 emoji name. `SentMessage::clear_reaction()` cannot infer it and returns Unsupported.
 A repeated add reporting `already_reacted` is successful. Raw custom emoji names are
 preserved. Common thumbs-up/down and heart values are mapped for outbound reactions.
+
+### Choose a streaming mode
 
 Native streaming is available for a DM thread with the required scopes. Other targets
 use throttled post/edit Markdown output, returning all confirmed split-message references. Status/title operations are explicit Slack extensions
@@ -91,7 +123,7 @@ Unknown acceptance, permissions and rate limits do not trigger that fallback.
 OAuth provisioning, a socket connection manager, stream rotation and a general
 rich-progress DSL remain host or future concerns.
 
-### Provider context and Socket Mode
+## Provider context and Socket Mode
 
 `receive_with_context` verifies signed HTTP exactly like `Adapter::receive`, and
 also returns typed `SlackEventContext`: channel kind, subtype, file descriptions,
@@ -99,6 +131,8 @@ legacy attachment/unfurl fields, and private interaction container references.
 Attachment-only unfurls and external-file descriptions are retained. Private file
 download URLs and interaction response credentials do not enter this serializable
 context or neutral events. Treat all display data and URLs as untrusted input.
+
+### Receive Socket Mode envelopes
 
 For an already authenticated host-owned Socket Mode connection, pass the original
 envelope bytes to `receive_socket_mode`. It validates bounds, envelope shape and the
@@ -113,7 +147,7 @@ No app token, fake signing secret or connection worker enters the library.
 Message/mention semantic IDs include channel and timestamp, so duplicate delivery
 folds without conflating equal timestamps in different channels.
 
-### Host correlation and native cards
+## Host correlation and native cards
 
 `post_with_options` adds bounded `SlackMessageMetadata` to every split part and
 retains all confirmed receipt references on failure. `SlackCard`/`SlackButton` add
@@ -127,21 +161,39 @@ receipt; `edit_card` rewrites that message. Cards retain notification fallback t
 ```rust,no_run
 use channelkit::ConversationKey;
 use channelkit_slack::{Slack, SlackButton, SlackCard, SlackPostOptions};
-# async fn example(slack: &Slack, target: &ConversationKey) -> channelkit::Result<()> {
-let card = SlackCard {
-    title: Some("Approval needed".into()),
-    text: "May I apply the requested change?".into(),
-    actions: vec![SlackButton {
-        action_id: "approve".into(), label: "Approve".into(),
-        value: Some("host-owned-pending-action-key".into()), url: None,
-    }],
-};
-let receipt = slack.post_card(target, &card, &SlackPostOptions::default()).await?;
-slack.edit_card(&receipt.messages[0], &SlackCard {
-    title: None, text: "Decision recorded.".into(), actions: vec![],
-}).await?;
-# Ok(()) }
+
+pub async fn example(
+    slack: &Slack,
+    target: &ConversationKey,
+) -> channelkit::Result<()> {
+    let card = SlackCard {
+        title: Some("Approval needed".into()),
+        text: "May I apply the requested change?".into(),
+        actions: vec![SlackButton {
+            action_id: "approve".into(),
+            label: "Approve".into(),
+            value: Some("host-owned-pending-action-key".into()),
+            url: None,
+        }],
+    };
+    let receipt = slack
+        .post_card(target, &card, &SlackPostOptions::default())
+        .await?;
+    slack
+        .edit_card(
+            &receipt.messages[0],
+            &SlackCard {
+                title: None,
+                text: "Decision recorded.".into(),
+                actions: vec![],
+            },
+        )
+        .await?;
+    Ok(())
+}
 ```
+
+### Replace a private message
 
 `post_ephemeral` addresses a host-authorized requester in the scoped conversation.
 Slack cannot edit an ephemeral post with `chat.update`: on a later verified private
@@ -158,7 +210,7 @@ Download failures retain the HTTP status as a sanitized `media_http_STATUS` reje
 code, without logging private URLs, headers or bodies. Reads still enforce the
 same byte/origin bounds and redirect policy.
 
-### Host-driven incremental streams
+## Host-driven incremental streams
 
 Use `start_stream`, `append_stream` and `stop_stream` when your application already
 drives its own event loop. `start_stream` returns a serializable `MessageRef`, scoped
@@ -170,27 +222,107 @@ bounded source with library-owned stream consumption.
 ```rust,no_run
 use channelkit::{Adapter, Content, ConversationKey};
 use channelkit_slack::{Slack, StreamRecipient};
-# async fn example(slack: &Slack, target: &ConversationKey) -> channelkit::Result<()> {
-let recipient = StreamRecipient { user_id: "U123".into(), team_id: Some("T123".into()) };
-let stream = slack.start_stream(target, Some(&recipient)).await?;
-// Persist this reference in your own delivery checkpoint before continuing.
-slack.append_stream(&stream, "Working on the answer.").await?;
-slack.stop_stream(&stream).await?;
-// Closing before editing lets a host replace text retracted by its own guardrail.
-slack.edit(&stream, Content::Markdown("The reviewed answer.".into())).await?;
-# Ok(()) }
+
+pub async fn example(
+    slack: &Slack,
+    target: &ConversationKey,
+) -> channelkit::Result<()> {
+    let recipient = StreamRecipient {
+        user_id: "U123".into(),
+        team_id: Some("T123".into()),
+    };
+    let stream = slack.start_stream(target, Some(&recipient)).await?;
+    // Persist this reference in your own delivery checkpoint before continuing.
+    slack
+        .append_stream(&stream, "Working on the answer.")
+        .await?;
+    slack.stop_stream(&stream).await?;
+    // Closing before editing lets a host replace text retracted by its own guardrail.
+    slack
+        .edit(&stream, Content::Markdown("The reviewed answer.".into()))
+        .await?;
+    Ok(())
+}
 ```
 
 The host owns lifetime, cumulative output bounds, cancellation, and closure on every
 terminal path. Dropping a reference performs no I/O. Each append is bounded by
 `MAX_OUTPUT_BYTES` and split at 12,000 Unicode characters without dropping text;
-empty appends make no request. A failed append returns `PartialDelivery` with the
-open reference and underlying cause. The reference proves the stream was opened,
+empty appends make no request. After an accepted prefix or uncertain acceptance, a failed append returns
+`PartialDelivery` with the open reference and underlying cause. The reference proves the stream was opened,
 not that every appended byte was accepted. Unknown starts/stops and partial appends
 must be reconciled instead of blindly repeated. These methods do not provide an
 exactly-once delivery guarantee or stream rotation.
 
+## Host-owned split receipts and large Markdown
+
+`post_observed` calls a `ReceiptObserver` after each accepted part and before sending
+another. A host persists the scoped message reference in that callback. Callback
+failure stops further output and returns `PartialDelivery`, including the newly
+accepted reference. Neither the observer nor this adapter starts a recovery task.
+A host must reconcile interrupted/unknown operations rather than repeat all parts.
+
+`post_markdown` groups up to fifty 12,000-character blocks per Slack message,
+with a 3,000-character notification fallback and at most 600,000 source characters
+(2,400,000 UTF-8 bytes). Its optional observer has the same receipt contract. These
+explicit bounds do not increase the coordinator's ordinary output budget. Hosts
+still authorize/neutralize mentions and limit cumulative output. Unrepresentable
+fence headers become literal text before any write. After a definite `invalid_blocks`
+refusal, large Markdown falls back in bounded 40,000-character plain parts instead
+of letting Slack truncate it; metadata and accepted references survive that path.
+
+### Send exactly one message
+
+Use `post_markdown_single` for an explicit action whose outcome must be one message.
+It accepts the same metadata options and an optional stable `client_msg_id` selected
+by the host. A plain fallback is sent only if the full content fits one post. This
+identifier is correlation data, not a guarantee of provider-side exactly-once delivery;
+the host must still reconcile unknown acceptance.
+
+### Attach a file comment
+
+`upload_with_options` returns a `SlackUploadedFile` with its ID and optional permalink.
+`SlackUploadOptions` carries either a native initial comment or a Markdown-block
+comment, never both. Native comments are bounded to 40,000 characters and Markdown
+comments to 12,000; the host owns mention safety. Reservation, byte upload and
+completion are never automatically repeated. The full live API command exercises
+native comment acceptance and file-byte readback; Markdown comment rendering and
+provider-origin interactions still require consuming-host qualification.
+
+## Installation-time signed ingress
+
+`Slack::new_ingress(installation, team, signing_secret)` needs no bot token.
+It supports the same signed HTTP and trusted Socket Mode normalization; outbound
+capabilities are unsupported and outbound methods fail before I/O. After OAuth,
+construct a credentialed adapter with the same stable installation identity.
+`verify_signature` exposes the provider's original-byte/timestamp verification
+when a host must authenticate an installation challenge before resolving its team.
+Pass the host's trusted UTC clock, never a timestamp chosen by the requester.
+Neither operation acknowledges durable application acceptance.
+
+## Native history policy
+
+Use `Slack::history_with_context` when a host needs Slack subtypes, files or legacy
+unfurls to decide which records belong in a conversation's backfill. Each record
+pairs its normalized message with `SlackEventContext`; private download URLs are
+omitted. The host still owns page limits, truncation notices, bot/subtype filtering
+and exclusion of the input that triggered backfill. `Adapter::history` uses this
+same parser and returns neutral messages. Actorless system entries such as Slack
+retention tombstones are omitted without inventing an author; they do not discard
+the rest of the page.
+
+### Encode read parameters
+
+User/bot lookup and thread-history parameters are encoded in bounded GET queries. This also applies
+to trusted `api_call("users.info", ...)` and `api_call("bots.info", ...)` and `api_call("conversations.replies", ...)` reads;
+Slack ignores JSON parameters for these endpoints. Scalar values are supported,
+absent null options are omitted, and nested or oversized parameters fail before I/O.
+
 ## Verifying an integration
+
+```sh
+cargo test -p channelkit-slack
+```
 
 The full designated Slack smoke also posts a native card, reads back its independent
 action value, HTTPS link and correlation metadata, edits it, and cleans it up. This
@@ -212,68 +344,12 @@ through the host's reachable ingress and acceptance boundary separately.
   returned honestly and never automatically retried.
 - A 2xx response without a message timestamp cannot confirm delivery.
 
-References: [Slack request verification](https://docs.slack.dev/authentication/verifying-requests-from-slack/),
+## References
+
+[Slack request verification](https://docs.slack.dev/authentication/verifying-requests-from-slack/),
 [posting](https://docs.slack.dev/reference/methods/chat.postMessage/), and
 [history limits](https://docs.slack.dev/reference/methods/conversations.replies/),
 [external uploads](https://docs.slack.dev/reference/methods/files.getUploadURLExternal/), and
 [file metadata](https://docs.slack.dev/reference/methods/files.info/).
 
 Actor payload reference: [native stop event](https://docs.slack.dev/reference/events/agent_session_stopped/).
-
-### Host-owned split receipts and large Markdown
-
-`post_observed` calls a `ReceiptObserver` after each accepted part and before sending
-another. A host persists the scoped message reference in that callback. Callback
-failure stops further output and returns `PartialDelivery`, including the newly
-accepted reference. Neither the observer nor this adapter starts a recovery task.
-A host must reconcile interrupted/unknown operations rather than repeat all parts.
-
-`post_markdown` groups up to fifty 12,000-character blocks per Slack message,
-with a 3,000-character notification fallback and at most 600,000 source characters
-(2,400,000 UTF-8 bytes). Its optional observer has the same receipt contract. These
-explicit bounds do not increase the coordinator's ordinary output budget. Hosts
-still authorize/neutralize mentions and limit cumulative output. Unrepresentable
-fence headers become literal text before any write. After a definite `invalid_blocks`
-refusal, large Markdown falls back in bounded 40,000-character plain parts instead
-of letting Slack truncate it; metadata and accepted references survive that path.
-
-`upload_with_options` returns a `SlackUploadedFile` with its ID and optional permalink.
-`SlackUploadOptions` carries either a native initial comment or a Markdown-block
-comment, never both. Native comments are bounded to 40,000 characters and Markdown
-comments to 12,000; the host owns mention safety. Reservation, byte upload and
-completion are never automatically repeated. The full live API command exercises
-native comment acceptance and file-byte readback; Markdown comment rendering and
-provider-origin interactions still require consuming-host qualification.
-
-### Installation-time signed ingress
-
-`Slack::new_ingress(installation, team, signing_secret)` needs no bot token.
-It supports the same signed HTTP and trusted Socket Mode normalization; outbound
-capabilities are unsupported and outbound methods fail before I/O. After OAuth,
-construct a credentialed adapter with the same stable installation identity.
-`verify_signature` exposes the provider's original-byte/timestamp verification
-when a host must authenticate an installation challenge before resolving its team.
-Pass the host's trusted UTC clock, never a timestamp chosen by the requester.
-Neither operation acknowledges durable application acceptance.
-
-### Native history policy
-
-Use `Slack::history_with_context` when a host needs Slack subtypes, files or legacy
-unfurls to decide which records belong in a conversation's backfill. Each record
-pairs its normalized message with `SlackEventContext`; private download URLs are
-omitted. The host still owns page limits, truncation notices, bot/subtype filtering
-and exclusion of the input that triggered backfill. `Adapter::history` uses this
-same parser and returns neutral messages. Actorless system entries such as Slack
-retention tombstones are omitted without inventing an author; they do not discard
-the rest of the page.
-
-Use `post_markdown_single` for an explicit action whose outcome must be one message.
-It accepts the same metadata options and an optional stable `client_msg_id` selected
-by the host. A plain fallback is sent only if the full content fits one post. This
-identifier is correlation data, not a guarantee of provider-side exactly-once delivery;
-the host must still reconcile unknown acceptance.
-
-User/bot lookup and thread-history parameters are encoded in bounded GET queries. This also applies
-to trusted `api_call("users.info", ...)` and `api_call("bots.info", ...)` and `api_call("conversations.replies", ...)` reads;
-Slack ignores JSON parameters for these endpoints. Scalar values are supported,
-absent null options are omitted, and nested or oversized parameters fail before I/O.

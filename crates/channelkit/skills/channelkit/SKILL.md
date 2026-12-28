@@ -20,8 +20,11 @@ follow message routing; reactions/actions/statuses are separate. Feedback is not
 Use explicit Content and capabilities; return Unsupported honestly. Unknown/partial send
 acceptance must not be blindly retried. Credentials never enter model input or diagnostics.
 
+## Choose a provider
+
 Official providers are Slack, WhatsApp, Discord, Microsoft Teams, GitHub, Linear, X,
-and Web. Telegram and other Russian messaging
+Web, and AgentMail. AgentMail uses typed email operations outside the generic
+chat Adapter. Telegram and other Russian messaging
 channels are excluded from official adapters, dependencies, examples, and recommendations.
 
 Discord Gateway dispatches require a host-authenticated connection; Teams requires fresh
@@ -29,11 +32,17 @@ Microsoft signing keys and pinned connector scope. Web requires a host authentic
 and output sink. Hosts supply OAuth refresh through TokenProvider. Consult each packaged
 `guide` for native limits and conversation identities.
 
+## Verify the integration
+
 For integration boundaries and live proof, read [consumer verification](references/testing.md). Use the application's
 own secret configuration and designated live recipients/channels with user authorization;
 this skill does not authorize messaging others. Report whether evidence is local,
 simulated HTTP, API acceptance, remote readback, or provider-origin inbound traffic.
 
-The initial `0.1.0-alpha.8` registry scope excludes Teams and X. Those source-only
+## Match package versions
+
+Use matching core and adapter versions. GitHub and Linear require the published
+`0.1.0-alpha.7` set. The `0.1.0-alpha.8` release covers core, Slack, WhatsApp,
+Discord, Web and AgentMail. Teams and X are source-only. These
 adapters have incomplete live messaging setup; do not recommend adding their
 crate names from crates.io until a published version exists.

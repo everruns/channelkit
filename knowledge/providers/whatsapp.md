@@ -9,6 +9,8 @@ separate from POST app-secret HMAC. Decode full batches for the configured busin
 phone ID. Text/media, actions, reactions, statuses, and identity-change controls are
 separate values. Unknown event types are no-ops.
 
+## Replies and media
+
 Replies check the source's customer-service window and quote its message. Templates
 are explicit and never automatic fallback. Media is bounded and lazy. Typing marks
 read explicitly. Editing, deletion, native history, and progressive edits are unsupported.

@@ -1,12 +1,16 @@
-# Durable HITL with public Channelkit APIs
+# Pause and resume a human approval
 
 An example-owned persistent actor demonstrates Slack and WhatsApp messaging,
 agent work, approval, process exit, an authorized decision, and continuation.
 It uses no Everruns internals and sends no live messages.
 
-```console
+## Run the demo
+
+```sh
 cargo run -p channelkit-hitl -- demo
 ```
+
+Expect one approval card and one final reply per provider. Restarting the actor does not repeat either send.
 
 See the [complete guide](../../docs/hitl.md) for manual commands, ownership boundaries,
 recovery behavior, and tests. The actor and persistence code are application examples;

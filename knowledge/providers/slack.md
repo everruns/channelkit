@@ -7,15 +7,21 @@ title: Slack adapter
 HMAC verifies original bytes and bounded timestamp skew. JSON events and signed forms
 share verification. The installation's workspace is checked before normalization.
 Mention/message duplicates share a semantic ID. Sender names are untrusted input.
+
+## Workspace identity
+
 Typed token inspection discovers the actual workspace and bot user before an adapter
 has a configured team. It uses the host's transport and API origin with no invented
 identity, signing credential, cache or retry. The host binds the result to its own
 installation; inbound data never chooses which credential to inspect.
 
 Replies use the endpoint's token. Normal text and Markdown/card payloads are explicit.
-Native stream support is conditional on a DM thread; other targets buffer. Reactions,
+Native streams require an eligible DM thread. Other targets use throttled post/edit output. Reactions,
 user lookup, modern upload/download, history, status/title, edit/delete are explicit
 operations. Media hosts are restricted; the shared transport never follows redirects.
+
+## File transfers
+
 Downloads cap the caller ceiling at 25 MiB instead of rejecting a larger host
 budget; this preserves Everruns' default 25 MiB intake policy for small files and
 keeps response reads bounded. Uploads retain their separate 20 MiB bound.
@@ -27,6 +33,9 @@ optional thread timestamp rather than sending null. File metadata uses GET with 
 encoded file ID. Live testing caught JSON upload-parameter rejection, null-thread
 completion rejection, and POST file-lookup rejection; regression tests cover these
 request contracts, threaded uploads, Unicode filenames, and query encoding.
+
+## Lookup and history
+
 User/bot lookups and thread replies use bounded GET query parameters, including
 trusted provider calls. A live adopter read found Slack ignoring JSON parameters on these endpoints;
 URL-encoded reads returned the requested bot/profile. A separate own-message probe
@@ -43,6 +52,9 @@ such as retention tombstones, are omitted without inventing an author or discard
 the rest of the page. Native binding live verification caught Slack rejecting null history
 arguments. The CI smoke now reads its sent message through Adapter.history as well
 as the narrowly scoped provider endpoint.
+
+## Streaming and edits
+
 Hosts that already drive a delivery loop can open, append and stop native streams
 explicitly, retaining the serializable scoped message reference between calls.
 Optional recipient context is sent only when supplied. Appends split without
@@ -64,6 +76,9 @@ ambiguous acceptance remain errors, with no automatic retry.
 A definite first-chunk append refusal preserves its retry advice/rejection directly.
 Only accepted-prefix or unknown append failures carry a partial marker; an open
 stream reference alone is not evidence that an append was accepted.
+
+## Ingress modes
+
 Signed HTTP and host-authenticated Socket Mode envelopes share normalization. The
 host owns the socket and ACK policy; public HTTP cannot select the trusted path.
 Socket-only construction requires no HTTP signing secret and explicitly disables
@@ -74,6 +89,9 @@ signature primitive supports authenticating a challenge before host team resolut
 Typed context preserves files, legacy unfurls, surface/subtype and ephemeral source
 references without retaining private download URLs. Semantic message IDs include the
 channel while folding mention/message duplicates.
+
+## Cards and actions
+
 Native card actions have independent values and HTTPS links; bounded host metadata
 is stamped on every split post. Private cards use an explicit requester. Their
 verified response handles stay outside neutral events/context, redact diagnostics,
@@ -92,6 +110,9 @@ message back and replaces only its actions block with a host note. The live gate
 every block type and fails unless Slack keeps them native.
 Download HTTP statuses are preserved as sanitized rejection codes. A transient live
 failure was followed by a passing dedicated suite; no unproved cause is asserted.
+
+## Split deliveries
+
 Observed posting invokes the host for every accepted split part before another is
 sent. Observer failures preserve the latest receipt and halt output. Grouped native
 Markdown has a separate explicit 600,000-character budget, bounded notifications,

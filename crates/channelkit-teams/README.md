@@ -1,13 +1,28 @@
-# channelkit-teams
+# Microsoft Teams for Channelkit
 
-[![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
-[![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
+Verify Bot Connector activities and reply with text or Adaptive Cards in a trusted Teams tenant.
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+[Integration guide](docs/teams.md) · [Channelkit](https://github.com/everruns/channelkit)
 
-Source-only adapter; excluded from the initial alpha registry release.
-Live messaging prerequisites remain incomplete.
+> **Source only.** This adapter is available in the Channelkit checkout.
+> Run the offline tests below to explore it without a live account.
 
-[Integration guide](docs/teams.md).
+## Configure a bot
+
+Install the bot in a designated tenant and pin the app ID, tenant ID and trusted connector service URL. Supply a Bot Connector access token.
+
+| Task | How it works |
+| --- | --- |
+| Signing keys | Fetch Microsoft signing keys and refresh the trusted set at least every 24 hours. |
+| Activities | Verify the token, tenant and service URL before routing messages, actions or reactions. |
+| Replies | Keep the native conversation and activity IDs to reply, edit or remove a message. |
+
+> Live messaging still requires a licensed test tenant and a designated conversation.
+
+## Test locally
+
+Run the contract tests from the Channelkit checkout without provider credentials.
+
+```sh
+cargo test -p channelkit-teams
+```

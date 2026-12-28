@@ -4,11 +4,11 @@
   "gates": {
     "slack_provider_origin_e2e": {
       "status": "blocked",
-      "reason": "Reactions/media scopes and actual inbound/action evidence missing"
+      "reason": "Exact-candidate inbound messages and interactive action evidence required"
     },
     "whatsapp_provider_origin_e2e": {
       "status": "blocked",
-      "reason": "Designated credentials/recipient and inbound/delivered/read evidence missing"
+      "reason": "Exact-candidate recipient-origin inbound and delivery/read evidence required"
     },
     "everruns_candidate_integration": {
       "status": "pending",
@@ -16,7 +16,7 @@
     },
     "target_feature_completion": {
       "status": "pending",
-      "reason": "Socket Mode, OAuth helpers, stream rotation, typed-action derive and progress remain"
+      "reason": "Socket connection supervision, OAuth helpers, stream rotation, typed actions and progress remain"
     },
     "fuzz_and_mutation": {
       "status": "pending",
@@ -56,7 +56,7 @@
     },
     "agentmail_provider_origin_e2e": {
       "status": "pending",
-      "reason": "Source-only adapter; polling and synthetic signatures do not establish provider-origin webhook delivery"
+      "reason": "Polling and synthetic signatures do not establish provider-origin webhook delivery"
     }
   }
 }

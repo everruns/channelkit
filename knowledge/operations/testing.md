@@ -11,6 +11,8 @@ and executable examples are excluded because they are not published library code
 Core tests exercise routing, typed data, hooks, cancellation, scope, bounds, macros,
 errors, and observed history. Provider tests exercise signed bytes and HTTP behavior.
 
+## Recovery examples
+
 The [HITL example](../../docs/hitl.md) adds separate-process recovery tests for both
 providers, including process death after simulated acceptance, ownership release,
 and refusal to repeat an interrupted send. It does not claim live-provider or
@@ -25,21 +27,25 @@ Conflict checks reuse the original signed delivery and stored normalized identit
 regenerating a wall-clock-based fixture with the same nonce can produce a different
 Slack message ID after SQLite lock waits, which tests capacity instead of conflict.
 
+## Consumer integration
+
 The distributed [integration skill](../../skills/channelkit/SKILL.md) targets consuming
 applications. Its references travel with the skill and use resolved crate guides, public
 transport hooks, and host-owned tests/secret configuration. Generic build/test instructions
 belong to the host project. Repository maintenance
 commands, private fixtures, and designated maintainer accounts are not consumer prerequisites.
 
+## Live provider checks
+
 Live tests never skip missing configuration or missing scopes. A limited messaging
 smoke and a complete provider suite are different evidence. Provider-origin inbound
 messages require an actual reachable consuming application. The full v0.1 release
 remains gated on both providers' live evidence and adopter verification.
 
-Trusted `main`/`codex/**` pushes select affected external providers for live CI.
+In the upstream repository, trusted `main`/`codex/**` pushes select affected external providers for live CI.
 Provider paths select that provider; shared core/test-support/dependency changes
-select the alpha publication scope's six external providers. Teams/X source-only
-deferrals are reported explicitly; their offline contracts still run. Manual selections
+select the external providers in the [release scope](../../release/scope.json).
+Deferred providers still run offline contracts. Manual selections
 remain fail-closed for every provider. Web host contracts stay in ordinary CI.
 Manual dispatch verifies workflow-only changes. The protected live environment uses
 a read-only single-config Doppler service token; build steps receive no provider
@@ -48,6 +54,9 @@ explicitly. Per-provider jobs serialize without cancelling active sends/cleanup 
 never retry failed sends automatically. Selector/credential-isolation tests include
 actual Git diffs and child processes. See [live CI setup](../../docs/live-testing.md#repository-ci)
 for path rules, credential maintenance and the current Teams/X prerequisites.
+
+### Token exchange
+
 Teams CI obtains a fresh Bot Connector token using the existing app secret, a pinned
 Microsoft login endpoint and the designated tenant UUID. The exchange refuses
 redirects, bounds its response and sanitizes OAuth errors; loopback HTTP tests verify

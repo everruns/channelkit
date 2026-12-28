@@ -3,25 +3,50 @@
 [![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
 [![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+Route mentions, direct messages, thread replies and feedback through one set of async Rust handlers.
+Use `Channels` for routing or call a provider directly from your existing runtime.
 
-Alpha release candidate. APIs may change; provider-origin inbound and
-delivery verification remains incomplete.
+[Getting started](docs/getting-started.md) · [Channel guides](https://github.com/everruns/channelkit/tree/main/docs) · [API reference](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/)
+
+## Install
+
+The alpha API can change. Add the core and the adapters you need at matching versions.
 
 ```toml
 [dependencies]
 channelkit = "=0.1.0-alpha.8"
+channelkit-slack = "=0.1.0-alpha.8"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/)
-· [Packaged guide](docs/getting-started.md)
+## Follow a thread
 
-The core coordinates adapters with `Channels::builder()`, thread subscriptions,
-message/reaction/action handlers, typed application data, and optional host state hooks.
-Provider crates: `channelkit-slack`, `channelkit-whatsapp`, `channelkit-discord`,
-`channelkit-github`, `channelkit-linear`, and `channelkit-web`.
+```rust
+use channelkit::{Channels, MessageContext};
+use channelkit_slack::Slack;
+
+async fn echo(ctx: MessageContext) -> channelkit::Result<()> {
+    ctx.thread().subscribe().await?;
+    ctx.thread().post(ctx.message().text.clone()).await?;
+    Ok(())
+}
+
+fn channels(slack: Slack) -> channelkit::Result<Channels> {
+    Channels::builder()
+        .adapter(slack)
+        .on_new_mention(echo)
+        .on_subscribed_message(echo)
+        .build()
+}
+```
+
+Your host passes the raw request to `receive`, accepts the work and returns the
+provider response. Call `dispatch` to run the handler. The host owns authorization,
+persistence and recovery.
+
+## Available adapters
+
+Alpha.8 includes Slack, WhatsApp, Discord, Web and AgentMail. For GitHub or
+Linear, use alpha.7 for both the core and adapters. Teams and X are source-only.
 
 [Agent integration skill](https://docs.rs/crate/channelkit/0.1.0-alpha.8/source/skills/channelkit/SKILL.md)
 is included in the package with its references; no maintainer checkout is required.

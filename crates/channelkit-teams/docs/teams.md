@@ -4,18 +4,39 @@ The Teams adapter verifies Bot Connector activities and sends messages through a
 pinned connector service URL. Tenant authorization and app installation remain host
 responsibilities.
 
+> **Source only.** Use the Channelkit checkout for this adapter. Live messaging setup remains incomplete.
+
+## Send a message to a conversation
+
 ```rust,no_run
 use channelkit::{Adapter, Content};
-use channelkit_teams::{Teams, SigningKeys};
+use channelkit_teams::{SigningKeys, Teams};
 use std::sync::Arc;
-# async fn example() -> channelkit::Result<()> {
-let keys = SigningKeys::fetch(Arc::new(channelkit::http::ReqwestTransport::new()?)).await?;
-let teams = Teams::new("tenant-install", "microsoft-app-id", "tenant-id",
-    "https://smba.trafficmanager.net/teams", "host-resolved-connector-access-token", keys)?;
-let conversation = channelkit::ConversationKey::new(channelkit::Provider::Teams,
-    "tenant-install", "host-authorized-native-conversation-id", None)?;
-teams.post(&conversation, Content::Text("Ready.".into())).await?;
-# Ok(()) }
+
+pub async fn example() -> channelkit::Result<()> {
+    let keys = SigningKeys::fetch(Arc::new(
+        channelkit::http::ReqwestTransport::new()?,
+    ))
+    .await?;
+    let teams = Teams::new(
+        "tenant-install",
+        "microsoft-app-id",
+        "tenant-id",
+        "https://smba.trafficmanager.net/teams",
+        "host-resolved-connector-access-token",
+        keys,
+    )?;
+    let conversation = channelkit::ConversationKey::new(
+        channelkit::Provider::Teams,
+        "tenant-install",
+        "host-authorized-native-conversation-id",
+        None,
+    )?;
+    teams
+        .post(&conversation, Content::Text("Ready.".into()))
+        .await?;
+    Ok(())
+}
 ```
 
 ## Setup and credentials
@@ -28,6 +49,8 @@ host installations. Obtain Bot Connector OAuth access tokens using the appropria
 Microsoft application credentials and `https://api.botframework.com/.default` scope.
 Supply a host-owned TokenProvider for refresh; application client secrets, managed
 identity and OAuth storage do not become Channelkit services.
+
+### Refresh signing keys
 
 `SigningKeys::fetch` reads Microsoft's pinned public JWKS URL with no bearer token,
 no redirects and a bounded response. The host refreshes this key set at least every
@@ -44,12 +67,16 @@ standard five-minute skew, fresh signing keys, service URL claim/body, channel a
 tenant. Keys and bodies are bounded. Parsing accepts no agent work or HTTP delivery;
 the host applies acceptance policy and explicitly dispatches events.
 
+### Route activities
+
 Message, update/delete, explicit card action, and reaction add/remove activities are
 normalized. Personal conversations become direct messages; mentions target the
 configured bot identity. Self-authored activities are filtered. Message references
 retain native conversation/activity IDs; thread must be absent. An inbound reaction
 uses `replyToId` to target the original message; native `like` becomes `👍` for the
 shared feedback projection. Buttons or likes are never permission grants.
+
+### Check card actions
 
 Adaptive Card Action.Submit data uses `action_id`; input supports that value and
 Adaptive Card invoke `value.action.data.action_id`. Retain the source activity ID and
@@ -62,9 +89,8 @@ actor/conversation authorization.
 Text/Markdown and Adaptive Cards with explicit actions are supported. `reply` uses the
 saved source activity as the native reply context. Edit/delete, typing, reaction add
 and explicit reaction removal are implemented. Common thumbs-up and heart aliases map
-to native `like` and `heart`; other reaction IDs are passed explicitly. Since several
-reactions can coexist, `react(None)` requires the caller to use `remove_reaction`
-with the original type. Availability and rate limits remain provider controlled.
+to native `like` and `heart`; other reaction IDs are passed explicitly. Use `remove_reaction` with the original type.
+Several reactions can coexist, so `react(None)` is ambiguous. Availability and rate limits remain provider controlled.
 
 History, media transfer and native token streaming are unsupported in this initial
 slice. Core streaming buffers bounded text before a single post/reply. The adapter
@@ -72,13 +98,19 @@ returns sanitized API errors and unknown send outcomes without automatic retries
 
 ## Verification
 
-`cargo test -p channelkit-teams` generates RSA keys at runtime and tests actual signed
+```sh
+cargo test -p channelkit-teams
+```
+
+The local suite generates RSA keys at runtime and tests actual signed
 JWTs, all authentication claims, tenant/service boundaries, endorsements and stale
 keys, plus REST cards/replies/reactions/edit/delete/typing over real loopback HTTP.
 Live Microsoft token acquisition, Teams-origin activities and remote readback remain
 release gates; local synthetic keys are not Microsoft-origin proof.
 
-Sources: [Chat SDK Teams semantics](https://chat-sdk.dev/adapters/official/teams),
+## References
+
+[Chat SDK Teams semantics](https://chat-sdk.dev/adapters/official/teams),
 [Microsoft Bot Connector authentication](https://learn.microsoft.com/en-us/azure/bot-service/rest-api/bot-framework-rest-connector-authentication),
 [Teams reactions](https://learn.microsoft.com/en-us/microsoftteams/platform/agents-in-teams/agent-reactions),
 and [Microsoft's reaction client](https://github.com/microsoft/teams.ts/blob/main/packages/api/src/clients/reaction/reaction.ts).

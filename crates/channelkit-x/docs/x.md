@@ -3,18 +3,34 @@
 Public post threads and private peer conversations have distinct structured keys.
 The adapter never redirects a failed DM into a public post.
 
+> **Source only.** Use the Channelkit checkout for this adapter. Live messaging setup remains incomplete.
+
+## Reply to a public thread
+
 ```rust,no_run
 use channelkit::{Adapter, Content, ConversationKey, Provider};
 use channelkit_x::X;
-# async fn example() -> channelkit::Result<()> {
-let x = X::new("account", "12345", "host-resolved-user-access-token",
-    "host-resolved-consumer-secret")?;
-let thread = ConversationKey::new(Provider::X, "account", "public",
-    Some("1234567890".into()))?;
-let sent = x.post(&thread, Content::Text("Thanks for the question.".into())).await?;
-x.react(&sent.messages[0], Some("👍")).await?;
-x.react(&sent.messages[0], None).await?; // Unlike this post.
-# Ok(()) }
+
+pub async fn example() -> channelkit::Result<()> {
+    let x = X::new(
+        "account",
+        "12345",
+        "host-resolved-user-access-token",
+        "host-resolved-consumer-secret",
+    )?;
+    let thread = ConversationKey::new(
+        Provider::X,
+        "account",
+        "public",
+        Some("1234567890".into()),
+    )?;
+    let sent = x
+        .post(&thread, Content::Text("Thanks for the question.".into()))
+        .await?;
+    x.react(&sent.messages[0], Some("👍")).await?;
+    x.react(&sent.messages[0], None).await?; // Unlike this post.
+    Ok(())
+}
 ```
 
 ## Setup and authentication
@@ -27,6 +43,8 @@ An app-only bearer token cannot perform these user-context operations. Supply a
 host-owned `TokenProvider` for expiring access tokens; Channelkit does not store
 refresh tokens or create OAuth subscriptions.
 
+### Verify Account Activity webhooks
+
 A GET `crc_token` challenge returns the required HMAC response. POST Account Activity
 webhooks verify `x-twitter-webhooks-signature` over raw bytes and require the exact
 `for_user_id`. Like X's protocol, these POST signatures have no timestamp; retain
@@ -37,12 +55,19 @@ posts become positive reaction feedback. Unlikes are not fabricated from missing
 
 ## Identity and operations
 
-Use channel `public`, optional thread = root post ID; `post` replies to that root.
-Use `reply` with the saved Message to reply to the specific inbound post. If an Account
+| Destination | Channel | Thread | Send operation |
+| --- | --- | --- | --- |
+| Public thread | `public` | Root post ID | `post` replies to the root |
+| Specific public post | `public` | Root post ID | `reply` uses the saved message |
+| Direct message | `dm:PEER_USER_ID` | None | Send privately to that peer |
+
+If an Account
 Activity payload omits `conversation_id_str`, the inbound post becomes the local root;
 a host needing a complete canonical conversation can hydrate that ID before routing.
-Private conversations use channel `dm:PEER_USER_ID` with no thread. Group/encrypted
+Group/encrypted
 X Chat conversations use a different protocol and are unsupported here.
+
+### Supported output
 
 Public posting/deletion and private text delivery use API v2. Text and Markdown are
 sent as text, and static cards render as text; interactive buttons and media are
@@ -57,12 +82,18 @@ deletion is supported. API errors are sanitized, and unknown acceptance is not r
 
 ## Verification
 
-`cargo test -p channelkit-x` covers CRC, signed public/private input, self filters,
+```sh
+cargo test -p channelkit-x
+```
+
+The local suite covers CRC, signed public/private input, self filters,
 reply destinations, likes and deletion over real loopback HTTP, and ambiguous sends.
 Live API entitlement, designated public/DM recipients, X-origin events and remote
 readback remain required before claiming live-provider support.
 
-Sources: [Chat SDK X semantics](https://chat-sdk.dev/adapters/official/x),
+## References
+
+[Chat SDK X semantics](https://chat-sdk.dev/adapters/official/x),
 [X Account Activity](https://docs.x.com/x-api/account-activity/introduction),
 [X webhook setup](https://docs.x.com/x-api/account-activity/quickstart), and
 [X API reference](https://docs.x.com/x-api/overview).

@@ -153,7 +153,7 @@ def main():
                     '. Web runs in the ordinary host contract suite.')
             if os.environ['GITHUB_EVENT_NAME'] == 'push':
                 for package, reason in load_scope()['deferred'].items():
-                    summary(f'Source-only, outside this alpha release: {package}. {reason} '
+                    summary(f'Outside this alpha release: {package}. {reason} '
                             'Offline contracts still run; this is not passing live evidence. '
                             'An explicit manual selection still requires every prerequisite.')
             return 0

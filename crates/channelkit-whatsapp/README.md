@@ -1,23 +1,35 @@
-# channelkit-whatsapp
+# WhatsApp for Channelkit
 
-[![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
-[![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
+Receive WhatsApp Business Cloud API messages and status updates. Send contextual replies, interactive lists and approved templates.
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+[Integration guide](docs/whatsapp.md) · [Rust API](https://docs.rs/channelkit-whatsapp/0.1.0-alpha.8/channelkit_whatsapp/) · [crates.io](https://crates.io/crates/channelkit-whatsapp) · [Channelkit](https://github.com/everruns/channelkit)
 
-Alpha release candidate. APIs may change; provider-origin inbound and
-delivery verification remains incomplete.
+## Install
+
+Rust 1.95 or later · MIT · Alpha
 
 ```toml
 [dependencies]
+channelkit = "=0.1.0-alpha.8"
 channelkit-whatsapp = "=0.1.0-alpha.8"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-whatsapp/0.1.0-alpha.8/channelkit_whatsapp/)
-· [Packaged guide](docs/whatsapp.md)
+## Connect a business number
 
-Use the adapter directly or register it with `channelkit::Channels`. Parsing input
-does not acknowledge HTTP or start work. Preserve `DeliveryUnknown` and partial
-receipts; never blindly retry a send with unknown acceptance.
+Configure `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN`. Subscribe your HTTPS endpoint to messages.
+
+| Task | How it works |
+| --- | --- |
+| Verify the endpoint | Use the verification token for the GET challenge and the app secret for signed POST bodies. |
+| Reply to a customer | `reply` quotes the incoming message and checks the customer-service window. |
+| Start a conversation | Call `send_template` with an approved template, language and opted-in recipient. |
+
+> API acceptance gives you a message reference. Track delivery and read status through subsequent webhooks.
+
+## Test locally
+
+Run the contract tests from the Channelkit checkout without provider credentials.
+
+```sh
+cargo test -p channelkit-whatsapp
+```

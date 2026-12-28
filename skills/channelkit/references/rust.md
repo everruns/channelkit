@@ -83,18 +83,39 @@ Use the matching `channelkit-discord`, `channelkit-teams`, `channelkit-github`,
 Constructors take explicit host-resolved configuration; only adapters documenting a
 `from_env` helper supply one. Do not invent environment variable conventions.
 
+### Discord
+
 Discord verifies Ed25519 HTTP interactions; ordinary messages arrive through the host's
 Gateway session. Use `reply` on the saved command Message to complete a deferred reply.
 Keep interaction credentials in a host-provided InteractionStore for restarts.
+
+### Microsoft Teams
+
 Teams verifies Bot Connector RS256 tokens against fresh trusted Microsoft keys; bind
 the app, tenant and connector service URL. Refresh keys outside request parsing.
+
+### GitHub and Linear
+
 GitHub keys distinguish issue comments from PR review threads and namespace their IDs.
 Linear distinguishes comment threads from append-only agent sessions. Elicitation emits
 an activity; the host persists the pending decision and resumes its own work.
+
+### X and Web
+
 X distinguishes public replies from private peer conversations; it uses user-context
 OAuth tokens. Web authenticates ownership through the host and emits to a scoped Sink;
 it neither trusts body user IDs nor serves browser connections.
 
-The initial `0.1.0-alpha.8` registry scope excludes Teams and X. Those source-only
+### AgentMail
+
+Use `channelkit-agentmail` directly for email. Verify the expected inbox and
+the signed webhook before deduplicating events. Keep sender authorization
+separate from routing by plus tag. Persist the idempotency key before sending.
+
+### Version compatibility
+
+Use matching core and adapter versions. GitHub and Linear require the published
+`0.1.0-alpha.7` set. The `0.1.0-alpha.8` release covers core, Slack, WhatsApp,
+Discord, Web and AgentMail. Teams and X are source-only. These
 adapters have incomplete live messaging setup; do not recommend adding their
 crate names from crates.io until a published version exists.

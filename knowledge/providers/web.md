@@ -4,8 +4,9 @@ title: Web contracts
 ---
 # Web contracts
 
-The canonical behavior and limitations live in the packaged [web guide](../../crates/channelkit-web/docs/web.md).
-Provider tests verify signatures or host authentication, scope and bounded output;
-external API contracts use real loopback HTTP with synthetic credentials.
-No live proof is implied by fixtures. See [verification status](../operations/status.md)
-and [trust boundaries](../security/threat-model.md).
+**Browser identity, destination ownership and SSE.** See the [Web guide](../../docs/web.md) for setup and examples.
+
+Derive identity from the host session and verify the requested conversation. Test cross-user access, invalid roles, backpressure and partial stream failure. Sink tests do not prove browser reconnection.
+
+Run `cargo test -p channelkit-web` for local contracts. See
+[verification status](../operations/status.md) and [trust boundaries](../security/threat-model.md).

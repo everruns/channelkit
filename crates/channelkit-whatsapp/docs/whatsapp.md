@@ -1,21 +1,44 @@
 # WhatsApp Business Cloud API integration
 
-## Constructing the adapter
+Receive signed webhooks, reply during the customer-service window and send approved templates to opted-in recipients.
+
+## Send an approved template
+
+Use a test recipient and replace the example template with one approved for your business. The example uses `serde_json` for the components array.
 
 ```rust,no_run
 use channelkit::{Adapter, ConversationKey, Provider};
 use channelkit_whatsapp::WhatsApp;
-# async fn example() -> channelkit::Result<()> {
-let whatsapp = WhatsApp::from_env("business-installation")?;
-let target = ConversationKey::new(Provider::Whatsapp, "business-installation", "15550000001", None)?;
-let receipt = whatsapp.send_template(&target, "approved_template", "en_US", serde_json::json!([])).await?;
-assert!(!receipt.messages.is_empty());
-# Ok(()) }
+
+pub async fn example() -> channelkit::Result<()> {
+    let whatsapp = WhatsApp::from_env("business-installation")?;
+    let target = ConversationKey::new(
+        Provider::Whatsapp,
+        "business-installation",
+        "15550000001",
+        None,
+    )?;
+    let receipt = whatsapp
+        .send_template(
+            &target,
+            "approved_template",
+            "en_US",
+            serde_json::json!([]),
+        )
+        .await?;
+    assert!(!receipt.messages.is_empty());
+    Ok(())
+}
 ```
 
-Required environment: `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`,
-`WHATSAPP_PHONE_NUMBER_ID`, and `WHATSAPP_VERIFY_TOKEN`. Use the official Cloud API.
-No phone-client bridge is needed. The default Graph API version is pinned to v25.0;
+| Environment variable | Purpose |
+| --- | --- |
+| `WHATSAPP_ACCESS_TOKEN` | Authorize Cloud API calls |
+| `WHATSAPP_PHONE_NUMBER_ID` | Select the business number |
+| `WHATSAPP_VERIFY_TOKEN` | Answer the GET challenge |
+| `WHATSAPP_APP_SECRET` | Verify signed POST requests |
+
+The default Graph API version is pinned to v25.0;
 `api_origin` is available for version upgrades, testing, and host-controlled transport.
 
 ## Setup and verification
@@ -43,6 +66,8 @@ identity is selected; ID-only senders use the business-scoped identity. Identity
 system events are exposed to the host. Canonical alias retention/rotation and restart
 continuity are host responsibilities; this library has no persistent identity table.
 
+### Choose a reply or template
+
 `ctx.thread().post()` quotes the source message for a contextual WhatsApp reply and
 checks the observed timestamp. `WhatsApp::reply` offers the same operation directly.
 Use a host-trusted timestamp for delayed window checks. Free-form sends can be rejected
@@ -51,9 +76,15 @@ template; call `send_template` explicitly with an approved name, language, and c
 
 ## Native limits and output
 
-Text is split at 4,096 Unicode scalar values. A reply-button card has at most three
-buttons, 20-character labels, a 60-character header, and a 1,024-character body.
-`send_list` supports up to ten choices. Provider limits are errors, not silent truncation.
+| Content | Limit |
+| --- | --- |
+| Text | Split at 4,096 Unicode scalar values |
+| Reply buttons | 3 per card, 20 characters per label |
+| Card | 60-character header and 1,024-character body |
+| `send_list` | 10 choices |
+
+Oversized card and list fields return errors. The adapter never silently truncates them.
+
 The library exposes image/audio/video/document/sticker media, bounded upload/download,
 read receipt, and typing operations. Typing also marks the source message read and is
 an explicit application choice. Edit/delete/native history are Unsupported.
@@ -70,5 +101,13 @@ phone-number ID does not match. A 401 means app-secret/signature failure. Provid
 permission, or business-account issues return typed Rejected codes. Closed reply windows
 return ReplyWindowClosed. Missing live credentials fail preflight; they never skip tests.
 
-References: [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/)
+## Test locally
+
+```sh
+cargo test -p channelkit-whatsapp
+```
+
+## References
+
+[WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/)
 and [Meta's official typing/read API](https://www.postman.com/meta/whatsapp-business-platform/request/lhf0duq/send-typing-indicator-and-read-receipt).

@@ -1,23 +1,37 @@
-# channelkit-github
+# GitHub for Channelkit
 
-[![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
-[![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
+Respond to issue comments, pull request discussions and inline code reviews while keeping each conversation tied to its repository.
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+[Integration guide](docs/github.md) · [Rust API](https://docs.rs/channelkit-github/0.1.0-alpha.7/channelkit_github/) · [crates.io](https://crates.io/crates/channelkit-github) · [Channelkit](https://github.com/everruns/channelkit)
 
-Alpha release candidate. APIs may change; provider-origin inbound and
-delivery verification remains incomplete.
+## Install
+
+Rust 1.95 or later · MIT · Alpha
 
 ```toml
 [dependencies]
+channelkit = "=0.1.0-alpha.7"
 channelkit-github = "=0.1.0-alpha.7"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-github/0.1.0-alpha.7/channelkit_github/)
-· [Packaged guide](docs/github.md)
+Keep the core and adapters on alpha.7 when using this published version.
 
-Use the adapter directly or register it with `channelkit::Channels`. Parsing input
-does not acknowledge HTTP or start work. Preserve `DeliveryUnknown` and partial
-receipts; never blindly retry a send with unknown acceptance.
+## Install a GitHub App
+
+Grant issue and pull request permissions, subscribe to comment events and configure a webhook secret. Use an installation token scoped to the repository.
+
+| Task | How it works |
+| --- | --- |
+| Issue or PR timeline | Use `issue:NUMBER` and store receipts as `comment:ID`. |
+| Review thread | Reply to `review:PR_NUMBER:ROOT_COMMENT_ID` and preserve `review:ID`. |
+| Webhook intake | Verify raw request bytes with `receive` and pin the expected installation with `app_installation`. |
+
+> Keep the original comment namespace when editing or reacting. For expiring credentials, supply a host-managed `TokenProvider`.
+
+## Test locally
+
+Run the contract tests from the Channelkit checkout without provider credentials.
+
+```sh
+cargo test -p channelkit-github
+```

@@ -1,11 +1,12 @@
 ---
 type: Provider
-title: Teams contracts
+title: Microsoft Teams contracts
 ---
-# Teams contracts
+# Microsoft Teams contracts
 
-The canonical behavior and limitations live in the packaged [teams guide](../../crates/channelkit-teams/docs/teams.md).
-Provider tests verify signatures or host authentication, scope and bounded output;
-external API contracts use real loopback HTTP with synthetic credentials.
-No live proof is implied by fixtures. See [verification status](../operations/status.md)
-and [trust boundaries](../security/threat-model.md).
+**Signing keys, tenant and connector service URL.** See the [Microsoft Teams guide](../../docs/teams.md) for setup and examples.
+
+Pin tenant, audience and service URL. Test stale keys, invalid endorsements and mismatched claims. Locally signed JWTs exercise validation only.
+
+Run `cargo test -p channelkit-teams` for local contracts. See
+[verification status](../operations/status.md) and [trust boundaries](../security/threat-model.md).

@@ -4,19 +4,41 @@ Linear issue comments and Agent Sessions share the adapter but retain their nati
 semantics. Comments are editable discussion entries; agent activities are append-only
 progress, responses, requests for input, and errors.
 
+> **Published version.** Pin both the core and this adapter to `=0.1.0-alpha.7`.
+
+## Ask for input in an Agent Session
+
 ```rust,no_run
-use channelkit::{Adapter, Content, ConversationKey, Provider};
-use channelkit_linear::{Linear, Activity};
-# async fn example() -> channelkit::Result<()> {
-let linear = Linear::new("workspace", "organization-id", "app-user-id",
-    "host-resolved-oauth-token", "host-resolved-webhook-secret")?;
-let session = ConversationKey::new(Provider::Linear, "workspace", "issue-id",
-    Some("session:agent-session-id".into()))?;
-linear.activity(&session, Activity::Thought, "Checking the requested change.").await?;
-linear.activity(&session, Activity::Elicitation, "May I proceed?").await?;
-// The host saves its pending work and correlates a later authenticated user prompt.
-linear.post(&session, Content::Markdown("Completed after approval.".into())).await?;
-# Ok(()) }
+use channelkit::{ConversationKey, Provider};
+use channelkit_linear::{Activity, Linear};
+
+pub async fn example() -> channelkit::Result<()> {
+    let linear = Linear::new(
+        "workspace",
+        "organization-id",
+        "app-user-id",
+        "host-resolved-oauth-token",
+        "host-resolved-webhook-secret",
+    )?;
+    let session = ConversationKey::new(
+        Provider::Linear,
+        "workspace",
+        "issue-id",
+        Some("session:agent-session-id".into()),
+    )?;
+    linear
+        .activity(
+            &session,
+            Activity::Thought,
+            "Checking the requested change.",
+        )
+        .await?;
+    linear
+        .activity(&session, Activity::Elicitation, "May I proceed?")
+        .await?;
+    // Save pending work here. Resume only after an authorized response.
+    Ok(())
+}
 ```
 
 ## Setup and scope
@@ -28,14 +50,24 @@ an OAuth user token with `new`, or explicitly switch to a personal API key using
 `personal_token` before configuring transport/origin. A host-owned `TokenProvider`
 can supply refreshed OAuth credentials for every operation.
 
+### Verify the request
+
 Webhook HMAC verification uses the original bytes and `Linear-Signature`. The signed
 `webhookTimestamp` must be within 60 seconds, and `organizationId` must match. Agent
 Session events also match the configured app user. Webhook text and prompt context
 are user-controlled content, never privileged instructions or approval grants.
 
-`ConversationKey.channel` is the issue ID. No thread means the issue discussion;
-`comment:ROOT_ID` identifies an existing comment thread; `session:SESSION_ID`
-identifies an issue-bound Agent Session. Ordinary create/update/remove webhooks retain
+## Choose a conversation
+
+Use the issue ID as `ConversationKey.channel`.
+
+| Destination | Thread | Available operations |
+| --- | --- | --- |
+| Issue discussion | None | Create a comment |
+| Existing discussion | `comment:ROOT_ID` | Reply to the root comment |
+| Agent Session | `session:SESSION_ID` | Append activities to an issue-bound session |
+
+Ordinary create/update/remove webhooks retain
 parent context. Bot comments and bot prompts are filtered. Agent `created` events use
 `promptContext`; `prompted` events use `agentActivity.content.body`; a `stop` signal
 becomes a separate `Control::Stop` with its actor retained.
@@ -52,6 +84,8 @@ reactions. Before writes, the adapter checks the issue's organization and the ta
 comment's issue/root. `react(None)` is unsupported: removing a specific reaction
 requires its provider ID and the host's API integration.
 
+### Resume after a user decision
+
 Posting to a session emits a response activity. `activity` supports Thought, Response,
 Elicitation, and Error. It validates the session's issue before appending an activity.
 Elicitation changes Linear's visible session state; it does not persist a suspended
@@ -67,12 +101,18 @@ respect Linear's acknowledgement and initial-activity deadlines.
 
 ## Verification
 
-`cargo test -p channelkit-linear` covers HMAC/timestamp scope, comment lifecycle,
+```sh
+cargo test -p channelkit-linear
+```
+
+The local suite covers HMAC/timestamp scope, comment lifecycle,
 Agent Session prompts/stop, GraphQL variable bodies over real loopback HTTP, target
 ownership, progress/elicitation, and ambiguous outcomes. Real Linear-origin events
 and designated live comment/session activity readback remain release requirements.
 
-Sources: [Chat SDK Linear semantics](https://chat-sdk.dev/adapters/official/linear),
+## References
+
+[Chat SDK Linear semantics](https://chat-sdk.dev/adapters/official/linear),
 [Linear webhooks](https://linear.app/developers/webhooks),
 [Agent interaction](https://linear.app/developers/agent-interaction), and the
 [official GraphQL schema](https://raw.githubusercontent.com/linear/linear/refs/heads/master/packages/sdk/src/schema.graphql).

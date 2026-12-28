@@ -40,7 +40,8 @@ In another terminal:
 
 ```console
 cargo run -p channelkit-webhook-service -- send-demo http://127.0.0.1:3000 slack
-curl -H 'Authorization: Bearer synthetic-offline-operator-token-00000001' \
+demo_token=synthetic-offline-operator-token-00000001
+curl -H "Authorization: Bearer $demo_token" \
   http://127.0.0.1:3000/runs
 ```
 
@@ -77,6 +78,8 @@ Offline installations are both `hitl-demo`; configured installations are `slack`
 `whatsapp`. Unknown/unconfigured installations fail. Operator endpoints require the
 Bearer token; credentials and authorization headers never enter the database.
 
+### Commit incoming events
+
 The [schema](../examples/webhook-service/src/schema.sql) contains `inbox` and `runs`:
 
 - Inbox identity includes provider, installation and semantic event ID. Identical
@@ -108,11 +111,15 @@ Reactions cannot approve work. Duplicate/conflicting decisions cannot reopen a r
 The normalized decision commits before continuation, and the prepared draft/receipts
 survive restarts without serializing a Rust future.
 
-Before output, the host commits SendingApproval or SendingReply. A process crash or
+### Recover after a crash
+
+Before output, the host commits `SendingApproval` or `SendingReply`. A process crash or
 unknown/failed send leaves an inspectable blocked run; startup marks interrupted
 send phases for reconciliation. It **does not automatically resend**. This deliberately
 small example provides no operator repair endpoint: inspect the saved intent and real
 provider evidence before implementing an authorized reconciliation procedure.
+
+### Check the WhatsApp reply window
 
 WhatsApp's reply window remains authoritative. If it closes after approval but before
 continuation, the approved decision stays persisted and the run blocks. No template
@@ -136,8 +143,8 @@ Required host configuration:
 - Slack's adapter variables plus `SLACK_APPROVER_ID`.
 - WhatsApp's adapter variables plus `WHATSAPP_APPROVER_ID`.
 
-See the [Slack guide](../crates/channelkit-slack/docs/slack.md),
-[WhatsApp guide](../crates/channelkit-whatsapp/docs/whatsapp.md), and
+See the [Slack guide](slack.md),
+[WhatsApp guide](whatsapp.md), and
 [designated live-test requirements](live-testing.md) for permissions and setup.
 The listener is loopback-only: the host must provide a reachable HTTPS reverse proxy,
 TLS, request/connection limits, installation lookup and production authorization.

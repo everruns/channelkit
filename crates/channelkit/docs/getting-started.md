@@ -6,7 +6,7 @@ routes, agent code, and any persistence it needs.
 
 ## Installation
 
-The initial registry release is `0.1.0-alpha.8`, requiring Rust 1.95 or newer.
+The current Rust release is `0.1.0-alpha.8`, requiring Rust 1.95 or newer.
 Use exact prerelease dependencies while the API is evolving:
 
 ```toml
@@ -16,16 +16,18 @@ channelkit-slack = "=0.1.0-alpha.8"
 channelkit-whatsapp = "=0.1.0-alpha.8"
 ```
 
-Additional published adapters are `channelkit-discord`, `channelkit-github`,
-`channelkit-linear`, and `channelkit-web`. Teams and X remain source-only and are
-excluded from this release. Development and CI use Rust 1.97.
+Discord, Web and AgentMail also ship at `0.1.0-alpha.8`. For GitHub or Linear,
+pin the adapter, core and other adapters together at `=0.1.0-alpha.7`.
+Teams and X remain source-only. Development uses Rust 1.97.
+
+## What the alpha covers
 
 This alpha has signed fixtures, real loopback HTTP integration tests, restart/HITL
 host examples, and separate library/host line-coverage gates of at least 95%.
 Slack's designated live suite covers post/readback/edit, reactions and media;
 WhatsApp covers approved-template API acceptance; Discord, GitHub and Linear cover
 API acceptance and cleanup. These are not provider-origin inbound, delivered/read,
-or deployed-adopter proof. Full v0.1 release requirements remain open. Socket Mode,
+or deployed-adopter proof. Full v0.1 release requirements remain open. Hosts manage Socket Mode connections.
 OAuth installation helpers, stream rotation, typed-action derive and general progress
 rendering are not implemented. Hosts own durable execution and token refresh.
 
@@ -33,17 +35,19 @@ The portable [agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.8/source
 and its references are included under `skills/channelkit/` in the core crate archive.
 They describe integration contracts, without maintainer commands or accounts.
 
-## Ordinary builders and macros
+## Build a card and register handlers
 
 ```rust
-use channelkit::{Button, Card, card};
-let content = card! {
-    title: "Choose the next step",
-    body: "Summary or full report?",
-    actions: [Button::new("summary", "Summary"), Button::new("report", "Full report")],
-}?;
-assert_eq!(content.actions.len(), 2);
-# Ok::<(), channelkit::Error>(())
+fn main() -> channelkit::Result<()> {
+    use channelkit::{Button, Card, card};
+    let content = card! {
+        title: "Choose the next step",
+        body: "Summary or full report?",
+        actions: [Button::new("summary", "Summary"), Button::new("report", "Full report")],
+    }?;
+    assert_eq!(content.actions.len(), 2);
+    Ok(())
+}
 ```
 
 `Channels::builder().adapter(slack).adapter(whatsapp).on_message(handler).build()`
@@ -53,12 +57,12 @@ to `MessageContext<AppData>`. `.state(host_state)` is optional; bounded memory s
 is the default. `channels! { adapters: [...], data: value, on_message: handler }`
 expands to the same builder and returns the same configuration errors.
 
-```compile_fail
+```rust,compile_fail
 // Unknown macro configuration is a compiler error, not an ignored option.
 let _ = channelkit::card! { unexpected: "field" };
 ```
 
-```compile_fail
+```rust,compile_fail
 // Invalid handler/event types are rejected by Rust.
 use channelkit::MessageContext;
 fn wrong(_: u32) {}
@@ -67,11 +71,14 @@ let _: fn(MessageContext) = wrong;
 
 ## Request lifecycle
 
-A provider adapter or `Channels::receive` verifies raw bytes and returns `Ingress`:
-a provider response plus normalized events. It does not acknowledge HTTP or start
-handlers. The application first accepts events into its chosen execution policy,
-then returns the response, and calls `dispatch` explicitly. A memory handoff is not
-crash-safe. Everruns can use its own queue and recovery without another runtime.
+| Step | Who acts | What happens |
+| --- | --- | --- |
+| 1. Verify | Adapter or `Channels::receive` | Check the original request and return `Ingress` with events and a suggested response. |
+| 2. Accept | Host | Deduplicate and save work according to your recovery policy. An in-memory handoff can be lost on restart. |
+| 3. Acknowledge | Host | Return the provider response after acceptance. |
+| 4. Dispatch | Host | Call `dispatch` to run the selected handler. |
+
+### Select a handler
 
 Use `.on_new_mention`, `.on_direct_message`, `.on_subscribed_message`, `.on_message`,
 `.on_reaction`, `.on_action`, `.on_command`, and `.on_event` for lifecycle/control/status
@@ -94,16 +101,27 @@ provider message references. Use `.like()`, `.react(emoji)`, `.edit(content)`, a
 and check its reply window; uncontextualized sends leave the provider authoritative.
 
 ```rust
-use channelkit::{ConversationKey, Provider, split_text};
-let key = ConversationKey::new(Provider::Slack, "installation", "channel", Some("1.000".into()))?;
-assert_eq!(key.provider, Provider::Slack);
-assert_eq!(split_text("🙂αβ", 2)?, vec!["🙂α", "β"]);
-# Ok::<(), channelkit::Error>(())
+fn main() -> channelkit::Result<()> {
+    use channelkit::{ConversationKey, Provider, split_text};
+    let key = ConversationKey::new(
+        Provider::Slack,
+        "installation",
+        "channel",
+        Some("1.000".into()),
+    )?;
+    assert_eq!(key.provider, Provider::Slack);
+    assert_eq!(split_text("🙂αβ", 2)?, vec!["🙂α", "β"]);
+    Ok(())
+}
 ```
+
+### Read history
 
 Native history reports pagination and completeness. Observed in-process history
 is bounded, omits outgoing split/stream output and can omit older content, and always reports `native = false` and
 `complete = false`. It must not be described as a remote conversation archive.
+
+### Stream and cancel output
 
 Streams have shared byte/chunk/deadline limits, including empty chunks and stalled
 sources. Control events retain optional actors; authorize stop requests using the
@@ -117,7 +135,11 @@ return `PartialDelivery` with confirmed references; never blindly resend them.
 
 ## Executable examples
 
-`cargo run -p channelkit-echo -- --offline` runs the same handler against both real
+```sh
+cargo run -p channelkit-echo -- --offline
+```
+
+The echo demo runs the same handler against both real
 adapter implementations using a deterministic transport. Provider integration tests
 run signed ingress through real loopback HTTP. Live commands and their prerequisites
 are documented separately. See repository `docs/live-testing.md` and `docs/security.md`.
@@ -130,6 +152,8 @@ configured positive/negative wire IDs). `FeedbackEvent` retains the actor and or
 reaction/action. Removed reactions and clears remain distinguishable; they are not
 new positive/negative votes. No projection grants approval. Message identity checks
 provider, installation, channel and message ID, even when Slack omits a root thread.
+
+## Slack Markdown
 
 Long Slack Markdown preserves fenced code blocks when splitting across messages,
 including language hints and Unicode text. Inline Markdown still uses the provider's

@@ -8,8 +8,7 @@ No PR acceptance during initial development. Make clear Conventional Commits and
 merge directly into main after local checks and branch CI pass. Verify main CI.
 The complete `v0.1.0` target must not be tagged/published while provider-origin,
 packaging or adopter gates are incomplete. No complete v0.1 release is claimed.
-Registry credentials and public hosting are separate prerequisites; an internal
-GitHub repository is not public documentation.
+Public source availability does not establish registry publication or a deployed docs site.
 
 Package libraries with canonical crate-contained guides. In a temporary staged
 registry, check sibling dependency resolution and a consumer with no workspace/path
@@ -23,6 +22,8 @@ See [testing](testing.md), [verification status](status.md), and
 On October 13, 2026 the official crates.io API returned 404 for `channelkit`,
 `channelkit-slack`, and `channelkit-whatsapp`. This is availability evidence, not a
 reservation. Recheck names/ownership before the first publish.
+
+## Prepare candidate evidence
 
 After the final candidate commit, copy `release/evidence.example.json` to the ignored
 `release/evidence.json`, fill its exact revision and sanitized artifact pointers, and
@@ -50,6 +51,8 @@ external providers' live API evidence. Copy `release/alpha-evidence.example.json
 to ignored `release/evidence.json` after the candidate commit; never fabricate passing
 provider-origin, deployed-host, adopter or delivery evidence.
 
+### Upload and verify the alpha
+
 Publish to crates.io in listed dependency order, starting with core. Check actual
 registry state before each upload, wait for the core index entry, and run `cargo publish`
 with verification enabled. Never automatically retry an unknown upload outcome.
@@ -60,7 +63,7 @@ After upload, verify every exact version/checksum/source SHA, download packaged 
 and skill files and compare their bytes, run a fresh registry-only consumer without
 path patches (including the no-SQL boundary), and verify versioned docs.rs pages.
 Publish the immutable tag and release notes with checksums and an explicit alpha label.
-The source repository remains internal unless separately authorized to change visibility.
+The source repository and repository-hosted guides are public.
 Public consumers get versioned Rustdoc/guides and the core's packaged portable skill;
 standalone site deployment and full Everruns adoption remain open.
 
@@ -91,6 +94,8 @@ for uploads. Existing versions are downloaded and checked against the source SHA
 checksum and packaged docs/skills before being skipped; upload errors stop the job.
 The workflow cannot publish stable/full-target versions through the alpha policy.
 
+### Check registry authentication
+
 Attach the ignored exact-candidate evidence as `candidate-evidence.json` when preparing
 the corresponding GitHub prerelease. Verify OIDC without uploading another version:
 
@@ -110,6 +115,8 @@ See [crates.io trusted publishing](https://crates.io/docs/trusted-publishing).
 all four ABI3 wheels and all four N-API binaries, verifies package inventory, and
 records SHA-256 digests plus the exact source revision in `manifest.json`.
 There is no source-only placeholder or install-time downloader.
+
+### Promote native packages
 
 Dispatch `publish-bindings.yml` from main with that main push's successful Native
 bindings run ID. It requires exact-source green quality and Slack/WhatsApp live

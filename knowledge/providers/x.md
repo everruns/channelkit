@@ -4,8 +4,9 @@ title: X contracts
 ---
 # X contracts
 
-The canonical behavior and limitations live in the packaged [x guide](../../crates/channelkit-x/docs/x.md).
-Provider tests verify signatures or host authentication, scope and bounded output;
-external API contracts use real loopback HTTP with synthetic credentials.
-No live proof is implied by fixtures. See [verification status](../operations/status.md)
-and [trust boundaries](../security/threat-model.md).
+**Public threads and private peer messages.** See the [X guide](../../docs/x.md) for setup and examples.
+
+Retain semantic event IDs across restarts. A signed POST carries no timestamp. Test that a failed DM never becomes public and that likes stay on public posts.
+
+Run `cargo test -p channelkit-x` for local contracts. See
+[verification status](../operations/status.md) and [trust boundaries](../security/threat-model.md).

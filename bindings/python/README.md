@@ -3,9 +3,15 @@
 Native Python bindings to Channelkit's Rust Slack and WhatsApp adapters. A library
 for application-owned agents: no server, database, agent runtime, or background worker.
 
+## Install
+
 ```sh
 python -m pip install 'channelkit==0.1.0a1'
 ```
+
+## Send a Slack message
+
+Use a designated test channel and provide the workspace ID, bot token and signing secret through your host environment. This example posts a real message.
 
 ```python
 import asyncio
@@ -42,6 +48,8 @@ for event in ingress["events"]:
 # A durable host should persist accepted events before acknowledging them.
 ```
 
+## Reply on WhatsApp
+
 `WhatsApp(installation, phone_number_id, token, app_secret, verify_token)`
 verifies Meta signatures and GET verification challenges. `reply(message, text)`
 uses the verified message's timestamp for WhatsApp's customer-service window.
@@ -59,6 +67,8 @@ Provider-specific unsupported operations fail explicitly. Helpers `text`,
 `conversation`, and Unicode-aware `split_text` are validated by Rust.
 Type hints ship with the package.
 
+### Handle uncertain sends
+
 Catch `ChannelkitError` and inspect `code`, `details`, `retry_after_ms`, and
 `confirmed`. `DeliveryUnknown` must **never** be blindly retried.
 `PartialDelivery` includes confirmed message references and `details["source"]`.
@@ -70,6 +80,8 @@ errors. Keep credentials in your host's secret manager; never log request header
 binding does **not** expose the coordinator, durable hooks, streaming, media,
 Slack-specific extensions, or other provider adapters. Use Rust for those APIs.
 The host owns long-running approvals, persistence, recovery, and authorization.
+
+## Supported platforms
 
 CPython 3.10+ (regular GIL builds): macOS 11+ arm64/x64, Windows x64, and
 Linux x64 glibc 2.35+. No musl, free-threaded Python, or other-platform claim.

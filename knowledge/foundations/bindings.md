@@ -10,6 +10,8 @@ agent loop, durability implementation, or runtime storage enters a library subtr
 `publish=false` on the FFI Cargo manifests prevents accidental crates.io uploads;
 the dependency policy still treats all three binding crates as library roots.
 
+## Platforms and versions
+
 PyO3 ABI3 targets regular CPython 3.10+; napi-rs N-API targets Node 20+.
 Initial binary targets: macOS 11+ arm64/x64, Windows x64, Linux x64 glibc 2.35+.
 No musl or free-threaded Python guarantee. npm bundles all four native binaries,
@@ -20,6 +22,8 @@ alpha sequence independently within the same Rust base version. `0.1.0-alpha.2`
 reformats the npm guide without changing the Rust adapter API. The distribution
 manifest records Rust, Python and npm versions separately.
 
+## Supported operations
+
 The direct-adapter surface covers authenticated receive, conversations, content,
 post, reply, reactions, edit/delete/history/typing where supported, and WhatsApp
 explicit templates. Rust JSON models are preserved. A Slack reply posts to the
@@ -28,7 +32,9 @@ WhatsApp reply validates the trusted message timestamp; post leaves window polic
 to Meta, mapping its rejection to ReplyWindowClosed. Hosts must authorize events
 and keep trustworthy reply context. Provider capabilities describe the Rust adapter,
 not completeness of the foreign API. Coordinator, durable hooks, streaming, media,
-provider extensions and the other six adapters remain Rust-only.
+provider extensions and the other seven providers remain Rust-only.
+
+## Verification
 
 Both FFI libraries are thin envelope/async glue and tested by importing actual
 installed packages. Shared bridge behavior remains in the Rust coverage gate.

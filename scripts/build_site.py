@@ -6,6 +6,8 @@ import html
 import json
 import re
 import shutil
+import subprocess
+import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'site/dist'
@@ -14,6 +16,14 @@ if OUT.exists():
 OUT.mkdir(parents=True)
 # Public artifact layout mirrors source paths, keeping relative links resolvable.
 paths = list(ROOT.glob('*.md'))
+# Supporting files linked from the canonical Markdown and README badges.
+paths.extend(ROOT / name for name in (
+    'LICENSE', 'Cargo.toml', '.github/workflows/ci.yml', '.github/workflows/live.yml',
+    'bindings/python/LICENSE', 'release/scope.json', 'release/evidence.example.json', 'scripts/everruns_consumer.py',
+    'crates/channelkit-slack/tests/incremental_stream.rs',
+    'crates/channelkit-slack/tests/ingress_context.rs',
+    'crates/channelkit-slack/tests/message_options.rs',
+))
 for directory in ('docs', 'knowledge', 'skills'):
     paths.extend(ROOT.glob(f'{directory}/**/*.md'))
 for directory in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelkit-discord', 'channelkit-teams', 'channelkit-github', 'channelkit-linear', 'channelkit-x', 'channelkit-web', 'channelkit-agentmail'):
@@ -22,9 +32,16 @@ for example in ('hitl', 'providers', 'webhook-service'):
     for pattern in ('**/*.md', '**/*.rs', '**/*.sql', 'Cargo.toml'):
         paths.extend(ROOT.glob(f'examples/{example}/{pattern}'))
 paths.extend(ROOT.glob('bindings/*/README.md'))
+# Never bundle untracked local notes, ignored credentials or symlink targets.
+tracked = set(subprocess.check_output(
+    ['git', 'ls-files', '-z'], cwd=ROOT, text=True).split('\0'))
 manifest = []
 for path in sorted(paths):
     relative = path.relative_to(ROOT)
+    if str(relative) not in tracked:
+        continue
+    if path.is_symlink() or path.resolve() != path:
+        raise SystemExit(f'Refusing to bundle a symlink: {relative}')
     data = path.read_bytes()
     target = OUT / relative
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -35,14 +52,18 @@ for path in sorted(paths):
 skill_files = [file for file in manifest if file['path'].startswith('skills/channelkit/')]
 (OUT / '.well-known').mkdir()
 (OUT / '.well-known/skills.json').write_text(json.dumps({'schema_version': 1, 'skills': [{'name': 'channelkit', 'description': 'Integrate Rust messaging adapters with application-owned agents', 'main_resource': 'skills/channelkit/SKILL.md', 'files': skill_files}]}, indent=2) + '\n')
-shutil.make_archive(str(OUT / 'channelkit-skill'), 'zip', ROOT / 'skills', 'channelkit')
+with zipfile.ZipFile(OUT / 'channelkit-skill.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+    for file in skill_files:
+        path = OUT / file['path']
+        archive.write(path, path.relative_to(OUT / 'skills'))
 (OUT / 'llms.txt').write_text('# Channelkit\n\nRust library alpha 0.1.0-alpha.8. Teams and X are source-only. No service or database.\n\n' + '\n'.join(f'- [{file["path"]}]({file["path"]})' for file in manifest if file['path'].startswith(('docs/', 'crates/', 'skills/', 'examples/hitl/', 'examples/providers/', 'examples/webhook-service/'))) + '\n')
 
 # The landing page links canonical Markdown and Rustdoc; docs remain readable raw text.
 links = [('Python bindings', 'bindings/python/README.md'), ('Node bindings', 'bindings/node/README.md'), ('Getting started', 'api/channelkit/guide/index.html'), ('Slack guide', 'api/channelkit_slack/guide/index.html'), ('WhatsApp guide', 'api/channelkit_whatsapp/guide/index.html'), ('Provider tour', 'examples/providers/README.md'), ('Durable HITL example', 'docs/hitl.md'), ('HTTP and SQLite host', 'docs/webhook-service.md'), ('Embedding and Everruns', 'docs/embedding.md'), ('Security', 'docs/security.md'), ('Live verification', 'docs/live-testing.md'), ('Current limitations', 'knowledge/operations/status.md'), ('Integration skill', 'skills/channelkit/SKILL.md'), ('API reference', 'api/channelkit/index.html')]
 links[3:3] = [('Discord guide', 'api/channelkit_discord/guide/index.html'), ('Teams guide', 'api/channelkit_teams/guide/index.html'), ('GitHub guide', 'api/channelkit_github/guide/index.html'), ('Linear guide', 'api/channelkit_linear/guide/index.html'), ('X guide', 'api/channelkit_x/guide/index.html'), ('Web guide', 'api/channelkit_web/guide/index.html'), ('AgentMail guide', 'api/channelkit_agentmail/guide/index.html')]
+links.insert(0, ('All channel guides and examples', 'docs/README.md'))
 items = ''.join(f'<li><a href="{html.escape(path)}">{html.escape(title)}</a></li>' for title, path in links)
-(OUT / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channelkit documentation</title><style>body{font:18px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#17212b}a{color:#174ea6}li{margin:.5rem 0}code{background:#eef1f4;padding:.1rem .3rem}</style><main><h1>Channelkit</h1><p>Async Rust messaging for application-owned agents. Slack, WhatsApp, Discord, Teams, GitHub, Linear, X, Web and AgentMail. A library with no service or database.</p><p>Alpha 0.1.0-alpha.8: core, Slack, WhatsApp, Discord, GitHub, Linear, Web and AgentMail. Teams and X are source-only. See verification status before relying on a capability.</p><h2>Documentation</h2><ul>' + items + '</ul><p>Canonical Markdown, <a href="llms.txt">agent index</a>, <a href="manifest.json">SHA-256 manifest</a>, <a href=".well-known/skills.json">skill discovery</a>, and <a href="channelkit-skill.zip">downloadable skill</a>.</p></main></html>\n')
+(OUT / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Channelkit documentation</title><style>body{font:18px/1.6 system-ui;max-width:48rem;margin:3rem auto;padding:0 1rem;color:#17212b}a{color:#174ea6}li{margin:.5rem 0}code{background:#eef1f4;padding:.1rem .3rem}</style><main><h1>Channelkit</h1><p>Async Rust messaging for application-owned agents. Slack, WhatsApp, Discord, Teams, GitHub, Linear, X, Web and AgentMail. A library with no service or database.</p><p>Rust 0.1.0-alpha.8 includes core, Slack, WhatsApp, Discord, Web and AgentMail. GitHub and Linear remain on alpha.7. Teams and X are source-only. See verification status before relying on a capability.</p><h2>Documentation</h2><ul>' + items + '</ul><p>Canonical Markdown, <a href="llms.txt">agent index</a>, <a href="manifest.json">SHA-256 manifest</a>, <a href=".well-known/skills.json">skill discovery</a>, and <a href="channelkit-skill.zip">downloadable skill</a>.</p></main></html>\n')
 rustdoc = ROOT / 'target/doc'
 if (rustdoc / 'channelkit/index.html').exists():
     shutil.copytree(rustdoc, OUT / 'api', ignore=shutil.ignore_patterns('.lock'))
@@ -52,4 +73,11 @@ for file in manifest:
     data = (OUT / file['path']).read_bytes()
     assert hashlib.sha256(data).hexdigest() == file['sha256']
     assert len(data) == file['bytes']
+    if file['path'].endswith('.md'):
+        text = re.sub(r'```.*?```', '', data.decode(), flags=re.S)
+        for link in re.findall(r'\]\(([^)]+)\)', text):
+            target = link.split('#', 1)[0]
+            if target and not re.match(r'\w+://', target):
+                if not (OUT / file['path']).parent.joinpath(target).exists():
+                    raise SystemExit(f"{file['path']}: missing site target {target}")
 print(f'Documentation and skill build PASS: {len(manifest)} canonical files; API reference included')

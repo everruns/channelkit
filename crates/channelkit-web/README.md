@@ -1,23 +1,35 @@
-# channelkit-web
+# Web for Channelkit
 
-[![MIT](https://img.shields.io/badge/license-MIT-3c9c51)](https://opensource.org/license/mit)
-[![Rust 1.95+](https://img.shields.io/badge/rust-1.95%2B-dc6b35)](https://www.rust-lang.org/)
+Connect an authenticated browser conversation to a Rust handler. Stream responses over server-sent events using the AI SDK or AG-UI protocol.
 
-Async Rust messaging for application-owned agents. Channelkit is a library with no
-service, database, migrations, or durable worker. Your application owns HTTP,
-authorization, agents, persistence, and recovery.
+[Integration guide](docs/web.md) · [Rust API](https://docs.rs/channelkit-web/0.1.0-alpha.8/channelkit_web/) · [crates.io](https://crates.io/crates/channelkit-web) · [Channelkit](https://github.com/everruns/channelkit)
 
-Alpha release candidate. APIs may change; provider-origin inbound and
-delivery verification remains incomplete.
+## Install
+
+Rust 1.95 or later · MIT · Alpha
 
 ```toml
 [dependencies]
+channelkit = "=0.1.0-alpha.8"
 channelkit-web = "=0.1.0-alpha.8"
 ```
 
-[Versioned API and guide](https://docs.rs/channelkit-web/0.1.0-alpha.8/channelkit_web/)
-· [Packaged guide](docs/web.md)
+## Connect your HTTP handler
 
-Use the adapter directly or register it with `channelkit::Channels`. Parsing input
-does not acknowledge HTTP or start work. Preserve `DeliveryUnknown` and partial
-receipts; never blindly retry a send with unknown acceptance.
+Implement `Authenticator` with your session and conversation checks. Implement `Sink` to route writes to the correct browser connection.
+
+| Task | How it works |
+| --- | --- |
+| Authenticate | Derive the user ID from the session and verify ownership of the requested conversation. |
+| Receive | Pass the final user message or explicit action to the adapter. Accept work in your host. |
+| Stream | Encode each output with `Protocol::AiSdk` or `Protocol::AgUi` and close the response in the host. |
+
+> Route output by both user and conversation. Your server owns backpressure, cancellation and recovery after a disconnect.
+
+## Test locally
+
+Run the contract tests from the Channelkit checkout without provider credentials.
+
+```sh
+cargo test -p channelkit-web
+```

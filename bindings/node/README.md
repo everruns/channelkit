@@ -14,6 +14,8 @@ This is an **alpha release**. Native binaries ship inside the package; installat
 
 ## Send a Slack message
 
+This example posts a real message. Use a designated test channel and configure the environment variables listed below.
+
 ```js
 const { Slack } = require('@everruns/channelkit');
 

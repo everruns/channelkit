@@ -7,8 +7,14 @@ title: Verification status
 The development snapshot implements the coordinator and Slack, WhatsApp, Discord,
 Teams, GitHub, Linear, X, Web, and AgentMail adapters without
 service/DB infrastructure. Source and executable local tests are the evidence for
-individual APIs. `PLAN.md` records the wider v0.1 target and must not be treated as an
-implemented feature inventory.
+individual APIs. The [v0.1 roadmap](roadmap.md) tracks remaining implementation and release requirements.
+
+## Current public packages
+
+[Rust 0.1.0-alpha.8](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.8)
+covers core, Slack, WhatsApp, Discord, Web and AgentMail. GitHub and Linear remain
+on alpha.7. Teams and X are source-only. The dated entries below describe the
+evidence available at each milestone.
 
 ## AgentMail email qualification: November 26, 2026
 
@@ -207,7 +213,7 @@ The OIDC workflow is prepared for subsequent alpha releases; registry trust reco
 and an actual authentication-only run must be verified before claiming it configured.
 A scoped bootstrap credential is not retained as a GitHub secret.
 
-## Latest live-provider evidence: October 30, 2026
+## Live-provider evidence from October 30, 2026
 
 The designated Slack app was reinstalled with the three missing reaction/file scopes.
 The full live suite passed authentication, Markdown post/readback, edits, reaction
@@ -330,8 +336,7 @@ evidence uses signed synthetic input and a simulated provider transport.
 The full Slack live gate stopped at reactions with `missing_scope`, before media.
 No WhatsApp live credentials were found in the inspected Doppler configs. Local
 fixtures are not provider-origin proof; source consumers are not deployed-adopter
-proof. The library has not been published or deployed into Everruns. The repository
-is currently internal, so repository-hosted guides are not yet public documentation.
+proof. At this early milestone the library had not yet been published or deployed into Everruns.
 
 ## Open target features
 

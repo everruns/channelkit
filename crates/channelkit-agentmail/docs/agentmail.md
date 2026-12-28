@@ -1,40 +1,91 @@
 # AgentMail email transport
 
-Typed email adapter in the Rust alpha. The host supplies its API
-key, an exact inbox identity and a bounded HTTP transport. Credentials have no
-Debug representation. All requests use the fixed AgentMail HTTPS origin.
+Read an inbox, route messages by recipient, and reply in the original thread.
+AgentMail uses typed email operations so you can keep the envelope, plain text
+and HTML together. Use `AgentMail` directly, outside the chat `Adapter` interface.
 
-`AgentMail::verify_inbox` verifies access before binding an inbox. `list_received`
-returns at most 100 message summaries with a continuation token. `get_message`
-fetches one body, validating both inbox and message identity. The caller decides
-which previews warrant a full read.
+## Connect an inbox
 
-`verify_received` verifies Svix HMAC against the original request bytes and a
-bounded timestamp before parsing. Only `message.received` becomes incoming work;
-receipts and security notifications do not launch another agent. The host must
-persist and deduplicate before acknowledging, and reconcile provider history.
+Add `channelkit` and `channelkit-agentmail` at `=0.1.0-alpha.8`. Pass the API
+key from your secret manager and the exact inbox address. The client uses a
+fixed HTTPS origin and a bounded transport. Its credentials stay out of `Debug`.
 
-`EmailSend` preserves text and optional HTML. Sending requires a stable, host-owned
-idempotency key. Replies set explicit recipients, disable reply-all, retain the
-provider's original subject, and mark the message as an automatic reply. Sending
-never retries internally. A timeout, server failure or unreadable acceptance is
-`DeliveryUnknown`; a definite rate limit supplies retry advice. Hosts must persist
-immutable send intents and reconcile unknown acceptance before retrying.
+```rust,no_run
+use channelkit::http::ReqwestTransport;
+use channelkit_agentmail::{AgentMail, MessagePage};
+use std::sync::Arc;
 
-`recipient_tag` recognizes a base mailbox and its `+tag` recipient variants. Keep
-the original recipient. A tag never authenticates a sender or grants access to a
-thread; quota and provider identity remain those of the base inbox.
+async fn first_page(key: String, inbox: String) -> channelkit::Result<MessagePage> {
+    let transport = Arc::new(ReqwestTransport::new()?);
+    let mail = AgentMail::new(key, inbox, transport)?;
+    mail.verify_inbox().await?;
+    mail.list_received("2026-01-01T00:00:00Z", None).await
+}
+```
 
-Attachments are metadata only. This surface does not claim chat streaming,
-attachment transfer, sender authorization, template rendering, durable waiting,
-or a generic chat Adapter implementation. Those decisions belong to the host.
+Replace the sample date with your last saved checkpoint. This example only reads mail.
 
-## Verification
+## Read messages progressively
 
-`cargo test -p channelkit-agentmail` runs synthetic signature and transport
-contracts. The ignored `live` test requires `AGENTMAIL_API_KEY` and
-`AGENTMAIL_TEST_INBOX`, sends only to a unique plus variant of that same designated
-inbox, checks both body alternatives and repeats the identical idempotent send.
-It fails when prerequisites are missing. Live plus delivery and duplicate-send
-protection were verified on 2026-11-25. Provider-origin webhook delivery is not
-established by this test.
+| Task | Call | What to keep |
+| --- | --- | --- |
+| Bind a mailbox | `verify_inbox()` | The verified inbox ID |
+| Find new messages | `list_received(after, page)` | Up to 100 summaries in ascending order and `next_page_token` |
+| Read a selected body | `get_message(message_id)` | Inbox, thread and message IDs alongside the content |
+
+Use the same `after` value while following page tokens. Inspect the preview before
+fetching a full body. The client checks the inbox and message identity on full
+reads. Attachments expose metadata only.
+
+## Accept a webhook
+
+1. Pass the original request bytes, Svix signing secret, expected inbox and trusted
+   Unix time to `verify_received`. It checks the signature and a five-minute window.
+2. Process only `message.received`. Receipts and security notifications do not start agent work.
+3. Persist the event ID and the inbox/message pair before acknowledging delivery.
+   Deduplicate redeliveries and reconcile gaps against the inbox history.
+
+> **Check the sender separately.** A valid signature identifies the webhook provider.
+> Your application decides who can read a thread or trigger an action.
+
+## Route plus addresses
+
+```rust
+use channelkit_agentmail::recipient_tag;
+
+let tag = recipient_tag("help@example.com", "help+billing@example.com");
+assert_eq!(tag, Some("billing"));
+```
+
+Keep the original recipient for routing. The alias shares the base inbox's identity
+and quota. A tag grants no permissions.
+
+## Send or reply
+
+Build an `EmailSend` with explicit recipients, a subject, plain text and optional
+HTML. Save the complete intent and a stable idempotency key **before sending**.
+Replies keep the original subject, disable reply-all and mark the message as an
+automatic reply.
+
+| Outcome | Next step |
+| --- | --- |
+| Accepted | Save the message and thread references from the receipt. |
+| Definite rate limit | Respect the provider's retry advice. |
+| `DeliveryUnknown` | Check provider history before retrying. A timeout, server error or unreadable response may follow an accepted send. |
+
+The client never retries a send automatically. The host owns recovery and any
+long-running approval process. Chat streaming and attachment transfer are outside this API.
+
+## Test the integration
+
+```sh
+cargo test -p channelkit-agentmail
+```
+
+The default suite uses synthetic signatures and transport fixtures. The ignored
+`live` test needs `AGENTMAIL_API_KEY` and `AGENTMAIL_TEST_INBOX`. It sends only
+to a unique plus alias of the designated inbox, checks both body formats and
+repeats the same idempotent request.
+
+The November 25, 2026 test confirmed plus delivery and duplicate suppression.
+Verify provider-origin webhook delivery separately through your own endpoint.
