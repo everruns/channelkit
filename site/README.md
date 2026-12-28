@@ -53,6 +53,14 @@ curl -fsS -H 'Accept: text/markdown' https://channelkit.everruns.com/getting-sta
 curl -fsS https://channelkit.everruns.com/.well-known/skills.json
 ```
 
+## Dialogue logo
+
+The primary mark lives in `logo.svg` at the repository root. Its interlocking
+speech bubbles use Everruns navy and gold. Run `python3 scripts/readme_visuals.py`
+from the root after changing the master to regenerate `logo-dark.svg`,
+`logo-mono.svg` and the README cover. The favicon follows the browser color
+scheme independently of the website theme.
+
 ## Attribution
 
 The Nimbus configuration, discovery endpoints and Worker adapt code from

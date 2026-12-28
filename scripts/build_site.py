@@ -16,6 +16,7 @@ OUT.mkdir(parents=True)
 # Public artifact layout mirrors source paths, keeping relative links resolvable.
 paths = list(ROOT.glob('*.md'))
 paths.append(ROOT / 'site/README.md')
+paths.extend(ROOT / name for name in ('logo.svg', 'logo-dark.svg', 'logo-mono.svg'))
 paths.extend(ROOT.glob('docs/visuals/*.svg'))
 paths.extend(ROOT.glob('docs/visuals/*.png'))
 preview = 'examples/echo/examples/ui.html'

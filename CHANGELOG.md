@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use the Dialogue logo in the website, favicon and README.
+
 - Add the Channelkit documentation site with searchable guides, interactive
   examples, Markdown negotiation and [Cloudflare deployment instructions](site/README.md).
   Site builds now require Node 24 and pnpm 10.34.5 in addition to the Rust toolchain.

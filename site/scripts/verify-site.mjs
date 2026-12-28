@@ -83,3 +83,13 @@ for (const path of [
 console.log(
   `Verified ${pages.length} HTML and Markdown pairs, social cards, search, agent files, and Rust artifacts.`,
 );
+
+const favicon = read("/favicon.svg");
+assert(favicon.includes("prefers-color-scheme: dark"));
+for (const [, path] of read("/logo.svg").matchAll(/ d="([^"]+)"/g)) {
+  assert(favicon.includes(path), "favicon must preserve Dialogue geometry");
+}
+for (const path of ["/logo.svg", "/logo-dark.svg", "/logo-mono.svg"]) {
+  assert(read("/index.html").includes(path), "missing homepage mark " + path);
+  assert(read(path).includes("Channelkit — Dialogue"));
+}

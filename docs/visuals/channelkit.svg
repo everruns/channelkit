@@ -8,8 +8,14 @@
 <rect width="1080" height="252" rx="20" fill="#0e1526"/>
 <rect width="1080" height="252" rx="20" fill="url(#dots)"/>
 <g font-family="Arial, Helvetica, sans-serif" stroke-linecap="round" stroke-linejoin="round">
-<text x="58" y="119" font-size="84" font-weight="bold" letter-spacing="-4" fill="#f5f8ff">Channel<tspan fill="#76efd1">kit</tspan></text>
-<text x="62" y="172" font-size="29" fill="#c1d1ea">Messaging for your agents</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" x="48" y="56" width="86" height="86" stroke-linecap="butt" role="img" aria-label="Channelkit — Dialogue">
+  <g fill="none" stroke-width="12" stroke-linejoin="round">
+    <path stroke="#F4F7FC" d="M33 76H24L11 84L14 66Q8 59 8 49A27 27 0 0 1 35 22H58A27 27 0 0 1 58 76H53"/>
+    <path stroke="#D4A43A" d="M95 52A25 27 0 0 1 120 79Q120 89 114 96L117 114L100 106H70A27 27 0 0 1 70 52H75"/>
+  </g>
+</svg>
+<text x="150" y="122" font-size="68" font-weight="bold" letter-spacing="-4" fill="#f5f8ff">Channel<tspan fill="#76efd1">kit</tspan></text>
+<text x="53" y="178" font-size="29" fill="#c1d1ea">Messaging for your agents</text>
 <g transform="translate(790 97)">
 <ellipse rx="220" ry="120" cy="28" fill="url(#glow)"/>
 <path d="M-84 -7L-11 -48Q0 -54 11 -48L84 -7Q96 0 84 7L11 48Q0 54 -11 48L-84 7Q-96 0 -84 -7Z" transform="translate(0 56)" fill="#101b32" stroke="#76efd1" stroke-width="2"/><path d="M-84 -7L-11 -48Q0 -54 11 -48L84 -7Q96 0 84 7L11 48Q0 54 -11 48L-84 7Q-96 0 -84 -7Z" transform="translate(0 30)" fill="#263651" stroke="#76efd1" stroke-width="2"/><path d="M-84 -7L-11 -48Q0 -54 11 -48L84 -7Q96 0 84 7L11 48Q0 54 -11 48L-84 7Q-96 0 -84 -7Z" transform="translate(0 5)" fill="#192338" stroke="#76efd1" stroke-width="2"/><path d="M-84 -7L-11 -48Q0 -54 11 -48L84 -7Q96 0 84 7L11 48Q0 54 -11 48L-84 7Q-96 0 -84 -7Z" transform="translate(0 0)" fill="url(#face)" stroke="#76efd1" stroke-width="2"/>

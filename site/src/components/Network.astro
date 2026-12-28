@@ -104,15 +104,12 @@ const nodes = [
           />
         </g>
       ))}
-      <g
-        transform="matrix(2.1 1.18 -2.1 1.18 0 -22)"
-        stroke="#092a24"
-        stroke-width="2.5"
-        stroke-linecap="round"
-      >
-        <path d="M3 5Q3 3 5 3H19Q21 3 21 5V15Q21 17 19 17H11L5 21V17Q3 17 3 15Z" />
-        <path d="M8 10h.1M12 10h.1M16 10h.1" stroke-width="2.9" />
-      </g>
+      <image
+        href="/logo-mono.svg"
+        width="128"
+        height="128"
+        transform="matrix(.55 .31 -.55 .31 0 -34)"
+      />
     </g>
   </svg>
   {nodes.map(([slug, icon, x, y]) => {

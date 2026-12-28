@@ -98,9 +98,8 @@ dialog form {
   gap: 9px;
   font-weight: 700;
 }
-.wordmark svg {
-  color: var(--accent);
-  width: 30px;
+.wordmark .dialogue {
+  width: 36px;
 }
 nav,
 .tools {
@@ -250,8 +249,8 @@ dialog button {
     font-size: 19px;
     gap: 6px;
   }
-  .wordmark svg {
-    width: 26px;
+  .wordmark .dialogue {
+    width: 30px;
   }
   #menu {
     display: flex;

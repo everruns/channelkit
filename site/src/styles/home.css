@@ -265,12 +265,11 @@ h1 em {
   line-height: 1.55;
 }
 .agent {
-  background: var(--mint);
-  color: #092820;
+  background: var(--raise);
   padding: 7px;
   border-radius: 10px;
 }
-.agent svg {
+.agent .dialogue {
   width: 27px;
   height: 27px;
 }
@@ -525,7 +524,7 @@ time {
   .source pre {
     padding: 16px;
   }
-  .agent svg {
+  .agent .dialogue {
     width: 22px;
     height: 22px;
   }

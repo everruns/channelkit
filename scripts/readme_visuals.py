@@ -92,9 +92,10 @@ def diagram(color, glyph, left, incoming, right, outgoing):
     return canvas(title, color, art)
 
 
-def cover():
-    art = f'''<text x="58" y="119" font-size="84" font-weight="bold" letter-spacing="-4" fill="#f5f8ff">Channel<tspan fill="#76efd1">kit</tspan></text>
-<text x="62" y="172" font-size="29" fill="#c1d1ea">Messaging for your agents</text>
+def cover(dark_logo):
+    badge = dark_logo.replace('width="512" height="512"', 'x="48" y="56" width="86" height="86" stroke-linecap="butt"')
+    art = f'''{badge}<text x="150" y="122" font-size="68" font-weight="bold" letter-spacing="-4" fill="#f5f8ff">Channel<tspan fill="#76efd1">kit</tspan></text>
+<text x="53" y="178" font-size="29" fill="#c1d1ea">Messaging for your agents</text>
 {stack(790, 'chat', '76efd1')}'''
     for i, (glyph, color) in enumerate([('mail','ffba87'),('hash','c3a3ff'),('code','88ceff'),('branch','76efd1')]):
         x = 590 if i < 2 else 990
@@ -111,7 +112,11 @@ def cover():
 
 
 def visuals():
-    yield ROOT / 'docs/visuals/channelkit.svg', cover()
+    logo = (ROOT / 'logo.svg').read_text()
+    dark = logo.replace('#081C3F', '#F4F7FC')
+    yield ROOT / 'logo-dark.svg', dark
+    yield ROOT / 'logo-mono.svg', logo.replace('#081C3F', '#111827').replace('#D4A43A', '#111827')
+    yield ROOT / 'docs/visuals/channelkit.svg', cover(dark)
     for name, flow in FLOWS.items():
         crate = 'channelkit' if name == 'core' else f'channelkit-{name}'
         if (ROOT / 'crates' / crate).is_dir():

@@ -1,9 +1,13 @@
-import mark from "../components/Brand.astro?raw";
+import { readFileSync } from "node:fs";
+
 export function GET() {
-  return new Response(
-    mark
-      .replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')
-      .replaceAll("currentColor", "#52dbbb"),
-    { headers: { "Content-Type": "image/svg+xml" } },
-  );
+  const mark = readFileSync("../logo.svg", "utf8");
+  const style = `<style>
+    @media (prefers-color-scheme: dark) {
+      path:first-child { stroke: #F4F7FC }
+    }
+  </style>`;
+  return new Response(mark.replace("</svg>", style + "</svg>"), {
+    headers: { "Content-Type": "image/svg+xml" },
+  });
 }

@@ -1,10 +1,17 @@
-<svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">
-  <path
-    d="m3 25 17 9 17-9M3 18l17 9 17-9"
-    stroke="currentColor"
-    stroke-width="3.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path d="M2 11 20 1l18 10-18 10Z" fill="currentColor" />
-</svg>
+<span class="dialogue" aria-hidden="true">
+  <img src="/logo-dark.svg" alt="" width="512" height="512" />
+  <img src="/logo.svg" alt="" width="512" height="512" />
+</span>
+<style>
+  .dialogue {
+    display: block;
+    flex: none;
+  }
+  img:last-child,
+  :global([data-theme="light"]) img:first-child {
+    display: none;
+  }
+  :global([data-theme="light"]) img:last-child {
+    display: block;
+  }
+</style>
