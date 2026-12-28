@@ -114,8 +114,8 @@ separate from routing by plus tag. Persist the idempotency key before sending.
 
 ### Version compatibility
 
-Use matching core and adapter versions. GitHub and Linear require the published
-`0.1.0-alpha.7` set. The `0.1.0-alpha.8` release covers core, Slack, WhatsApp,
-Discord, Web and AgentMail. Teams and X are source-only. These
+Pin core, Slack, WhatsApp, Discord, Web and AgentMail to `=0.1.0-alpha.8`.
+The published GitHub and Linear adapters use `=0.1.0-alpha.7` and accept core alpha.8.
+Teams and X are source-only. These
 adapters have incomplete live messaging setup; do not recommend adding their
 crate names from crates.io until a published version exists.

@@ -13,7 +13,9 @@ individual APIs. The [v0.1 roadmap](roadmap.md) tracks remaining implementation 
 
 [Rust 0.1.0-alpha.8](https://github.com/everruns/channelkit/releases/tag/v0.1.0-alpha.8)
 covers core, Slack, WhatsApp, Discord, Web and AgentMail. GitHub and Linear remain
-on alpha.7. Teams and X are source-only. The dated entries below describe the
+on alpha.7. Both declare `^0.1.0-alpha.7` for core. A registry-only consumer
+compiled both as `channelkit::Adapter` with core pinned to `=0.1.0-alpha.8`.
+This checks type compatibility only. Teams and X are source-only. The dated entries below describe the
 evidence available at each milestone.
 
 ## AgentMail email qualification: November 26, 2026

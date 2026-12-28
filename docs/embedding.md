@@ -1,14 +1,19 @@
 # Embedding in an existing host
 
-Use `Adapter::receive` to verify and normalize a webhook, and Adapter operations for
-replies/reactions/history. The host accepts work, acknowledges HTTP, authorizes actors,
-executes agents, and persists any needed state/receipts. No second Channels runtime is
-required. Both composition paths use the same provider implementation.
+Choose `Channels` for in-process handlers. If your host already routes chat events,
+use the provider’s `Adapter` directly. AgentMail has a separate typed email API.
+
+1. Resolve the installation from trusted configuration. Use the matching adapter
+   to verify the request and normalize the events.
+2. Authorize the actor and destination. Deduplicate each event in its installation
+   and save accepted work before acknowledging the webhook.
+3. Return the suggested provider response, including challenges with no work.
+4. Run the handler or worker. Save receipts and [reconcile uncertain sends](security.md#recover-without-duplicating-a-reply)
+   before retrying.
 
 ## Choose a working example
 
-For a runnable host example independent of any Everruns internals, see
-[durable HITL](hitl.md). It owns persistence and actor transitions in the example
+Try [human approval across restarts](hitl.md). It owns persistence and actor transitions in the example
 application and uses only public Channelkit interfaces.
 
 The [HTTP/SQLite host example](webhook-service.md) additionally demonstrates actual
@@ -32,6 +37,6 @@ The repository's adopter consumer check is kept separate from package dependenci
 `just adopter` compiles and executes `examples/everruns-bridge/main.rs` against a local
 Everruns contracts checkout without modifying it. Set `EVERRUNS_SOURCE_ROOT` or pass
 a checkout path to `scripts/everruns_consumer.py`. This verifies message/actor/routing
-contract compatibility for both providers. It is not a complete driver migration or
+contract compatibility for Slack and WhatsApp. It is not a complete driver migration or
 production rollout. The fixture uses no attachments; real media must first be resolved
 through adapter download and host storage/authorization.

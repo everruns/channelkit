@@ -1,9 +1,21 @@
 # Security boundaries
 
-A verified webhook establishes where the request came from. Your host decides
-which actor may use a tool, approve a request or post to a destination.
+Provider authentication, replay protection and actor authorization are separate
+checks. Your host decides who may use a tool, approve a request or post to a destination.
 
 [Report a vulnerability privately](../SECURITY.md) · [Threat model](../knowledge/security/threat-model.md) · [Channel guides](README.md)
+
+## Authenticate the input
+
+| Input | Trust boundary |
+| --- | --- |
+| Signed webhooks | Preserve the original bytes. Use the adapter’s signature checks and a trusted clock where the protocol supports timestamps. |
+| [Teams](teams.md) | Verify the Connector bearer token with trusted Microsoft keys and enforce the configured tenant and service URL. |
+| [Slack Socket Mode](slack.md) and [Discord Gateway](discord.md) | Authenticate the connection in the host. Keep trusted dispatch methods off public HTTP routes. |
+| [Web](web.md) | Authenticate the user and bind the session to the conversation in your host. |
+
+A valid event can arrive more than once. GitHub and X webhook signatures lack a
+signed timestamp. Deduplicate by scoped event identity even when a provider checks freshness.
 
 ## Before dispatch
 

@@ -41,15 +41,25 @@ The returned `events` use the Rust JSON model (`event["kind"]["Message"]`,
 async and release the GIL. Only your host decides when to accept the HTTP request,
 store/deduplicate events, authorize actions, and start agent work.
 
+Keep the HTTP response independent of outbound calls. In this example,
+`accept_once` is a host function that authorizes, deduplicates and stores work.
+Return the response status, content type and body through your HTTP framework.
+
 ```python
-# Inside your host's request handler, before sending its HTTP response:
-ingress = slack.receive(raw_body, request_headers)
-for event in ingress["events"]:
+async def handle_webhook(raw_body, request_headers, accept_once):
+    ingress = slack.receive(raw_body, request_headers)
+    for event in ingress["events"]:
+        await accept_once(event)
+    return ingress["response"]
+```
+
+After acknowledgement, have your worker process each accepted event.
+
+```python
+async def reply_to_mention(event):
     message = event["kind"].get("Message")
     if message and message["mentioned"]:
         await slack.reply(message, "I received your message")
-# Return ingress["response"]["status"], content_type and body from your host.
-# A durable host should persist accepted events before acknowledging them.
 ```
 
 ## Reply on WhatsApp
@@ -81,7 +91,7 @@ that a send was rejected; retain pending work and reconcile before recovery. Pro
 errors. Keep credentials in your host's secret manager; never log request headers.
 
 `provider_capabilities` describes the underlying Rust provider. This initial
-binding does **not** expose the coordinator, durable hooks, streaming, media,
+binding does **not** expose the coordinator, state hooks, streaming, media,
 Slack-specific extensions, or other provider adapters. Use Rust for those APIs.
 The host owns long-running approvals, persistence, recovery, and authorization.
 

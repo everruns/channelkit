@@ -94,7 +94,7 @@ const ingress = slack.receive(rawBody, headers);
 
 `receive` verifies the signature synchronously and returns normalized `events` plus a provider `response` with `status`, `content_type`, and `body` fields. Your HTTP handler sends that response. For durable processing, your host must authorize, deduplicate, and persist accepted events before acknowledging them. Parsing alone neither accepts work on the host's behalf nor starts an agent.
 
-After your host has authorized and accepted an event, it can reply to a mention:
+After the HTTP acknowledgement, a worker can reply to an accepted, authorized mention.
 
 ```js
 async function replyToMention(event) {
@@ -174,7 +174,7 @@ Unsupported platforms fail explicitly. Linux musl and WASM are not included.
 
 ## Binding scope
 
-This package exposes the direct **Slack and WhatsApp** adapters. Coordinator, durable hooks, streaming, media, provider extensions, and other provider bindings remain Rust APIs. `providerCapabilities` describes the underlying Rust adapter; it is not a list of methods exposed by this Node binding.
+This package exposes the direct **Slack and WhatsApp** adapters. Coordinator, state hooks, streaming, media, provider extensions, and other provider bindings remain Rust APIs. `providerCapabilities` describes the underlying Rust adapter; it is not a list of methods exposed by this Node binding.
 
 Channelkit is a library. Servers, databases, recovery workers, agents, and long-running approval workflows belong to the consuming application.
 

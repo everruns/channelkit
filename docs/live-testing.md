@@ -16,23 +16,18 @@ doppler setup --project channelkit --config dev
 just live-slack
 ```
 
-Full Slack testing requires chat:write, the appropriate history scopes,
-reactions:read/reactions:write, files:read/files:write, and membership in the designated
-channel. Update the app scopes and reinstall when missing. On October 29, 2026, the
-designated installation was reinstalled with reactions:read/reactions:write and
-files:write, and the full reaction/media smoke passed after correcting the file API
-request contracts. `--live-slack-messaging` remains a separate limited smoke test and
-must not be reported as the full suite. The full command reports each operation and
-cleanup separately so failures identify the stage actually reached.
+The bot must be a member of the test channel. Grant `chat:write`, the appropriate
+history scopes, `reactions:read`, `reactions:write`, `files:read` and `files:write`.
+Reinstall the app after changing scopes.
 
-The Slack command verifies the authenticated bot through native user lookup before
-posting and reads its posted root through native thread history, so request encoding
-regressions cannot hide behind JSON-only fixtures.
-The full Slack command also checks reaction add/removal and upload/download/cleanup
-of its own small synthetic text file. The messaging smoke authenticates, posts Markdown, reads it back, edits it, and
-removes only its own test message. Its output distinguishes the operations executed.
-Provider-origin inbound webhook/button evidence must be collected by the consuming
-application; locally signed fixtures are not that evidence.
+| Command | What it checks |
+| --- | --- |
+| `just live-slack-messaging` | Authenticate, post Markdown, read it back, edit and delete the test message |
+| `just live-slack` | Also add and remove a reaction, upload a synthetic file, verify its bytes and clean up |
+
+The host checks the bot identity before posting and reads the root through native
+thread history. Record cleanup failures separately. Neither command verifies a
+Slack-origin webhook or button click.
 
 ### File readback
 
@@ -46,23 +41,20 @@ This consumer-only read policy does not add automatic retries to the library.
 
 ## WhatsApp
 
-WhatsApp requires the four adapter environment variables, `WHATSAPP_TEST_RECIPIENT`,
-`WHATSAPP_TEST_TEMPLATE`, and `WHATSAPP_TEMPLATE_LANGUAGE`. Populate them through
-Doppler's dashboard for an opted-in test recipient and approved template; do not
-paste tokens into chat or logs. The designated config now contains sandbox credentials,
-the `hello_world` template, `en_US`, and the verified opted-in test recipient. On
-October 29, 2026, the live command confirmed template API acceptance. The designated
-config now uses the Employee system user `Channelkit CI`, assigned only the test app
-(Develop app) and Test Messaging Account (the provider-required Everything permission
-for sending). Meta verified `SYSTEM_USER`, the designated app, token expiry `0` and
-data-access expiry `0`. The two selected WhatsApp scopes are
-`whatsapp_business_management` and `whatsapp_business_messaging`; Meta additionally
-includes its baseline `public_profile` scope for the system-user identity. The
-[durable-token CI run](https://github.com/everruns/channelkit/actions/runs/41004870640)
-passed approved-template API acceptance. The credential remains revocable.
-`just live-whatsapp` fails when any prerequisite
-is absent. It confirms template acceptance only; inbound, delivered/read, reactions,
-buttons, and media evidence require the host's reachable webhook/recipient harness.
+Configure the [four adapter variables](whatsapp.md) in Doppler. Set
+`WHATSAPP_TEST_RECIPIENT` to a dedicated opted-in recipient and set
+`WHATSAPP_TEST_TEMPLATE` and `WHATSAPP_TEMPLATE_LANGUAGE` to an approved template
+and language. Confirm the token is still valid before each run.
+
+```console
+just live-whatsapp
+```
+
+The command fails if a prerequisite is missing. It verifies template API
+acceptance only. Inbound messages, delivery and read receipts, reactions, buttons
+and media require a reachable host and recipient. See the
+[historical results](../knowledge/operations/status.md#live-provider-evidence-from-october-30-2026)
+for the scope of previous runs.
 
 Never send tests to production users or an arbitrary channel. Bound test count,
 media size, duration, and cost. WhatsApp messages cannot be cleaned up through this

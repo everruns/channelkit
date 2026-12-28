@@ -5,39 +5,28 @@ contracts. This crate exposes both without starting a WebSocket client or HTTP s
 
 ## Handle a signed command
 
+Reuse the configured `Discord` adapter so a worker can find the interaction token.
+In your HTTP route, call `verify`, accept and deduplicate the events, then return
+`ingress.response` within Discord’s deadline. Only after the deferred response
+has been sent should a worker call `complete` for an authorized command.
+
 ```rust,no_run
-use channelkit::{Adapter, Content};
+use channelkit::{Adapter, Content, Ingress, Message, Receipt, Result, WebhookRequest};
 use channelkit_discord::Discord;
 
-pub async fn example(
-    request: &channelkit::WebhookRequest,
-    key_hex: &str,
-) -> channelkit::Result<()> {
-    let discord = Discord::new(
-        "guild-install",
-        "application-id",
-        "guild-id",
-        "bot-user-id",
-        "host-resolved-bot-token",
-        key_hex,
-    )?;
-    let ingress = discord.receive(request)?;
-    // Persist/accept events before returning ingress.response within Discord's deadline.
-    for event in ingress.events {
-        if let channelkit::EventKind::Message(message) = event.kind {
-            discord
-                .reply(&message, Content::Text("Command completed.".into()))
-                .await?;
-        }
-    }
-    Ok(())
+pub fn verify(bot: &Discord, request: &WebhookRequest) -> Result<Ingress> {
+    bot.receive(request)
+}
+
+pub async fn complete(bot: &Discord, command: &Message) -> Result<Receipt> {
+    bot.reply(command, Content::Text("Command completed.".into())).await
 }
 ```
 
 ### Configure the application
 
-Constructor application, guild and bot IDs must be Discord's numeric snowflakes;
-placeholders above illustrate configuration names. The public key is 32-byte Ed25519
+Pass your installation name, numeric application, guild and bot IDs, bot token and
+public key to `Discord::new`. The public key is a 32-byte Ed25519 key
 encoded as hex, taken from the Developer Portal. Add your interaction endpoint, install
 the app in the designated guild, register application commands, and grant the bot
 permissions for the channel operations used. Ordinary message content and reaction

@@ -31,7 +31,7 @@ source conversation (including its existing thread); it does not invent a thread
 WhatsApp reply validates the trusted message timestamp; post leaves window policy
 to Meta, mapping its rejection to ReplyWindowClosed. Hosts must authorize events
 and keep trustworthy reply context. Provider capabilities describe the Rust adapter,
-not completeness of the foreign API. Coordinator, durable hooks, streaming, media,
+not completeness of the foreign API. Coordinator, state hooks, streaming, media,
 provider extensions and the other seven providers remain Rust-only.
 
 ## Verification

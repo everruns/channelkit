@@ -14,12 +14,12 @@
 [Agent skill](skills/channelkit/SKILL.md) ·
 [Release status](knowledge/operations/status.md)
 
-**Build a messaging agent in Rust, Python or Node.js.** Follow a Slack thread,
-answer a WhatsApp message or stream a reply to a browser. Your application owns
-the agent, server, permissions and storage.
+**Build a messaging agent in your application.** Rust supports all nine integrations,
+including browser streaming and email. Python and Node.js support Slack and WhatsApp.
+Your application owns the agent, server, permissions and storage.
 
 > **Rust alpha.** Use `0.1.0-alpha.8` for core, Slack, WhatsApp, Discord, Web and AgentMail.
-> GitHub and Linear require the alpha.7 set. Teams and X are source-only.
+> Use the alpha.7 GitHub and Linear adapters with core alpha.8. Teams and X are source-only.
 > [See remaining release work](knowledge/operations/roadmap.md).
 
 ## Quick start
@@ -61,12 +61,9 @@ or [connect a webhook](crates/channelkit/docs/getting-started.md#request-lifecyc
 | [Python](bindings/python/README.md) | `python -m pip install channelkit==0.1.0a1` |
 | [Node.js and TypeScript](bindings/node/README.md) | `npm install @everruns/channelkit` |
 
-Both packages use the Rust Slack and WhatsApp adapters.
+Both bindings support signed webhooks, replies, reactions and explicit WhatsApp
+templates. Use Rust for the coordinator, state hooks, streaming and media.
 The unscoped npm name belongs to a different project.
-These initial bindings cover signed ingress, content, scoped outbound operations,
-reactions and explicit WhatsApp templates. The coordinator, durable hooks, streaming,
-media and other provider bindings remain Rust-only. Each host owns HTTP acceptance,
-authorization, persistence and agents. See the package guides for platform support.
 
 ## Providers
 
@@ -88,7 +85,7 @@ Open a guide below for setup, examples and provider limits. See [all documentati
 
 ## API
 
-This handler follows a thread after a mention, echoes the message and adds a reaction.
+This handler follows a thread after a mention and echoes the message.
 The same handler can respond to direct messages and later replies in subscribed threads.
 
 ```rust
@@ -98,8 +95,7 @@ use channelkit_whatsapp::WhatsApp;
 
 async fn echo(ctx: MessageContext) -> channelkit::Result<()> {
     ctx.thread().subscribe().await?;
-    let sent = ctx.thread().post(format!("echo: {}", ctx.message().text)).await?;
-    sent.like().await?;
+    ctx.thread().post(format!("echo: {}", ctx.message().text)).await?;
     Ok(())
 }
 
@@ -117,75 +113,34 @@ fn channels() -> channelkit::Result<Channels> {
 The host verifies/normalizes incoming requests through `Channels::receive`, accepts
 work according to its own policy, returns the provider response, and explicitly
 calls `dispatch`. Constructing `Channels` starts no listener or background worker.
-For a smaller AgentChat-style integration use `.on_message(echo)`. Hosts with existing
+For a single default message handler use `.on_message(echo)`. Hosts with existing
 dispatch can use adapters directly.
 
 The `channels!` and `card!` macros use the same builders and validation as ordinary
 Rust. See the [getting started guide](crates/channelkit/docs/getting-started.md).
 
-## Slack and WhatsApp details
+## Delivery and recovery
 
-| Operation | Slack | WhatsApp Business Cloud API |
-| --- | --- | --- |
-| Signed ingress | Events, mentions, DMs, actions, commands, lifecycle | Full matching batches, messages, actions, reactions, statuses |
-| Rich replies | Text, Markdown, Block Kit cards | Text, reply buttons, lists, approved templates |
-| Reactions/likes | Add and explicit emoji removal | Set and clear |
-| History | Native pagination and observed history | Observed history; no native history API |
-| Streaming | Native DM-thread stream; post/edit elsewhere | Bounded buffered contextual reply |
-| Media | External uploads, guarded downloads | Multipart uploads, guarded downloads, media sends |
-| Edit/delete | Native | Unsupported |
-
-Provider capabilities and typed errors preserve differences. WhatsApp contextual
-replies check the 24-hour window. Delivery acceptance is distinct from delivered/read
-status. Unknown or partial send acceptance is returned to the host without automatic
-retries. Slack native streaming and working indicators depend on its agent surface
-and scopes. The host manages Socket Mode connections, OAuth provisioning and
-stream rotation.
-
-Telegram and other Russian messaging channels are permanently excluded from official
-adapters, features, dependencies, examples, documentation recommendations, and roadmap.
+A successful send confirms provider acceptance. Delivery and read events can arrive
+later. Save confirmed message references from `PartialDelivery` and reconcile
+`DeliveryUnknown` before retrying. [Recovery guidance](docs/security.md#recover-without-duplicating-a-reply)
 
 ## Documentation and verification
 
 - [Getting started](crates/channelkit/docs/getting-started.md) and [all nine channel guides](docs/README.md)
-- [Embedding and Everruns](docs/embedding.md), [security](docs/security.md), [live tests and Doppler](docs/live-testing.md)
+- [Embedding in an existing host](docs/embedding.md), [security](docs/security.md), [live tests and Doppler](docs/live-testing.md)
 - [HTTP and SQLite host example](docs/webhook-service.md): webhook acceptance, durable inbox, approval and restart recovery
 - [Durable HITL example](docs/hitl.md): Slack and WhatsApp approval/resumption across separate processes, using public APIs
 - [Agent integration skill](skills/channelkit/SKILL.md), [canonical knowledge](knowledge/index.md), [current evidence and gaps](knowledge/operations/status.md)
 
-```console
-just check        # format, clippy, tests, knowledge/docs/policy checks
-just coverage     # production line coverage must be >= 95%
-just coverage-host # HTTP/SQLite example separately must reach >= 95%
-just example      # echo, provider tour, file HITL, HTTP/SQLite host; no credentials
-just package      # crate archives + isolated registry-only consumer
-just site         # Rustdoc, canonical Markdown, skill discovery and digests
-just adopter      # disposable consumer against a local Everruns checkout
-```
-
-Tests exercise signed webhooks, loopback HTTP, partial delivery and cancellation.
-The [release playbook](knowledge/operations/release.md) lists the additional live
-evidence required for a full v0.1 release. `just site` builds local documentation.
-Published Rust guides are available on [docs.rs](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/guide/).
-
 ## Sources of inspiration
 
-The following projects inform Channelkit's design. Thank you to their maintainers and contributors.
-
-| Project | Influence on Channelkit |
-| --- | --- |
-| [AgentChat by BerriAI](https://github.com/BerriAI/agentchat) | A small, runner-independent API connecting normalized messages and conversation context to application-owned agents. |
-| [Chat SDK by Vercel](https://chat-sdk.dev/) | The main inspiration for threads, subscriptions, event handlers, reactions, rich replies, and cross-platform streaming. |
-| [Slack Bolt](https://github.com/slackapi/bolt-js) | Event listeners, request acknowledgement, middleware, and contextual reply operations. |
-| [Slack Morphism for Rust](https://github.com/abdolence/slack-morphism-rust) | Typed Slack API models, transport integration, and native Rust provider ergonomics. |
-| [Poise](https://github.com/serenity-rs/poise) | Typed handler context, shared application data, and macros that turn ordinary Rust functions into command definitions. |
-| [PyWa](https://github.com/david-lev/pywa) | WhatsApp-specific message and update types, composable filters, interactions, templates, and delivery receipts. |
-| [Axum](https://github.com/tokio-rs/axum) | Explicit composition, typed shared data, and an optional HTTP integration that fits an existing server. |
-| [Everruns](https://github.com/everruns/everruns) | Rust Slack implementation experience and the first adopter for integration, reliability, and live testing. |
-
-These are design references, not a list of dependencies or supported channels. Channelkit's public semantics remain closest to AgentChat and Chat SDK. Everruns is an adopter; its execution engine and session model do not define the library's API.
-
-The [design decisions](knowledge/foundations/design.md) explain how these sources shaped the API. Any reused code must retain its applicable license and attribution notices.
+[AgentChat](https://github.com/BerriAI/agentchat) and [Chat SDK](https://chat-sdk.dev/)
+inspired the handler and thread APIs. [Slack Bolt](https://github.com/slackapi/bolt-js),
+[Slack Morphism](https://github.com/abdolence/slack-morphism-rust),
+[Poise](https://github.com/serenity-rs/poise), [PyWa](https://github.com/david-lev/pywa),
+[Axum](https://github.com/tokio-rs/axum) and [Everruns](https://github.com/everruns/everruns)
+also shaped the [design decisions](knowledge/foundations/design.md).
 
 ## Development and contributions
 

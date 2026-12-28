@@ -12,7 +12,7 @@ Use `Channels` for routing or call a provider directly from your existing runtim
 
 ## Install
 
-The alpha API can change. Add the core and the adapters you need at matching versions.
+The alpha API can change. Add the core and the adapters you need using exact prerelease versions.
 
 ```toml
 [dependencies]
@@ -48,7 +48,7 @@ persistence and recovery.
 ## Available adapters
 
 Alpha.8 includes Slack, WhatsApp, Discord, Web and AgentMail. For GitHub or
-Linear, use alpha.7 for both the core and adapters. Teams and X are source-only.
+Linear, use the published alpha.7 adapters with core alpha.8. Teams and X are source-only.
 
 [Agent integration skill](https://docs.rs/crate/channelkit/0.1.0-alpha.8/source/skills/channelkit/SKILL.md)
 is included in the package with its references; no maintainer checkout is required.

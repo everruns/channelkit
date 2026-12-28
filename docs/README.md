@@ -21,7 +21,7 @@ Your application decides who can act, where work runs and what survives a restar
 | [Web](web.md) | Stream an answer to a browser with AI SDK or AG-UI | alpha.8 |
 | [AgentMail](agentmail.md) | Route incoming email, inspect previews and reply in a thread | alpha.8 |
 
-Pin the core and adapters to the same release. Python and Node.js currently cover Slack and WhatsApp.
+Use core alpha.8 with the published adapter versions above. Python and Node.js currently cover Slack and WhatsApp.
 
 ## Try a local example
 

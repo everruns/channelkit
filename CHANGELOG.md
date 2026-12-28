@@ -1,11 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Clarify published adapter versions, webhook acknowledgement order and partial
+  delivery during streaming. No runtime API changes.
+
 ## 0.1.0-alpha.8 — 2026-11-29
 
 - Add `Content::Ui`, a small channel-neutral rich message (heading, text, context,
   fields, table, divider, image, buttons) with a Markdown fallback derived from the
   same blocks. Slack draws it as native Block Kit, including tables and confirmed
-  action buttons; every other provider sends the fallback.
+  action buttons; other chat adapters use the fallback. AgentMail uses its own email types.
 - Add `Slack::post_ui` and `Slack::settle_actions`, which replaces a posted message's
   buttons with a note such as who chose what.
 

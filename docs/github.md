@@ -6,7 +6,7 @@
 GitHub issues and pull requests are conversations. Issue/PR timeline comments and PR
 review comments use different APIs and identities; both are supported explicitly.
 
-> **Published version.** Pin both the core and this adapter to `=0.1.0-alpha.7`.
+> **Published version.** Use `channelkit-github = "=0.1.0-alpha.7"` with `channelkit = "=0.1.0-alpha.8"`.
 
 ## Post an issue comment
 

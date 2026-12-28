@@ -35,10 +35,10 @@ fn main() -> channelkit::Result<()> {
             // Write Protocol::AiSdk.encode(&output) or Protocol::AgUi.encode(&output)
             // to that authorized connection with backpressure.
             let _ = output;
-            Ok(())
+            Err(channelkit::Error::Unsupported("browser sink not configured"))
         }
     }
-    let web = Web::new("app", Arc::new(Host), Arc::new(Browser))?;
+    let _web = Web::new("app", Arc::new(Host), Arc::new(Browser))?;
     Ok(())
 }
 ```

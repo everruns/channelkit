@@ -12,11 +12,11 @@ Rust 1.95 or later · MIT · Alpha
 
 ```toml
 [dependencies]
-channelkit = "=0.1.0-alpha.7"
+channelkit = "=0.1.0-alpha.8"
 channelkit-linear = "=0.1.0-alpha.7"
 ```
 
-Keep the core and adapters on alpha.7 when using this published version.
+This adapter was last published at alpha.7. Its dependency range includes core alpha.8.
 
 ## Connect a workspace
 

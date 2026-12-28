@@ -4,7 +4,7 @@ Linear issue comments and Agent Sessions share the adapter but retain their nati
 semantics. Comments are editable discussion entries; agent activities are append-only
 progress, responses, requests for input, and errors.
 
-> **Published version.** Pin both the core and this adapter to `=0.1.0-alpha.7`.
+> **Published version.** Use `channelkit-linear = "=0.1.0-alpha.7"` with `channelkit = "=0.1.0-alpha.8"`.
 
 ## Ask for input in an Agent Session
 
@@ -33,10 +33,11 @@ pub async fn example() -> channelkit::Result<()> {
             "Checking the requested change.",
         )
         .await?;
+    // The host must save pending work before asking for input.
     linear
         .activity(&session, Activity::Elicitation, "May I proceed?")
         .await?;
-    // Save pending work here. Resume only after an authorized response.
+    // Resume only after an authorized response.
     Ok(())
 }
 ```

@@ -16,20 +16,19 @@ channelkit-slack = "=0.1.0-alpha.8"
 channelkit-whatsapp = "=0.1.0-alpha.8"
 ```
 
-Discord, Web and AgentMail also ship at `0.1.0-alpha.8`. For GitHub or Linear,
-pin the adapter, core and other adapters together at `=0.1.0-alpha.7`.
-Teams and X remain source-only. Development uses Rust 1.97.
+Discord, Web and AgentMail also ship at `0.1.0-alpha.8`. Keep the same core pin
+when adding `channelkit-github = "=0.1.0-alpha.7"` or `channelkit-linear = "=0.1.0-alpha.7"`.
+Teams and X require a source checkout. Development uses Rust 1.97.
 
-## What the alpha covers
+## Choose an integration path
 
-This alpha has signed fixtures, real loopback HTTP integration tests, restart/HITL
-host examples, and separate library/host line-coverage gates of at least 95%.
-Slack's designated live suite covers post/readback/edit, reactions and media;
-WhatsApp covers approved-template API acceptance; Discord, GitHub and Linear cover
-API acceptance and cleanup. These are not provider-origin inbound, delivered/read,
-or deployed-adopter proof. Full v0.1 release requirements remain open. Hosts manage Socket Mode connections.
-OAuth installation helpers, stream rotation, typed-action derive and general progress
-rendering are not implemented. Hosts own durable execution and token refresh.
+- Use `Channels` to route chat events to in-process handlers.
+- Call an `Adapter` directly if your application already routes events.
+- Use AgentMail's typed email API for inboxes, messages and replies.
+
+Your host manages credentials, token refresh, connection lifetimes and recovery.
+See [verification status](https://github.com/everruns/channelkit/blob/main/knowledge/operations/status.md)
+for the scope of the live tests.
 
 The portable [agent skill](https://docs.rs/crate/channelkit/0.1.0-alpha.8/source/skills/channelkit/SKILL.md)
 and its references are included under `skills/channelkit/` in the core crate archive.
@@ -39,7 +38,7 @@ They describe integration contracts, without maintainer commands or accounts.
 
 ```rust
 fn main() -> channelkit::Result<()> {
-    use channelkit::{Button, Card, card};
+    use channelkit::{Button, card};
     let content = card! {
         title: "Choose the next step",
         body: "Summary or full report?",
@@ -63,10 +62,9 @@ let _ = channelkit::card! { unexpected: "field" };
 ```
 
 ```rust,compile_fail
-// Invalid handler/event types are rejected by Rust.
-use channelkit::MessageContext;
-fn wrong(_: u32) {}
-let _: fn(MessageContext) = wrong;
+// A message handler must accept MessageContext.
+async fn wrong(_: u32) -> channelkit::Result<()> { Ok(()) }
+let _ = channelkit::Channels::builder().on_message(wrong);
 ```
 
 ## Request lifecycle
@@ -82,7 +80,7 @@ let _: fn(MessageContext) = wrong;
 
 Use `.on_new_mention`, `.on_direct_message`, `.on_subscribed_message`, `.on_message`,
 `.on_reaction`, `.on_action`, `.on_command`, and `.on_event` for lifecycle/control/status
-events. DM handlers take priority, then subscribed threads, then new mentions, then
+events. DM handlers take priority, then subscribed threads, then mentions in unsubscribed threads, then
 matching ordinary-message filters, then the default message handler. Subscription
 state is checked at dispatch. Only one message handler responds by default.
 
@@ -127,16 +125,26 @@ Streams have shared byte/chunk/deadline limits, including empty chunks and stall
 sources. Control events retain optional actors; authorize stop requests using the
 actor and host-owned session binding.
 
-Cancellation tokens are cooperative. Pass the token to stream operations; native
-streams are stopped on errors/cancellation and buffered WhatsApp streams send no partial text. Slack post/edit fallback can retain
-visible partial output and returns its confirmed references on failure.
-An operation whose acceptance is unknown returns `DeliveryUnknown`. Split sends can
-return `PartialDelivery` with confirmed references; never blindly resend them.
+Cancellation is cooperative. Pass a cancellation token and await the result so
+the adapter can finish cleanup.
+
+- **WhatsApp** buffers the source before sending. A source error or cancellation
+  during buffering sends nothing. Once sending begins, long text is split into
+  4,096-character parts. Earlier parts can succeed even if a later part fails.
+- **Slack** attempts to stop an open native stream after a source error or
+  cancellation. Cleanup can fail. Both native streams and the post/edit fallback
+  can leave visible output.
+
+Save confirmed references from `PartialDelivery`. A stream reference identifies
+the message without confirming every append. Reconcile `DeliveryUnknown` before
+retrying any operation.
 
 ## Executable examples
 
+From the repository root, run the offline demo with synthetic events.
+
 ```sh
-cargo run -p channelkit-echo -- --offline
+cargo run --locked -p channelkit-echo -- --offline
 ```
 
 The echo demo runs the same handler against both real

@@ -4,10 +4,10 @@ Receive signed webhooks, reply during the customer-service window and send appro
 
 ## Send an approved template
 
-Use a test recipient and replace the example template with one approved for your business. The example uses `serde_json` for the components array.
+Use a test recipient and replace the example template with one approved for your business. Add `serde_json = "1"` under `[dependencies]` for the components array.
 
 ```rust,no_run
-use channelkit::{Adapter, ConversationKey, Provider};
+use channelkit::{ConversationKey, Provider};
 use channelkit_whatsapp::WhatsApp;
 
 pub async fn example() -> channelkit::Result<()> {
