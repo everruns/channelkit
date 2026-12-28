@@ -59,7 +59,9 @@ The primary mark lives in `logo.svg` at the repository root. Its interlocking
 speech bubbles use Everruns navy and gold. Run `python3 scripts/readme_visuals.py`
 from the root after changing the master to regenerate `logo-dark.svg`,
 `logo-mono.svg` and the README cover. The favicon follows the browser color
-scheme independently of the website theme.
+scheme independently of the website theme. The site starts with the system
+preference and remembers manual changes. The homepage map and guide sidebar
+share provider icons in `src/components/ChannelIcon.astro`.
 
 ## Attribution
 

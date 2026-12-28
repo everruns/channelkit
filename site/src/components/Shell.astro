@@ -37,7 +37,11 @@ const path = Astro.url.pathname;
     />
     <script is:inline>
       try {
-        if (localStorage.getItem("theme") === "light")
+        const saved = localStorage.getItem("theme");
+        if (
+          saved === "light" ||
+          (!saved && !matchMedia("(prefers-color-scheme: dark)").matches)
+        )
           document.documentElement.dataset.theme = "light";
       } catch {}
     </script>
@@ -182,6 +186,10 @@ const path = Astro.url.pathname;
           );
       };
       input.onkeydown = (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          modal.close();
+        }
         if (e.key === "Enter") {
           e.preventDefault();
           results.querySelector("a")?.click();

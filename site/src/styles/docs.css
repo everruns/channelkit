@@ -18,8 +18,10 @@
 .book aside strong {
   display: block;
   margin-bottom: 10px;
-  font-size: 13px;
-  font-weight: 650;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--sub);
 }
 .rail section + section {
   margin-top: 26px;
@@ -32,13 +34,22 @@
 .book aside a:hover {
   color: var(--accent);
 }
-.rail a {
-  padding-left: 12px !important;
-  border-left: 1px solid var(--line);
+.book .rail a {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+.rail svg {
+  font-size: 16px;
+}
+.rail a:hover {
+  background: var(--raise);
 }
 .rail a[aria-current] {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--gold) 17%, transparent);
+  font-weight: 600;
   color: var(--accent);
 }
 .book .toc {
@@ -54,7 +65,7 @@
 .meta {
   display: flex;
   gap: 18px;
-  font-size: 13px;
+  font: 12px var(--mono);
   margin-bottom: 18px;
 }
 article {
@@ -143,6 +154,7 @@ article :not(pre) > code {
   padding: 3px 9px;
 }
 article pre {
+  overflow-x: auto;
   padding: 20px 66px 20px 20px;
   border-radius: 10px;
   background: var(--panel);

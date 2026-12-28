@@ -1,0 +1,17 @@
+---
+import { Icon } from "astro-icon/components";
+const icons: Record<string, string> = {
+  slack: "logos:slack-icon",
+  discord: "logos:discord-icon",
+  teams: "logos:microsoft-teams",
+  linear: "logos:linear-icon",
+  whatsapp: "logos:whatsapp-icon",
+  github: "logos:github-icon",
+  agentmail: "ph:envelope-simple-fill",
+  x: "ph:x-logo",
+  web: "ph:globe",
+};
+const { slug } = Astro.props;
+---
+
+<Icon name={icons[slug]} class={"channel-icon " + slug} />

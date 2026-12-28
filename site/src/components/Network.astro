@@ -1,127 +1,58 @@
 ---
-import { Icon } from "astro-icon/components";
+import ChannelIcon from "./ChannelIcon.astro";
 import { guides } from "../lib/routes";
 const nodes = [
-  [
-    "slack",
-    "logos:slack-icon",
-    114,
-    58,
-    "M114 58 H151 Q162 58 170 66 L262 158",
-  ],
-  ["discord", "logos:discord-icon", 47, 165, "M47 165 H145 L229 200"],
-  [
-    "teams",
-    "logos:microsoft-teams",
-    54,
-    287,
-    "M54 287 H120 Q132 287 148 279 L241 229",
-  ],
-  [
-    "linear",
-    "logos:linear-icon",
-    159,
-    375,
-    "M159 375 V336 Q159 324 171 318 L267 265",
-  ],
-  ["web", "ph:globe", 300, 409, "M300 409 V287"],
-  [
-    "agentmail",
-    "ph:envelope-simple-fill",
-    441,
-    375,
-    "M441 375 V336 Q441 324 429 318 L333 265",
-  ],
-  ["x", "ph:x-logo", 546, 287, "M546 287 H480 Q468 287 452 279 L359 229"],
-  ["github", "logos:github-icon", 553, 165, "M553 165 H455 L371 200"],
-  [
-    "whatsapp",
-    "logos:whatsapp-icon",
-    486,
-    58,
-    "M486 58 H449 Q438 58 430 66 L338 158",
-  ],
+  ["slack", 282, 44, "#db5587"],
+  ["discord", 80, 110, "#7179ef"],
+  ["teams", 195, 190, "#9284da"],
+  ["linear", 350, 260, "#5f8cea"],
+  ["whatsapp", 878, 44, "#28b87a"],
+  ["github", 1080, 110, "#8291ac"],
+  ["agentmail", 965, 190, "#ec865b"],
+  ["x", 810, 260, "#8090a6"],
+  ["web", 580, 300, "#dbab49"],
 ] as const;
+function route(x: number, y: number, i: number) {
+  if (x === 580) return "M580 300V150";
+  const side = x < 580 ? 1 : -1;
+  const end = 114 + (i % 4) * 24;
+  return `M${x} ${y} H${580 - side * 212} C${580 - side * 144} ${y} ${580 - side * 162} ${end} ${580 - side * 96} ${end} H580`;
+}
 ---
 
-<div class="network">
-  <svg class="board" viewBox="0 0 600 460" aria-hidden="true" fill="none">
-    <defs>
-      <radialGradient id="aura">
-        <stop stop-color="#38f6c8" stop-opacity=".32" />
-        <stop offset="1" stop-color="#38f6c8" stop-opacity="0" />
-      </radialGradient>
-      <linearGradient id="mint" x2=".8" y2=".7">
-        <stop stop-color="#edfff9" />
-        <stop offset=".55" stop-color="#9cffe3" />
-        <stop offset="1" stop-color="#36edbb" />
-      </linearGradient>
-      <linearGradient id="edge">
-        <stop stop-color="#1a7767" />
-        <stop offset=".5" stop-color="#83ffe1" />
-        <stop offset="1" stop-color="#22876c" />
-      </linearGradient>
-      <path
-        id="layer"
-        d="M-99 -10 -15 -57Q0 -65 15 -57L99 -10Q117 0 99 10L15 57Q0 65 -15 57L-99 10Q-117 0 -99 -10Z"
-      />
-    </defs>
-    <ellipse cx="300" cy="213" rx="295" ry="222" fill="url(#aura)" />
-    <g stroke="currentColor" opacity=".19" stroke-dasharray="3 6">
-      <path d="m15 212 285-161 285 161-285 161Z M30 62l540 303M30 365 570 62 M300 6v435" />
+<div class="network" role="group" aria-label="Channel guides">
+  <svg class="board" viewBox="0 0 1160 342" aria-hidden="true" fill="none">
+    <g stroke="currentColor" opacity=".24">
+      <circle cx="580" cy="150" r="94" stroke-dasharray="3 5" />
+      <circle cx="580" cy="150" r="119" />
     </g>
-    {nodes.map(([slug, , , , d], i) => (
-      <g class="wire" data-line={slug}>
-        <path d={d} stroke="currentColor" opacity=".5" stroke-width="1.6" />
+    {nodes.map(([, x, y, color], i) => (
+      <g stroke={color} stroke-linecap="round">
+        <path d={route(x, y, i)} stroke-width="2" opacity=".65" />
         <path
           class="pulse"
+          d={route(x, y, i)}
+          stroke-width="5"
           pathLength="100"
-          d={d}
-          stroke="currentColor"
-          stroke-width="3"
-          stroke-linecap="round"
-          stroke-dasharray="3 97"
-          style={"animation-delay:-" + i * 1.36 + "s"}
+          stroke-dasharray="1 99"
+          style={`animation-delay:-${i * 0.73}s`}
         />
       </g>
     ))}
-    <g transform="translate(300 178)" stroke-linejoin="round">
-      {[66, 36, 6].map((offset, i) => (
-        <g transform={"translate(0 " + offset + ")"}>
-          <use
-            href="#layer"
-            y="9"
-            fill="#0e2925"
-            stroke="#5bdfb7"
-            stroke-width="1.5"
-          />
-          <use href="#layer" y="6" fill="url(#edge)" />
-          <use
-            href="#layer"
-            fill={i === 2 ? "url(#mint)" : "#113630"}
-            stroke="#a5ffea"
-            stroke-width="1.5"
-          />
-        </g>
-      ))}
-      <image
-        href="/logo-mono.svg"
-        width="128"
-        height="128"
-        transform="matrix(.55 .31 -.55 .31 0 -34)"
-      />
-    </g>
   </svg>
-  {nodes.map(([slug, icon, x, y]) => {
+  <div class="hub">
+    <img src="/logo-mono.svg" alt="" width="80" height="80" />
+  </div>
+  {nodes.map(([slug, x, y]) => {
     const name = guides.find((g) => g.slug === slug)!.title;
     return (
       <a
         class={"node " + slug}
         href={"/" + slug + "/"}
-        style={"left:" + x / 6 + "%;top:" + y / 4.6 + "%"}
+        style={`left:${x / 11.6}%;top:${y / 3.42}%`}
         aria-label={name + " guide"}
       >
-        <Icon name={icon} />
+        <ChannelIcon slug={slug} />
         <span>{name}</span>
       </a>
     );

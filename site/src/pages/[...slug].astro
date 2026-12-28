@@ -1,5 +1,6 @@
 ---
 import { components } from "../components";
+import ChannelIcon from "../components/ChannelIcon.astro";
 import Shell from "../components/Shell.astro";
 import { Icon } from "astro-icon/components";
 import { getDocsStaticPaths, getDocsPageProps } from "@cloudflare/nimbus-docs";
@@ -23,6 +24,7 @@ const prev = guides[index - 1],
               href={"/" + slug + "/"}
               aria-current={slug === entry.id ? "page" : undefined}
             >
+              {section === "Channels" && <ChannelIcon slug={slug} />}
               {title}
             </a>
           ))}

@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Use the Dialogue logo in the website, favicon and README.
+- Redesign the homepage and guides around the Dialogue logo, with a linked
+  channel map, system theme detection and a matching favicon and README.
 
 - Add the Channelkit documentation site with searchable guides, interactive
   examples, Markdown negotiation and [Cloudflare deployment instructions](site/README.md).

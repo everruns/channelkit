@@ -1,27 +1,27 @@
 @import "tailwindcss";
 :root {
   color-scheme: dark;
-  --bg: #090e13;
-  --fg: #f2f6f8;
-  --muted: #a2aebc;
-  --sub: #8493a5;
-  --line: #24303a;
-  --panel: #10171f;
-  --raise: #16212a;
-  --mint: #70f3cf;
-  --accent: #70f3cf;
+  --bg: #091428;
+  --fg: #f5f7fd;
+  --muted: #b1bfd3;
+  --sub: #92a4c1;
+  --line: #273750;
+  --panel: #101f38;
+  --raise: #1c2c46;
+  --gold: #ffca62;
+  --accent: #ffca62;
   --mono: "JetBrains Mono Variable", monospace;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f9fbfc;
-  --fg: #101c28;
-  --muted: #425467;
-  --sub: #53697b;
-  --line: #d2dfe6;
+  --bg: #fcfbf7;
+  --fg: #081c3f;
+  --muted: #43516b;
+  --sub: #586781;
+  --line: #dcdedc;
   --panel: #fff;
-  --raise: #e8eff3;
-  --accent: #00765c;
+  --raise: #f1f1ed;
+  --accent: #905e02;
 }
 html {
   font-family: "Inter Variable", sans-serif;
@@ -70,7 +70,8 @@ button:hover {
   margin: auto;
 }
 header {
-  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
@@ -108,7 +109,7 @@ nav,
   color: var(--muted);
 }
 nav {
-  gap: 30px;
+  gap: 32px;
 }
 nav a {
   gap: 4px;
@@ -129,7 +130,7 @@ dialog {
   background: var(--panel);
   font-size: 13px;
   padding: 7px 9px 7px 12px;
-  width: 215px;
+  width: 204px;
 }
 #search:hover {
   border-color: var(--sub);
@@ -276,7 +277,7 @@ dialog button {
     gap: 14px;
   }
 }
-.github svg,
+.channel-icon.github,
 .secondary svg,
 .tools a.icon svg {
   filter: invert(1);
@@ -287,4 +288,31 @@ dialog button {
 a svg {
   display: inline-block;
   vertical-align: middle;
+}
+[data-theme="light"] .channel-icon.github {
+  filter: none;
+}
+.channel-icon.linear {
+  color: #6975ed;
+}
+.channel-icon.web {
+  color: #438ed5;
+}
+.channel-icon.agentmail {
+  color: #ed8253;
+}
+.node span {
+  display: none;
+  position: absolute;
+  top: 114%;
+  font: 12px var(--mono);
+  background: var(--fg);
+  color: var(--bg);
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.channel-icon.linear {
+  filter: brightness(0) saturate(100%) invert(72%) sepia(52%) saturate(3530%)
+    hue-rotate(202deg) brightness(101%);
 }

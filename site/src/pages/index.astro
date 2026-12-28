@@ -47,16 +47,15 @@ const features = [
     <section class="hero">
       <div class="intro">
         <a class="release" href="/releases/">
-          <span></span>v0.1.0-alpha.8 <Icon name="ph:caret-right-bold" />
+          <Icon name="ph:package" /> v0.1.0-alpha.8{" "}
+          <Icon name="ph:caret-right-bold" />
         </a>
         <h1>
-          One API for
-          <br />
-          <em>nine channels.</em>
+          One API. <em>Nine channels.</em>
         </h1>
         <p>
-          Connect your AI agent to chat, email, and the web with one Rust
-          library. Keep your own server, permissions, and storage.
+          Connect AI agents to chat, email, and the web with one Rust library.
+          You control the server, permissions, and storage.
         </p>
         <div class="actions">
           <a class="primary" href="/getting-started/">
@@ -74,6 +73,12 @@ const features = [
       </div>
       <Network />
     </section>
+    <div class="demo-heading">
+      <h2>One message, four previews</h2>
+      <p>
+        Switch channels and try an approval. Everything runs in your browser.
+      </p>
+    </div>
     <section id="preview" aria-label="Interactive approval example">
       <div class="source">
         <div class="bar">
@@ -120,13 +125,13 @@ const features = [
       </div>
     </section>
     <div class="note">
-      Interactive preview · Source checkout{" "}
+      Rust example · Source checkout{" "}
       <a href="/examples/echo/examples/ui.html">
         Inspect the full example <Icon name="ph:arrow-up-right" />
       </a>
     </div>
     <section class="explore">
-      <h2>Explore Channelkit</h2>
+      <h2>Explore the library</h2>
       <div>
         {features.map(([icon, title, body, url]) => (
           <a href={url}>

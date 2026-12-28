@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { guides } from "../src/lib/routes.js";
+import { guides, groups } from "../src/lib/routes.js";
 const dist = "dist";
 const origin = "https://channelkit.everruns.com";
 const read = (path) => readFileSync(dist + path, "utf8");
@@ -92,4 +92,13 @@ for (const [, path] of read("/logo.svg").matchAll(/ d="([^"]+)"/g)) {
 for (const path of ["/logo.svg", "/logo-dark.svg", "/logo-mono.svg"]) {
   assert(read("/index.html").includes(path), "missing homepage mark " + path);
   assert(read(path).includes("Channelkit — Dialogue"));
+}
+
+const home = read("/index.html");
+for (const [slug, title] of groups.Channels) {
+  assert(
+    home.includes(`aria-label="${title} guide"`),
+    slug + " missing from channel map",
+  );
+  assert(home.includes(`href="/${slug}/"`), slug + " missing guide link");
 }
