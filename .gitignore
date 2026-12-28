@@ -16,3 +16,21 @@ __pycache__/
 /bindings/python/.venv/
 
 node_modules/
+
+# Local credentials and configuration
+.aws/
+.cargo/credentials
+.cargo/credentials.toml
+.npmrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local example stores, journals and interrupted checkpoints
+host.sqlite*
+owner.lock
+actor.json
+provider.jsonl
+.checkpoint-*
