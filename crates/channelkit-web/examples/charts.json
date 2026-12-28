@@ -1,0 +1,12 @@
+{
+ "version":"1",
+ "blocks":[
+  {"id":"latency","block":{"chart":{"type":"line","title":"Response time","labels":["00:00","02:00","04:00","06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"],"series":[{"name":"P95","values":[171,182,143,158,165,189,218,191,181,192,156,162]},{"name":"Median","values":[82,95,74,88,81,92,114,103,84,95,72,79]}],"threshold":200,"format":{"type":"unit","unit":"ms"}}}},
+  {"id":"traffic","block":{"chart":{"type":"area","title":"Request volume","labels":["00:00","02:00","04:00","06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"],"series":[{"name":"Requests","values":[1300,1080,980,2050,3900,4100,5520,5100,4600,4920,3160,1820]}]}}},
+  {"id":"region","block":{"chart":{"type":"donut","title":"Traffic by region","labels":["Americas","Europe","Asia","Oceania"],"series":[{"name":"Traffic","values":[42,31,21,6]}],"format":{"type":"percent"}}}},
+  {"id":"cache","block":{"chart":{"type":"gauge","title":"Cache hit rate","labels":["Cache hits"],"series":[{"name":"Hits","values":[91.6]}]}}},
+  {"id":"tasks","block":{"chart":{"type":"stacked_bar","title":"Jobs by queue","labels":["00:00","04:00","08:00","12:00","16:00","20:00"],"series":[{"name":"Default","values":[12,8,34,41,38,21]},{"name":"Priority","values":[6,4,12,18,13,8]},{"name":"Batch","values":[17,9,5,10,18,14]}]}}},
+  {"id":"delta","block":{"chart":{"type":"bar","title":"Change in active workers","labels":["00:00","04:00","08:00","12:00","16:00","20:00"],"series":[{"name":"East","values":[-12,-6,18,26,15,-8]},{"name":"West","values":[-3,-9,10,20,19,-10]}]}}},
+  {"id":"errors","block":{"chart":{"type":"sparkline","title":"Error rate","labels":["00:00","02:00","04:00","06:00","08:00","10:00","12:00","14:00","16:00","18:00","20:00","22:00"],"series":[{"name":"Errors","values":[0.14,0.17,0.1,0.12,0.09,0.16,0.28,0.18,0.14,0.19,0.11,0.08]}],"format":{"type":"percent"}}}}
+ ]
+}

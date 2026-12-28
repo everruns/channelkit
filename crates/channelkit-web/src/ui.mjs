@@ -25,6 +25,7 @@ export function renderUi(root, ui, onAction, allowUrl = () => false) {
         add(details, 'p', data.text);
         break;
       }
+      case 'chart': renderChart(view, data); break;
       case 'bar_chart': {
         const figure = add(view, 'figure');
         add(figure, 'figcaption', data.title);
@@ -149,4 +150,173 @@ export function renderUi(root, ui, onAction, allowUrl = () => false) {
     }
   }
   root.replaceChildren(view);
+}
+
+// Takes a server-validated Chart. Only numeric coordinates and local colors enter SVG attributes.
+export function renderChart(parent, chart) {
+  const {labels, series, type, format = {type:'number'}} = chart;
+  const colors = ['#2169d7','#008672','#d05d16','#9350c4','#bb386e','#0786a3','#ad7800','#65778b'];
+  const ink = i => 'var(--chart-' + (i+1) + ',' + colors[i] + ')';
+  const radial = type === 'donut' || type === 'gauge';
+  const gauge = type === 'gauge';
+  const rows = series.map((s,i) => ({...s, index:i}));
+  const hidden = new Set();
+  const value = n => {
+    if (format.type === 'currency') return format.currency + ' ' + n;
+    if (format.type === 'unit') return n + ' ' + format.unit;
+    return String(n) + (format.type === 'percent' || gauge ? '%' : '');
+  };
+  function el(root, tag, text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    root.append(node);
+    return node;
+  }
+  const figure = el(parent, 'figure');
+  figure.className = 'ck-chart';
+  el(figure, 'figcaption', chart.title);
+  const keys = el(figure, 'div');
+  keys.className = 'ck-legend';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 620 280');
+  svg.setAttribute('role','group');
+  svg.setAttribute('aria-label',chart.title);
+  svg.style.width = '100%';
+  svg.style.display = 'block';
+  figure.append(svg);
+  const readout = el(figure, 'output');
+  readout.setAttribute('aria-live','polite');
+  function draw(tag, attrs, text) {
+    const node = document.createElementNS(svg.namespaceURI,tag);
+    for (const [key,val] of Object.entries(attrs)) node.setAttribute(key,String(val));
+    if (text !== undefined) node.textContent = text;
+    svg.append(node);
+    return node;
+  }
+  function label(x,y,text,anchor='middle',size=14) {
+    return draw('text',{x,y,'text-anchor':anchor,'font-size':size,fill:'currentColor'},text);
+  }
+  function inspect(node, text) {
+    node.setAttribute('tabindex','0');
+    node.setAttribute('role','img');
+    node.setAttribute('aria-label',text);
+    node.onfocus = node.onpointerenter = node.onclick = () => { readout.textContent = text; };
+  }
+  const names = type === 'donut' ? labels : series.map(s => s.name);
+  names.forEach((name,i) => {
+    const button = el(keys, !radial && names.length > 1 ? 'button' : 'span', name);
+    button.style.borderLeft = '4px solid ' + ink(i);
+    button.style.paddingLeft = '6px';
+    button.style.marginRight = '10px';
+    if (button.tagName !== 'BUTTON') return;
+    button.type = 'button';
+    button.setAttribute('aria-pressed','true');
+    button.onclick = () => {
+      if (hidden.has(i)) hidden.delete(i);
+      else if (hidden.size < names.length-1) hidden.add(i);
+      button.setAttribute('aria-pressed',String(!hidden.has(i)));
+      button.style.opacity = hidden.has(i) ? '0.55' : '1';
+      plot();
+    };
+  });
+  function rings() {
+    const values = series[0].values;
+    const sum = values.reduce((a,b)=>a+b,0);
+    const circumference = Math.PI*200;
+    const ring = {cx:310,cy:139,r:100,fill:'none','stroke-width':38};
+    draw('circle',{...ring,stroke:'currentColor',opacity:0.09});
+    let offset=0;
+    values.forEach((v,i)=>{
+      const length = circumference*v/(gauge?100:sum);
+      if (length === 0) return;
+      const arc = draw('circle',{...ring,stroke:ink(i),transform:'rotate(-90 310 139)',
+        'stroke-dasharray':length+' '+circumference,'stroke-dashoffset':-offset});
+      inspect(arc, labels[i]+' · '+value(v)+(gauge?'':' · '+(100*v/sum).toFixed(1)+'%'));
+      offset+=length;
+    });
+    const total=value(sum);
+    label(310,143,total,'middle',Math.min(26,220/total.length));
+    label(310,168,gauge?labels[0]:'Total','middle',13);
+    readout.textContent=labels.map((l,i)=>l+' '+value(values[i])).join(' · ');
+  }
+  let start=0;
+  function plot() {
+    svg.replaceChildren();
+    if (radial) { rings(); return; }
+    const active = rows.filter(s=>!hidden.has(s.index));
+    const bars = type === 'bar' || type === 'stacked_bar';
+    const stack = type === 'stacked_bar';
+    const spark = type === 'sparkline';
+    const n = labels.length-start;
+    const lo = Array(n).fill(0), hi = Array(n).fill(0);
+    const marks = active.map(s=>s.values.slice(start).map((v,i)=>{
+      const totals = v<0 ? lo : hi;
+      const base = stack ? totals[i] : 0;
+      totals[i] = stack ? base+v : (v<0?Math.min(totals[i],v):Math.max(totals[i],v));
+      return {v,base};
+    }));
+    const min = Math.min(...lo,chart.threshold??0);
+    const max = Math.max(...hi,chart.threshold??0);
+    const step = 510/(bars?n:n-1);
+    const x = i=>76+(i+(bars?0.5:0))*step;
+    const y = v=>230-200*(v-min)/(max-min||1);
+    if (!spark) for (let i=0;i<=4;i++) {
+      const v=min+(max-min||1)*i/4;
+      draw('path',{d:'M76 '+y(v)+'h510',stroke:'currentColor',opacity:0.14});
+      label(66,y(v)+5,Number(v.toPrecision(3)),'end',13);
+    }
+    const stride=Math.ceil((n-1)/4);
+    for(let i=0;i<n;i++){
+      if (i===0 || i===n-1 || (!spark && i%stride===0 && n-i-1>=stride)) {
+        const name=Array.from(labels[start+i]);
+        label(x(i),260,name.length>8?name.slice(0,7).join('')+'…':name.join(''));
+      }
+    }
+    marks.forEach((points,j)=>{
+      const fill=ink(active[j].index);
+      if (bars) {
+        const w=step*0.74/(stack?1:active.length);
+        points.forEach(({v,base},i)=>draw('rect',{fill,x:x(i)-step*0.37+(stack?0:j*w),
+          y:Math.min(y(base),y(base+v)),width:w,height:Math.abs(y(base)-y(base+v))}));
+      } else {
+        const d=points.map(({v},i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
+        if(type==='area') draw('path',{d:d+' L586 '+y(0)+' L76 '+y(0)+'Z',fill,opacity:0.14});
+        draw('path',{d,stroke:fill,'stroke-width':3.5,'stroke-linejoin':'round',fill:'none'});
+        if (!spark && n<25) points.forEach(({v},i)=>draw('circle',{cx:x(i),cy:y(v),r:4,fill}));
+      }
+    });
+    if(chart.threshold!=null) {
+      draw('path',{d:'M76 '+y(chart.threshold)+'h510',stroke:'currentColor','stroke-dasharray':'6 4'});
+      label(584,17,'Threshold · '+value(chart.threshold),'end',13);
+    }
+    for(let i=0;i<n;i++){
+      const detail=labels[start+i]+' · '+active.map(s=>s.name+' '+value(s.values[start+i])).join(' · ');
+      const left=Math.max(65,x(i)-step/2);
+      const hit=draw('rect',{x:left,y:24,width:Math.min(597,x(i)+step/2)-left,height:213,fill:'transparent'});
+      inspect(hit,detail);
+      if(i===n-1) readout.textContent=detail;
+    }
+  }
+  if(!radial && labels.length>6){
+    const zoom=el(keys,'button','Last 6');
+    zoom.type='button';
+    zoom.onclick=()=>{
+      start=start?0:labels.length-6;
+      zoom.textContent=start?'Show all':'Last 6';
+      plot();
+    };
+  }
+  plot();
+  const details=el(figure,'details');
+  el(details,'summary','View data');
+  const table=el(details,'table');
+  const header=el(el(table,'thead'),'tr');
+  for(const name of ['Label',...series.map(s=>s.name)]) el(header,'th',name).scope='col';
+  const body=el(table,'tbody');
+  labels.forEach((l,i)=>{
+    const row=el(body,'tr');
+    el(row,'th',l).scope='row';
+    for(const s of series) el(row,'td',value(s.values[i]));
+  });
+  return figure;
 }

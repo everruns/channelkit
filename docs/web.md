@@ -136,3 +136,14 @@ E2E proof. Local sink tests do not establish the consuming application's securit
 [AI SDK stream protocol](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol), and
 [AG-UI events](https://docs.ag-ui.com/concepts/events).
 See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.8/channelkit/guide/).
+
+## Chart data parts
+
+Enable `with_ui()` for clients using the chart renderer. A `chart` block contains
+validated series, labels and formatting. The reference `renderUi` handles it
+directly. `renderChart(parent, chart)` also works independently with validated
+input. Series toggles, point inspection, the recent window and the table are
+local controls. Replacing a snapshot resets these controls. Use CSS variables
+`--chart-1` through `--chart-8` for host colors. Legacy text sinks receive the
+Unicode summary. Use `UiDocument::update_chart` followed by `Web::update_ui`
+for an authorized replacement with the original message ID.

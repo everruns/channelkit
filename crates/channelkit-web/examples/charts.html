@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Channelkit · Chart gallery</title>
+<style>
+*{box-sizing:border-box}
+body{--card:#fff;--line:#dce2ea;--muted:#516279;--accent:#1b61c6;background:#f3f6fa;color:#132743;font:15px/1.5 system-ui;margin:0}
+body.dark{--card:#16243a;--line:#344761;--muted:#b9cbe0;--accent:#94bfff;--chart-1:#81b5ff;--chart-2:#58d4b5;--chart-3:#ffb675;--chart-4:#c89aff;color:#e9f1ff;background:#0f1b2c;color-scheme:dark}
+main{margin:auto;max-width:1250px;padding:36px 24px}header,nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(28px,4vw,46px);letter-spacing:-.045em;margin:28px 0 0;line-height:1.2}
+p{margin:8px 0 24px;color:var(--muted)}b{letter-spacing:-.03em;font-size:19px}
+section{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;grid-column:span 3;overflow-wrap:anywhere}
+figure:nth-child(3),figure:nth-child(4),figure:nth-child(5){grid-column:span 2}
+figcaption{font-weight:650;font-size:19px;letter-spacing:-.025em;margin-bottom:12px}
+button{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 11px;color:inherit;font:inherit;cursor:pointer}
+button:hover,button:focus-visible{color:var(--accent);border-color:var(--accent)}
+.ck-legend{font-size:13px;color:var(--muted);min-height:36px;display:flex;flex-wrap:wrap;align-items:center;row-gap:8px}
+svg{font-variant-numeric:tabular-nums}svg rect[tabindex]:hover,svg rect[tabindex]:focus{fill:var(--accent);fill-opacity:.09}
+output{display:block;font-variant-numeric:tabular-nums;font-size:14px;min-height:30px}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;overflow:auto}summary{cursor:pointer;color:var(--accent);font-weight:550;font-size:14px}
+table{width:100%;font-size:13px;border-collapse:collapse}td,th{text-align:right;border-bottom:1px solid var(--line);padding:6px}th:first-child{text-align:left}
+@media(max-width:950px){section{display:block}figure{margin-bottom:16px}main{padding:20px 14px}}
+</style>
+<main><header><b>Channelkit <span style="color:var(--muted)">/ Chart gallery</span></b><nav><button id="theme">Dark theme</button><button id="refresh">Simulate update</button></nav></header>
+<h1>Service overview</h1><p>Sample data · 24 hours UTC · Select a series to hide it, or focus a data point to inspect its value.</p>
+<section></section></main>
+<script type="module">
+{{renderer}}
+const ui={{charts}};
+const root=document.querySelector('section');
+renderUi(root,ui);
+const theme=document.querySelector('#theme');
+theme.onclick=()=>{theme.textContent=document.body.classList.toggle('dark')?'Light theme':'Dark theme';};
+let updated=false;
+document.querySelector('#refresh').onclick=event=>{
+  updated=!updated;
+  const next=structuredClone(ui);
+  if(updated){
+    next.blocks[0].chart.series[0].values[11]=224;
+    next.blocks[3].chart.series[0].values[0]=83.2;
+    next.blocks[6].chart.series[0].values[11]=0.24;
+  }
+  renderUi(root,next);
+  event.currentTarget.textContent=updated?'Reset sample':'Simulate update';
+};
+</script></html>

@@ -18,3 +18,7 @@ Run `cargo test -p channelkit-web` for local contracts. See
 ## Generated UI
 
 Use `with_ui()` only with a client that understands structured data events. Keep actor authentication and snapshot revision checks in the host. See the [rendering matrix](../../docs/ui.md).
+
+The [chart gallery](../../docs/charts.md) uses validated chart data parts.
+Filtering and inspecting a point stay local. Updating the same data part
+replaces the complete chart and resets client filters.
