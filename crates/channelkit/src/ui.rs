@@ -176,23 +176,21 @@ impl Ui {
                 UiBlock::Plot(spec) => spec.validate().map_err(Error::InvalidInput)?,
                 UiBlock::Select {
                     id, label, options, ..
-                } => {
-                    if !valid_id(id)
-                        || !ids.insert(id)
-                        || label.trim().is_empty()
-                        || options.is_empty()
-                        || options.len() > 100
-                        || options.iter().any(|o| {
-                            !valid_id(&o.id)
-                                || !ids.insert(&o.id)
-                                || o.label.trim().is_empty()
-                                || o.label.len() > 200
-                        })
-                    {
-                        return Err(Error::InvalidInput("ui select"));
-                    }
+                } if !valid_id(id)
+                    || !ids.insert(id)
+                    || label.trim().is_empty()
+                    || options.is_empty()
+                    || options.len() > 100
+                    || options.iter().any(|o| {
+                        !valid_id(&o.id)
+                            || !ids.insert(&o.id)
+                            || o.label.trim().is_empty()
+                            || o.label.len() > 200
+                    }) =>
+                {
+                    return Err(Error::InvalidInput("ui select"));
                 }
-                UiBlock::Form { id, submit, inputs } => {
+                UiBlock::Form { id, submit, inputs }
                     if !valid_id(id)
                         || !ids.insert(id)
                         || submit.trim().is_empty()
@@ -211,10 +209,9 @@ impl Ui {
                                         | "constructor"
                                         | "prototype"
                                 )
-                        })
-                    {
-                        return Err(Error::InvalidInput("ui form"));
-                    }
+                        }) =>
+                {
+                    return Err(Error::InvalidInput("ui form"));
                 }
                 UiBlock::BarChart { title, points }
                     if title.trim().is_empty()
