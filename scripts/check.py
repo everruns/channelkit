@@ -55,7 +55,7 @@ for crate in ('channelkit', 'channelkit-slack', 'channelkit-whatsapp', 'channelk
     require('description' in manifest['package'], f'{crate}: missing description')
     require((ROOT / f'crates/{crate}/docs').is_dir(), f'{crate}: missing packaged guide')
 library_roots = [tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('crates/*/Cargo.toml') if tomllib.loads(path.read_text())['package'].get('publish') is not False]
-library_roots.append('channelkit-agentmail')
+library_roots.extend(['channelkit-agentmail', 'channelkit-charts'])
 library_roots.extend(tomllib.loads(path.read_text())['package']['name'] for path in ROOT.glob('bindings/*/Cargo.toml'))
 for name in sorted(database_dependencies(lock['package'], library_roots)):
     require(False, f'database dependency reachable from library: {name}')

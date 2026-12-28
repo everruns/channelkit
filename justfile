@@ -84,3 +84,8 @@ live-provider provider:
 ui-playground:
     mkdir -p target
     cargo run --locked -p channelkit-web --example playground > target/channelkit-playground.html
+
+charts:
+    mkdir -p target/charts
+    cargo run --locked -p channelkit-web --example charts > target/charts/index.html
+    cargo run --locked -p channelkit-charts --example gallery -- target/charts

@@ -3,8 +3,17 @@ pub(super) fn render(ui: &Ui) -> Result<Value> {
     let mut rows = Vec::new();
     let mut embeds = Vec::new();
     let mut description = String::new();
+    let mut image_text = 0;
     for block in &ui.blocks {
         match block {
+            UiBlock::Image { url, alt } => {
+                if embeds.len() >= 10 || url.len() > 2048 || alt.chars().count() > 256 {
+                    return Err(Error::InvalidInput("Discord image bounds"));
+                }
+                // Discord embeds only accept the image URL. Keep the alternative visible.
+                image_text += alt.chars().count();
+                embeds.push(json!({"title":alt,"image":{"url":url}}));
+            }
             UiBlock::Actions(buttons) => {
                 for chunk in buttons.chunks(5) {
                     let mut elements = Vec::new();
@@ -60,11 +69,16 @@ pub(super) fn render(ui: &Ui) -> Result<Value> {
             }
         }
     }
-    if rows.len() > 5 || description.chars().count() > 4096 {
+    let length = description.chars().count();
+    if rows.len() > 5
+        || length > 4096
+        || length + image_text > 6000
+        || (embeds.len() == 10 && !description.is_empty())
+    {
         return Err(Error::InvalidInput("Discord UI bounds"));
     }
     if !description.is_empty() {
-        embeds.push(json!({"description":description}))
+        embeds.insert(0, json!({"description":description}))
     }
     Ok(json!({"embeds":embeds,"components":rows,"content":""}))
 }
@@ -72,6 +86,30 @@ pub(super) fn render(ui: &Ui) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hosted_chart_keeps_visible_description_and_native_buttons() {
+        let image = UiBlock::Image {
+            url: "https://example.org/chart.png".into(),
+            alt: "Revenue".into(),
+        };
+        let ui = Ui::builder()
+            .block(image.clone())
+            .text("Net change +3%")
+            .actions([UiButton::new("details", "Details")])
+            .build()
+            .unwrap();
+        let value = payload(Content::Ui(ui)).unwrap();
+        assert_eq!(
+            value["embeds"][1]["image"]["url"],
+            "https://example.org/chart.png"
+        );
+        assert_eq!(value["embeds"][1]["title"], "Revenue");
+        assert_eq!(
+            value["components"][0]["components"][0]["custom_id"],
+            "details"
+        );
+        assert!(render(&Ui::new(vec![image; 11]).unwrap()).is_err());
+    }
     #[test]
     fn embed_and_component_rows() {
         let mut ui = Ui::builder()

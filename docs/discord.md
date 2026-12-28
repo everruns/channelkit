@@ -115,3 +115,11 @@ See the [shared integration guide](https://docs.rs/channelkit/0.1.0-alpha.8/chan
 ## Generated UI in the source tree
 
 Rich UI uses an embed and up to five rows of buttons or select menus. Message forms, button confirmations and independent button values fail before sending. Edits clear stale embeds and controls.
+
+## Hosted charts and images
+
+Each `UiBlock::Image` becomes an embed with the HTTPS image URL and a visible
+title from its alternative text. Use a trusted host URL. Discord may proxy
+the image. The adapter checks the ten-embed limit, combined character budget,
+2,048-byte URL limit and 256-character title limit. Other text consumes one
+embed. A raw chart block uses its compact summary.

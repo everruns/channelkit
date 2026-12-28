@@ -288,7 +288,10 @@ impl Adapter for Discord {
         ui.validate()?;
         ui::render(ui)?;
         UiPlan::new(ui, |b| {
-            if matches!(b, UiBlock::Actions(_) | UiBlock::Select { .. }) {
+            if matches!(
+                b,
+                UiBlock::Actions(_) | UiBlock::Select { .. } | UiBlock::Image { .. }
+            ) {
                 UiSupport::Native
             } else {
                 UiSupport::Emulated

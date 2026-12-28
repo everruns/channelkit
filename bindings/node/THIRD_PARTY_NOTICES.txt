@@ -23017,7 +23017,7 @@ DEALINGS IN THE SOFTWARE.
 
 
 ========================================================================
-smallvec 1.16.3
+smallvec 1.16.7
 SPDX: MIT OR Apache-2.0
 
 
