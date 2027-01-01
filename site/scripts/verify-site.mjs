@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { guides, groups } from "../src/lib/routes.js";
+import { guides, groups, mount } from "../src/lib/routes.js";
 const dist = "dist";
-const origin = "https://channelkit.everruns.com";
+const origin = "https://everruns.com/channelkit";
 const read = (path) => readFileSync(dist + path, "utf8");
 const index = read("/llms.txt"),
   full = read("/llms-full.txt"),
@@ -24,11 +24,13 @@ for (const path of pages) {
     sitemap.includes("<loc>" + origin + path + "</loc>"),
     path + " missing from sitemap",
   );
+  assert(!html.includes(origin + "/channelkit/"), path + " double prefix");
   const md = read(path + "index.md");
   assert(
     md.startsWith("# ") && !md.includes("{{renderer}}"),
     path + " Markdown",
   );
+  assert(!/\]\(\/(?!channelkit\/)/.test(md), path + " unmounted Markdown link");
   if (path !== "/") {
     assert(
       index.includes(origin + path + "index.md"),
@@ -41,6 +43,11 @@ for (const path of pages) {
   }
   for (const [, link] of html.matchAll(/(?:href|src)="(\/[^"]*)"/g)) {
     const target = new URL(link, origin);
+    assert(
+      target.pathname.startsWith(mount + "/"),
+      path + " escaped mount: " + link,
+    );
+    target.pathname = target.pathname.slice(mount.length);
     const file =
       dist +
       decodeURIComponent(target.pathname) +
@@ -91,7 +98,10 @@ for (const [, path] of read("/logo.svg").matchAll(/ d="([^"]+)"/g)) {
 }
 for (const path of ["/logo.svg", "/logo-dark.svg", "/logo-mono.svg"]) {
   if (path !== "/logo-mono.svg")
-    assert(read("/index.html").includes(path), "missing homepage mark " + path);
+    assert(
+      read("/index.html").includes(mount + path),
+      "missing homepage mark " + path,
+    );
   assert(read(path).includes("Channelkit — Dialogue"));
 }
 
@@ -101,7 +111,10 @@ for (const [slug, title] of groups.Channels) {
     home.includes(`aria-label="${title} guide"`),
     slug + " missing from channel links",
   );
-  assert(home.includes(`href="/${slug}/"`), slug + " missing guide link");
+  assert(
+    home.includes(`href="${mount}/${slug}/"`),
+    slug + " missing guide link",
+  );
 }
 
 assert(home.includes("<h1>Channelkit</h1>"));
@@ -109,3 +122,5 @@ assert(home.includes('data-copy="cargo add channelkit@='));
 for (const channel of ["Slack", "Discord", "WhatsApp", "Teams"]) {
   assert(home.includes(`data-channel="${channel}"`));
 }
+assert(sitemap.includes("<urlset") && !sitemap.includes("<sitemapindex"));
+assert.equal([...sitemap.matchAll(/<loc>/g)].length, pages.length);

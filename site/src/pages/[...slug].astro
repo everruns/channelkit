@@ -4,7 +4,7 @@ import ChannelIcon from "../components/ChannelIcon.astro";
 import Shell from "../components/Shell.astro";
 import { Icon } from "astro-icon/components";
 import { getDocsStaticPaths, getDocsPageProps } from "@cloudflare/nimbus-docs";
-import { guides, groups } from "../lib/routes";
+import { guides, groups, publicPath } from "../lib/routes";
 import "../styles/docs.css";
 export const getStaticPaths = getDocsStaticPaths;
 const { entry, Content, headings } = await getDocsPageProps(Astro);
@@ -21,7 +21,7 @@ const prev = guides[index - 1],
           <strong>{section}</strong>
           {items.map(([slug, title]) => (
             <a
-              href={"/" + slug + "/"}
+              href={publicPath("/" + slug + "/")}
               aria-current={slug === entry.id ? "page" : undefined}
             >
               {section === "Channels" && <ChannelIcon slug={slug} />}
@@ -34,14 +34,17 @@ const prev = guides[index - 1],
     <div class="chapter">
       <select aria-label="Choose guide" onchange="location.href=this.value">
         {guides.map((g) => (
-          <option value={"/" + g.slug + "/"} selected={g.slug === entry.id}>
+          <option
+            value={publicPath("/" + g.slug + "/")}
+            selected={g.slug === entry.id}
+          >
             {g.title}
           </option>
         ))}
       </select>
       <article data-pagefind-body>
         <div class="meta">
-          <a href={"/" + entry.id + "/index.md"}>
+          <a href={publicPath("/" + entry.id + "/index.md")}>
             Markdown <Icon name="ph:arrow-up-right" />
           </a>
           <a
@@ -58,12 +61,12 @@ const prev = guides[index - 1],
       </article>
       <div class="pager">
         {prev && (
-          <a href={"/" + prev.slug + "/"}>
+          <a href={publicPath("/" + prev.slug + "/")}>
             <Icon name="ph:arrow-left" /> {prev.title}
           </a>
         )}
         {next && (
-          <a href={"/" + next.slug + "/"}>
+          <a href={publicPath("/" + next.slug + "/")}>
             {next.title} <Icon name="ph:arrow-right" />
           </a>
         )}

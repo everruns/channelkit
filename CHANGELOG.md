@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Move the documentation to [everruns.com/channelkit](https://everruns.com/channelkit/)
+  and redirect existing subdomain links to their matching paths.
+
 - Redesign the homepage and guides around the Dialogue logo, with a compact
   project index, channel links, an interactive approval example, system theme
   detection and a matching favicon and README.

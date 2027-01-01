@@ -4,7 +4,11 @@
   "main": "./src/worker.js",
   "compatibility_date": "2026-08-08",
   "workers_dev": false,
-  "routes": [{"pattern": "channelkit.everruns.com", "custom_domain": true}],
+  "routes": [
+    {"pattern": "everruns.com/channelkit", "zone_name": "everruns.com"},
+    {"pattern": "everruns.com/channelkit/*", "zone_name": "everruns.com"},
+    {"pattern": "channelkit.everruns.com", "custom_domain": true}
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

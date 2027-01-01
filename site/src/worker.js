@@ -1,15 +1,31 @@
-import { isPageRoute } from "./lib/routes.js";
+import { isPageRoute, mount, publicPath, siteRoot } from "./lib/routes.js";
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.hostname === "channelkit.everruns.com") {
+      return Response.redirect(siteRoot + url.pathname + url.search, 308);
+    }
+    if (url.pathname === mount) {
+      url.pathname += "/";
+      return Response.redirect(url, 308);
+    }
+    if (!url.pathname.startsWith(mount + "/")) {
+      return new Response("Not found", { status: 404 });
+    }
+    // ASSETS is rooted at dist/. Strip the public prefix only for asset lookups.
+    url.pathname = url.pathname.slice(mount.length);
+    if (url.pathname === "/sitemap.xml") url.pathname = "/sitemap-0.xml";
     if (url.pathname.startsWith("/api/") && url.pathname.endsWith("/")) {
       url.pathname += "index.html";
       return env.ASSETS.fetch(new Request(url, request));
     }
     const canonicalPath = canonicalPagePath(url.pathname);
     if (canonicalPath && url.pathname !== canonicalPath) {
-      return Response.redirect(new URL(canonicalPath + url.search, url), 308);
+      return Response.redirect(
+        new URL(publicPath(canonicalPath) + url.search, url),
+        308,
+      );
     }
 
     const markdownPath = markdownAssetPath(canonicalPath ?? url.pathname);
@@ -33,7 +49,7 @@ export default {
       return decorate(response, canonicalPath);
     }
 
-    const response = await env.ASSETS.fetch(request);
+    const response = await env.ASSETS.fetch(new Request(url, request));
     if (url.pathname.endsWith("/index.md") && response.ok) {
       const page = url.pathname.slice(0, -"index.md".length);
       if (isPageRoute(page)) return decorate(response, page, true);
@@ -118,14 +134,11 @@ function decorate(response, pathname, negotiated = false) {
 function discoveryLinks(pathname) {
   const markdownPath = markdownAssetPath(pathname);
   if (!markdownPath) return null;
-  const canonical =
-    pathname === "/"
-      ? "https://channelkit.everruns.com/"
-      : `https://channelkit.everruns.com${pathname.replace(/\/$/, "")}/`;
+  const canonical = siteRoot + pathname;
   return [
     `<${canonical}>; rel="canonical"`,
-    `<${markdownPath}>; rel="alternate"; type="text/markdown"`,
-    `</llms.txt>; rel="service-desc"; type="text/plain"`,
+    `<${publicPath(markdownPath)}>; rel="alternate"; type="text/markdown"`,
+    `<${publicPath("/llms.txt")}>; rel="service-desc"; type="text/plain"`,
   ].join(", ");
 }
 

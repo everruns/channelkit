@@ -1,3 +1,4 @@
+import { mount } from "../../lib/routes";
 import { getCollection, type CollectionEntry } from "astro:content";
 export async function getStaticPaths() {
   return (await getCollection("docs")).map((entry) => ({
@@ -10,5 +11,7 @@ export function GET({
 }: {
   props: { entry: CollectionEntry<"docs"> };
 }) {
-  return new Response(`# ${entry.data.title}\n\n${entry.body}\n`);
+  return new Response(
+    `# ${entry.data.title}\n\n${entry.body?.replace(/\]\(\/(?!\/|channelkit\/)/g, `](${mount}/`)}\n`,
+  );
 }

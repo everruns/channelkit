@@ -1,6 +1,10 @@
+---
+import { publicPath } from "../lib/routes";
+---
+
 <span class="dialogue" aria-hidden="true">
-  <img src="/logo-dark.svg" alt="" width="512" height="512" />
-  <img src="/logo.svg" alt="" width="512" height="512" />
+  <img src={publicPath("/logo-dark.svg")} alt="" width="512" height="512" />
+  <img src={publicPath("/logo.svg")} alt="" width="512" height="512" />
 </span>
 <style>
   .dialogue {

@@ -1,3 +1,7 @@
+export const mount = "/channelkit";
+export const siteRoot = "https://everruns.com" + mount;
+export const publicPath = (path) => mount + path;
+
 // One inventory drives navigation, guide generation and content negotiation.
 export const groups = {
   "Start here": [

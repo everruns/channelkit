@@ -1,7 +1,7 @@
 ---
 import Shell from "../components/Shell.astro";
 import ChannelIcon from "../components/ChannelIcon.astro";
-import { groups } from "../lib/routes";
+import { groups, publicPath } from "../lib/routes";
 import Brand from "../components/Brand.astro";
 import { Icon } from "astro-icon/components";
 import { Code } from "astro:components";
@@ -65,13 +65,13 @@ const links = [
         <div>
           <dt>Version</dt>
           <dd>
-            <a href="/releases/">{version}</a>
+            <a href={publicPath("/releases/")}>{version}</a>
           </dd>
         </div>
         <div>
           <dt>Channels</dt>
           <dd>
-            <a href="/channels/">{groups.Channels.length}</a>
+            <a href={publicPath("/channels/")}>{groups.Channels.length}</a>
           </dd>
         </div>
         <div>
@@ -92,11 +92,15 @@ const links = [
       </button>
       <div class="channels">
         {groups.Channels.map(([slug, title]) => (
-          <a href={`/${slug}/`} title={title} aria-label={title + " guide"}>
+          <a
+            href={publicPath(`/${slug}/`)}
+            title={title}
+            aria-label={title + " guide"}
+          >
             <ChannelIcon slug={slug} />
           </a>
         ))}
-        <a href="/channels/">
+        <a href={publicPath("/channels/")}>
           All channels <Icon name="ph:arrow-right" />
         </a>
       </div>
@@ -158,13 +162,13 @@ const links = [
         <span>Documentation</span>
       </div>
       {links.map(([title, description, url]) => (
-        <a href={url}>
+        <a href={publicPath(url)}>
           <strong>{title}</strong>
           <span>{description}</span>
           <Icon name="ph:arrow-right" />
         </a>
       ))}
-      <a href="/examples/echo/examples/ui.html">
+      <a href={publicPath("/examples/echo/examples/ui.html")}>
         <strong>Interactive examples</strong>
         <span>Try the full browser demo from the source checkout.</span>
         <Icon name="ph:arrow-right" />

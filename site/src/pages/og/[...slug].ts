@@ -8,7 +8,7 @@ export const { getStaticPaths, GET } = await OGImageRoute({
   getSlug: (slug) => slug + ".png",
   getImageOptions: (_, title) => ({
     title: String(title),
-    description: "Channelkit    /    channelkit.everruns.com",
+    description: "Channelkit    /    everruns.com/channelkit",
     bgGradient: [
       [8, 28, 63],
       [23, 48, 88],

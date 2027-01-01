@@ -33,10 +33,11 @@ searches page titles only. Production search also indexes guide bodies.
 ## Cloudflare Workers
 
 The Worker name is `channelkit`. `wrangler.jsonc` binds the generated `dist/`
-directory as `ASSETS` and configures the custom domain
-`channelkit.everruns.com`. Use an account that manages the active `everruns.com`
-zone. Check for an existing DNS record or application on that hostname before
-the first deployment. Cloudflare provisions DNS and TLS for the custom domain.
+directory as `ASSETS`. Only `everruns.com/channelkit` and `everruns.com/channelkit/*`
+route to it on the shared domain. Keep the old custom domain
+`channelkit.everruns.com` attached for permanent redirects, including deep links.
+Astro builds with the public prefix and the Worker strips it for asset lookups.
+Use an account that manages the active `everruns.com` zone.
 
 To publish an approved revision from an authenticated checkout, run
 `pnpm run deploy` from `site/`. The predeploy script rebuilds and checks the site.
@@ -48,9 +49,9 @@ After deployment, confirm the home page, the chart gallery, the Rust API and
 the skill download. Check HTML and Markdown separately.
 
 ```sh
-curl -fsSI https://channelkit.everruns.com/getting-started/
-curl -fsS -H 'Accept: text/markdown' https://channelkit.everruns.com/getting-started/
-curl -fsS https://channelkit.everruns.com/.well-known/skills.json
+curl -fsSI https://everruns.com/channelkit/getting-started/
+curl -fsS -H 'Accept: text/markdown' https://everruns.com/channelkit/getting-started/
+curl -fsS https://everruns.com/channelkit/.well-known/skills.json
 ```
 
 ## Dialogue logo

@@ -1,3 +1,4 @@
+import { mount } from "./src/lib/routes.js";
 import { defineConfig } from "astro/config";
 import icon from "astro-icon";
 import tailwindcss from "@tailwindcss/vite";
@@ -7,7 +8,7 @@ import nimbus, {
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 
 const nimbusConfig = defineNimbusConfig({
-  site: "https://channelkit.everruns.com",
+  site: "https://everruns.com",
   title: "Channelkit",
   description:
     "Build messaging agents across nine channels with one embeddable Rust library.",
@@ -22,6 +23,7 @@ const nimbusConfig = defineNimbusConfig({
 
 export default defineConfig({
   output: "static",
+  base: mount + "/",
   publicDir: "./.generated",
   // Nimbus' default (github-light/github-dark) path rewrites token colors to
   // classes and collects their CSS into `_nimbus/shiki.css`, but under the

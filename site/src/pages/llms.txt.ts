@@ -1,3 +1,4 @@
+import { publicPath } from "../lib/routes";
 // Root /llms.txt — sectioned index for AI agents.
 import { getIndexedTopLevel } from "@cloudflare/nimbus-docs";
 import { config } from "virtual:nimbus/config";
@@ -12,7 +13,7 @@ export async function GET() {
     "",
     config.description ?? "Documentation index for AI agents.",
     "",
-    `Full corpus (all pages, one document): ${new URL("/llms-full.txt", config.site).href}`,
+    `Full corpus (all pages, one document): ${new URL(publicPath("/llms-full.txt"), config.site).href}`,
     "",
     "## Pages",
     "",
@@ -28,7 +29,7 @@ export async function GET() {
     // unreachable fallback for the type-checker.
     rows.push({
       key: leaf.url,
-      line: `- [${leaf.title}](${new URL(leaf.markdownUrl ?? leaf.url, config.site).href})${description}`,
+      line: `- [${leaf.title}](${new URL(publicPath(leaf.markdownUrl ?? leaf.url), config.site).href})${description}`,
     });
   }
 
@@ -37,7 +38,7 @@ export async function GET() {
     if (group.kind === "version") continue;
     rows.push({
       key: `/${group.slug}`,
-      line: `- [${group.label}](${new URL(`/${group.slug}/llms.txt`, config.site).href})`,
+      line: `- [${group.label}](${new URL(publicPath(`/${group.slug}/llms.txt`), config.site).href})`,
     });
   }
 

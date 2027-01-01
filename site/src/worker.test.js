@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import worker, { canonicalPagePath, prefersMarkdown } from "./worker.js";
 import { guides } from "./lib/routes.js";
 
-const origin = "https://channelkit.everruns.com";
+const origin = "https://everruns.com/channelkit";
 const fetchPage = (path, accept = "*/*", method = "GET") =>
   worker.fetch(new Request(origin + path, { method, headers: { accept } }), {
     ASSETS: {
@@ -13,10 +13,12 @@ const fetchPage = (path, accept = "*/*", method = "GET") =>
     },
   });
 
-test("Every public guide has a unique route on the custom domain", () => {
+test("Every public guide has a unique route under the project path", () => {
   const config = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
   assert.deepEqual(config.routes, [
-    { pattern: new URL(origin).host, custom_domain: true },
+    { pattern: "everruns.com/channelkit", zone_name: "everruns.com" },
+    { pattern: "everruns.com/channelkit/*", zone_name: "everruns.com" },
+    { pattern: "channelkit.everruns.com", custom_domain: true },
   ]);
   assert.equal(config.assets.html_handling, "none");
   assert.equal(config.assets.run_worker_first, true);
@@ -73,4 +75,26 @@ test("Markdown is opt-in and caches distinguish Accept", async () => {
     assert.equal(await head.text(), "");
     assert.match(head.headers.get("Content-Type"), /^text\/markdown/);
   }
+});
+
+test("The old hostname and bare mount redirect without losing paths or queries", async () => {
+  for (const path of ["/", "/charts/?ref=old", "/index.md", "//example.org/"]) {
+    const res = await worker.fetch(
+      new Request("https://channelkit.everruns.com" + path),
+      {},
+    );
+    assert.equal(res.status, 308);
+    assert.equal(res.headers.get("Location"), origin + path);
+  }
+  assert.equal(
+    (await fetchPage("?a=1")).headers.get("Location"),
+    origin + "/?a=1",
+  );
+  assert.equal((await fetchPage("-other/")).status, 404);
+  assert.equal(
+    await (await fetchPage("/sitemap.xml")).text(),
+    "/sitemap-0.xml",
+  );
+  const html = await fetchPage("/charts/");
+  assert(html.headers.get("Link").includes("</channelkit/charts/index.md>"));
 });

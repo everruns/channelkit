@@ -5,7 +5,7 @@ import "../styles/base.css";
 import { Icon } from "astro-icon/components";
 import NimbusHead from "@cloudflare/nimbus-docs/components/NimbusHead.astro";
 import Brand from "./Brand.astro";
-import { guides } from "../lib/routes";
+import { guides, publicPath } from "../lib/routes";
 interface Props {
   title: string;
   description?: string;
@@ -16,7 +16,8 @@ const {
   description = "Connect messaging agents to nine channels with one embeddable Rust library.",
   noindex,
 } = Astro.props;
-const path = Astro.url.pathname;
+const path =
+  Astro.url.pathname.slice(import.meta.env.BASE_URL.length - 1) || "/";
 ---
 
 <!doctype html>
@@ -52,7 +53,7 @@ const path = Astro.url.pathname;
     </a>
     <header>
       <div class="wrap top">
-        <a href="/" class="wordmark">
+        <a href={publicPath("/")} class="wordmark">
           <Brand />
           Channelkit
         </a>
@@ -66,9 +67,9 @@ const path = Astro.url.pathname;
         </button>
 
         <nav id="navigation">
-          <a href="/getting-started/">Docs</a>
-          <a href="/releases/">Releases</a>
-          <a href="/api/channelkit/index.html">
+          <a href={publicPath("/getting-started/")}>Docs</a>
+          <a href={publicPath("/releases/")}>Releases</a>
+          <a href={publicPath("/api/channelkit/index.html")}>
             API <Icon name="ph:arrow-up-right" />
           </a>
         </nav>
@@ -102,10 +103,10 @@ const path = Astro.url.pathname;
         <span>
           Channelkit by <a href="https://everruns.com">Everruns</a>
         </span>
-        <a href="/releases/">Changelog</a>
-        <a href="/security/">Security</a>
-        <a href="/llms.txt">llms.txt</a>
-        <a href="/channelkit-skill.zip">
+        <a href={publicPath("/releases/")}>Changelog</a>
+        <a href={publicPath("/security/")}>Security</a>
+        <a href={publicPath("/llms.txt")}>llms.txt</a>
+        <a href={publicPath("/channelkit-skill.zip")}>
           Agent skill <Icon name="ph:download-simple" />
         </a>
       </div>
@@ -123,7 +124,7 @@ const path = Astro.url.pathname;
       </form>
       <div id="results" aria-live="polite">
         {guides.map((g) => (
-          <a href={"/" + g.slug + "/"}>{g.title}</a>
+          <a href={publicPath("/" + g.slug + "/")}>{g.title}</a>
         ))}
       </div>
     </dialog>
@@ -156,7 +157,7 @@ const path = Astro.url.pathname;
           modal.showModal();
         }
       });
-      const moduleUrl = "/pagefind/pagefind.js";
+      const moduleUrl = import.meta.env.BASE_URL + "pagefind/pagefind.js";
       let counter = 0;
       input.oninput = async () => {
         const id = ++counter;

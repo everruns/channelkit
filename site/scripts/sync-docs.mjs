@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path/posix";
-import { guides } from "../src/lib/routes.js";
+import { guides, publicPath } from "../src/lib/routes.js";
 
 const dir = "src/content/docs";
 rmSync(dir, { recursive: true, force: true });
@@ -36,12 +36,12 @@ for (const [order, { slug, title, file }] of guides.entries()) {
               const other = bySource.get(target);
               const link = other
                 ? `/${other}/`
-                : target.startsWith("docs/visuals/") ||
-                    target.endsWith(".html") ||
-                    target.endsWith(".svg")
-                  ? "/" + target
-                  : "https://github.com/everruns/channelkit/blob/main/" +
-                    target;
+                : target.startsWith("docs/visuals/")
+                  ? publicPath("/" + target)
+                  : target.endsWith(".html") || target.endsWith(".svg")
+                    ? "/" + target
+                    : "https://github.com/everruns/channelkit/blob/main/" +
+                      target;
               return `](${link}${fragment})`;
             },
           ),
